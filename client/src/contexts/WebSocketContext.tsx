@@ -1,0 +1,209 @@
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import type { Game } from "@shared/schema";
+
+interface WebSocketMessage {
+  type: string;
+  [key: string]: any;
+}
+
+interface WebSocketContextType {
+  isConnected: boolean;
+  game: Game | null;
+  playerId: string | null;
+  createGame: (playerName: string, buyIn: number) => void;
+  joinGame: (gameId: string, playerName: string) => void;
+  sendMessage: (content: string) => void;
+  startGame: () => void;
+  vote: (votedForId: string) => void;
+  leaveGame: () => void;
+}
+
+const WebSocketContext = createContext<WebSocketContextType | null>(null);
+
+export function WebSocketProvider({ children }: { children: ReactNode }) {
+  const [isConnected, setIsConnected] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [game, setGame] = useState<Game | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const gameRef = useRef<Game | null>(null);
+  const playerIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    gameRef.current = game;
+    playerIdRef.current = playerId;
+  }, [game, playerId]);
+
+  const connect = () => {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}/ws`;
+    
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log("WebSocket connected");
+      setIsConnected(true);
+      setIsReconnecting(false);
+      
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+
+      if (gameRef.current && playerIdRef.current) {
+        console.log("Rejoining game:", gameRef.current.id);
+        ws.send(JSON.stringify({
+          type: "rejoin_game",
+          gameId: gameRef.current.id,
+          playerId: playerIdRef.current
+        }));
+      }
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const message: WebSocketMessage = JSON.parse(event.data);
+        console.log("Received message:", message);
+
+        switch (message.type) {
+          case "game_created":
+          case "joined_game":
+          case "rejoined_game":
+            setGame(message.game);
+            setPlayerId(message.playerId);
+            setIsReconnecting(false);
+            break;
+          case "game_updated":
+            setGame(message.game);
+            break;
+          case "new_message":
+            setGame(message.game);
+            break;
+          case "game_results":
+            setGame(message.game);
+            break;
+          case "error":
+            console.error("WebSocket error:", message.message);
+            break;
+        }
+      } catch (error) {
+        console.error("Error parsing WebSocket message:", error);
+      }
+    };
+
+    ws.onclose = () => {
+      console.log("WebSocket disconnected");
+      setIsConnected(false);
+      setIsReconnecting(true);
+      
+      reconnectTimeoutRef.current = setTimeout(() => {
+        console.log("Attempting to reconnect...");
+        connect();
+      }, 3000);
+    };
+
+    ws.onerror = (error) => {
+      console.error("WebSocket error:", error);
+    };
+  };
+
+  useEffect(() => {
+    connect();
+
+    return () => {
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.close();
+      }
+    };
+  }, []);
+
+  const createGame = (playerName: string, buyIn: number) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "create_game",
+        playerName,
+        buyIn
+      }));
+    }
+  };
+
+  const joinGame = (gameId: string, playerName: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "join_game",
+        gameId,
+        playerName
+      }));
+    }
+  };
+
+  const sendMessage = (content: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && game) {
+      wsRef.current.send(JSON.stringify({
+        type: "send_message",
+        gameId: game.id,
+        content
+      }));
+    }
+  };
+
+  const startGame = () => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && game) {
+      wsRef.current.send(JSON.stringify({
+        type: "start_game",
+        gameId: game.id
+      }));
+    }
+  };
+
+  const vote = (votedForId: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && game) {
+      wsRef.current.send(JSON.stringify({
+        type: "vote",
+        gameId: game.id,
+        votedForId
+      }));
+    }
+  };
+
+  const leaveGame = () => {
+    if (wsRef.current?.readyState === WebSocket.OPEN && game) {
+      wsRef.current.send(JSON.stringify({
+        type: "leave_game",
+        gameId: game.id
+      }));
+      setGame(null);
+      setPlayerId(null);
+    }
+  };
+
+  const value: WebSocketContextType = {
+    isConnected: isConnected && !isReconnecting,
+    game,
+    playerId,
+    createGame,
+    joinGame,
+    sendMessage,
+    startGame,
+    vote,
+    leaveGame
+  };
+
+  return (
+    <WebSocketContext.Provider value={value}>
+      {children}
+    </WebSocketContext.Provider>
+  );
+}
+
+export function useWebSocketContext() {
+  const context = useContext(WebSocketContext);
+  if (!context) {
+    throw new Error("useWebSocketContext must be used within WebSocketProvider");
+  }
+  return context;
+}

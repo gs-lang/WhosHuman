@@ -1,0 +1,162 @@
+import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Send, LogOut } from "lucide-react";
+import ChatMessage from "@/components/ChatMessage";
+import TopicBanner from "@/components/TopicBanner";
+import PlayerListItem from "@/components/PlayerListItem";
+import PotDisplay from "@/components/PotDisplay";
+import ThemeToggle from "@/components/ThemeToggle";
+import { useWebSocketContext } from "@/contexts/WebSocketContext";
+import { Badge } from "@/components/ui/badge";
+
+export default function GameConnected() {
+  const [, setLocation] = useLocation();
+  const [message, setMessage] = useState("");
+  const { game, playerId, sendMessage, leaveGame, startGame } = useWebSocketContext();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!game) {
+      setLocation("/");
+    } else if (game.phase === "voting") {
+      setLocation(`/vote/${game.id}`);
+    } else if (game.phase === "results") {
+      setLocation(`/results/${game.id}`);
+    }
+  }, [game, setLocation]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [game?.messages]);
+
+  if (!game) return null;
+
+  const currentPlayer = game.players.find(p => p.id === playerId);
+  const activePlayers = game.players.filter(p => p.status === "active");
+
+  const handleSendMessage = () => {
+    if (message.trim()) {
+      sendMessage(message);
+      setMessage("");
+    }
+  };
+
+  const handleLeave = () => {
+    leaveGame();
+    setLocation("/");
+  };
+
+  const handleStart = () => {
+    if (game.players.length >= 3) {
+      startGame();
+    }
+  };
+
+  const formatTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-background">
+      <header className="border-b p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <h1 className="text-xl font-display font-bold">Who's Human?</h1>
+            <PotDisplay amount={game.pot} playerCount={game.players.length} />
+            {game.phase === "lobby" && (
+              <Badge variant="outline">Waiting to Start</Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" onClick={handleLeave} data-testid="button-leave-game">
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col">
+          <div className="p-4">
+            <TopicBanner topic={game.topic} roundNumber={game.roundNumber} />
+          </div>
+
+          {game.phase === "lobby" && (
+            <div className="p-4 border-b bg-accent/20">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Waiting for players... ({game.players.length}/3 minimum)
+                </p>
+                {game.players.length >= 3 && (
+                  <Button onClick={handleStart} data-testid="button-start-game">
+                    Start Game
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <ScrollArea className="flex-1 px-4" ref={scrollRef}>
+            <div className="space-y-3 pb-4 pt-2">
+              {game.messages.map((msg) => (
+                <ChatMessage
+                  key={msg.id}
+                  playerName={msg.playerName}
+                  playerColor={msg.playerColor}
+                  message={msg.content}
+                  timestamp={formatTime(msg.timestamp)}
+                  isHost={msg.isHost}
+                />
+              ))}
+            </div>
+          </ScrollArea>
+
+          {game.phase === "chat" && (
+            <div className="border-t p-4">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Type your message (min 6 words)..."
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+                  className="flex-1"
+                  data-testid="input-chat-message"
+                />
+                <Button onClick={handleSendMessage} size="icon" data-testid="button-send-message">
+                  <Send className="h-5 w-5" />
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Remember: 6+ words, mention "{game.topic.toLowerCase()}" naturally
+              </p>
+            </div>
+          )}
+        </div>
+
+        <aside className="w-64 border-l p-4 hidden md:block">
+          <h3 className="text-sm font-semibold mb-3 text-muted-foreground uppercase tracking-wide">
+            Players ({activePlayers.length})
+          </h3>
+          <div className="space-y-2">
+            {game.players.map((player) => (
+              <PlayerListItem
+                key={player.id}
+                name={player.name}
+                color={player.color}
+                status={player.status}
+                isCurrentPlayer={player.id === playerId}
+              />
+            ))}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

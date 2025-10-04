@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import type { Game, Player, Message } from "@shared/schema";
+import { startGame, runAITurn, calculateResults } from "./game-flow";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -78,6 +79,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       case 'leave_game':
         handleLeaveGame(ws, message, wss);
         break;
+      case 'start_game':
+        handleStartGame(ws, message, wss);
+        break;
+      case 'rejoin_game':
+        handleRejoinGame(ws, message, wss);
+        break;
       default:
         ws.send(JSON.stringify({ type: 'error', message: 'Unknown message type' }));
     }
@@ -116,6 +123,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ws.playerId = playerId;
     ws.gameId = game.id;
     ws.playerName = playerName;
+
+    connectedPlayers.add(playerId);
 
     ws.send(JSON.stringify({ 
       type: 'game_created', 
@@ -165,6 +174,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ws.playerId = playerId;
     ws.gameId = gameId;
     ws.playerName = playerName;
+
+    connectedPlayers.add(playerId);
 
     ws.send(JSON.stringify({ 
       type: 'joined_game', 
@@ -227,8 +238,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (updatedGame) {
       broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
       
-      const activePlayers = updatedGame.players.filter(p => p.status === "active");
-      if (Object.keys(updatedGame.votes).length === activePlayers.length) {
+      const humanPlayers = updatedGame.players.filter(p => p.status === "active" && !p.isAI);
+      const humanVotes = Object.keys(updatedGame.votes).filter(voterId => 
+        !updatedGame.aiPlayerIds.includes(voterId)
+      );
+      
+      if (humanVotes.length === humanPlayers.length) {
         setTimeout(() => calculateResults(gameId, wss), 1000);
       }
     }
@@ -237,32 +252,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
   function handleLeaveGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId } = message;
     if (ws.playerId) {
-      handlePlayerDisconnect(ws.playerId, gameId, wss);
+      connectedPlayers.delete(ws.playerId);
+      const game = storage.getGame(gameId);
+      if (game) {
+        const updatedGame = storage.removePlayerFromGame(gameId, ws.playerId);
+        if (updatedGame) {
+          if (updatedGame.players.length === 0) {
+            storage.deleteGame(gameId);
+          } else {
+            broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+          }
+        }
+      }
     }
   }
+
+  const connectedPlayers = new Set<string>();
 
   function handlePlayerDisconnect(playerId: string, gameId: string, wss: WebSocketServer) {
     const game = storage.getGame(gameId);
     if (!game) return;
 
-    const updatedGame = storage.removePlayerFromGame(gameId, playerId);
-    if (updatedGame) {
-      if (updatedGame.players.length === 0) {
-        storage.deleteGame(gameId);
-      } else {
-        broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    const player = game.players.find(p => p.id === playerId);
+    if (!player || player.isAI) return;
+
+    connectedPlayers.delete(playerId);
+
+    if (game.phase === "lobby") {
+      const updatedGame = storage.removePlayerFromGame(gameId, playerId);
+      if (updatedGame) {
+        if (updatedGame.players.length === 0) {
+          storage.deleteGame(gameId);
+        } else {
+          broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+        }
       }
     }
   }
 
-  function calculateResults(gameId: string, wss: WebSocketServer) {
+  function handleStartGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { gameId } = message;
     const game = storage.getGame(gameId);
-    if (!game) return;
-
-    const updatedGame = storage.updateGame(gameId, { phase: "results" });
-    if (updatedGame) {
-      broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    
+    if (!game) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
+      return;
     }
+
+    if (game.players.length < 3) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Need at least 3 players to start' }));
+      return;
+    }
+
+    startGame(gameId, wss);
+  }
+
+  function handleRejoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { gameId, playerId } = message;
+    const game = storage.getGame(gameId);
+
+    if (!game) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
+      return;
+    }
+
+    const player = game.players.find(p => p.id === playerId);
+    if (!player) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Player not found in game' }));
+      return;
+    }
+
+    connectedPlayers.add(playerId);
+
+    ws.playerId = playerId;
+    ws.gameId = gameId;
+    ws.playerName = player.name;
+
+    ws.send(JSON.stringify({ 
+      type: 'rejoined_game', 
+      game,
+      playerId 
+    }));
+
+    broadcastToGame(gameId, { type: 'game_updated', game }, wss);
+
+    console.log(`Player ${player.name} rejoined game ${gameId}`);
   }
 
   function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {

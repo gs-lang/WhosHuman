@@ -1,0 +1,165 @@
+import { WebSocketServer } from "ws";
+import type { Game, Message } from "@shared/schema";
+import { storage } from "./storage";
+import { randomUUID } from "crypto";
+import { generateAIResponse, createAIPlayers } from "./ai-player";
+
+const PLAYER_COLORS = [
+  "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
+  "#10b981", "#f43f5e", "#a855f7", "#14b8a6",
+  "#f97316", "#ec4899"
+];
+
+export function startGame(gameId: string, wss: WebSocketServer) {
+  const game = storage.getGame(gameId);
+  if (!game) return;
+
+  const humanPlayerCount = game.players.length;
+  const aiCount = Math.min(2, Math.max(1, Math.floor(humanPlayerCount * 0.3)));
+  
+  const aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS);
+  
+  let updatedGame = game;
+  for (const aiPlayer of aiPlayers) {
+    const result = storage.addPlayerToGame(gameId, aiPlayer);
+    if (result) updatedGame = result;
+  }
+
+  const aiPlayerIds = aiPlayers.map(p => p.id);
+  updatedGame = storage.updateGame(gameId, {
+    phase: "chat",
+    aiPlayerIds,
+    startTime: new Date().toISOString()
+  }) || updatedGame;
+
+  const welcomeMessage: Message = {
+    id: randomUUID(),
+    playerName: "Host",
+    playerColor: "#8b5cf6",
+    content: `Welcome to Who's Human? — today's theme is ${updatedGame.topic}. Everyone get started, introduce yourself.`,
+    timestamp: new Date().toISOString(),
+    isHost: true
+  };
+
+  storage.addMessageToGame(gameId, welcomeMessage);
+  broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+
+  setTimeout(() => runAITurn(gameId, wss), 3000);
+}
+
+export async function runAITurn(gameId: string, wss: WebSocketServer) {
+  const game = storage.getGame(gameId);
+  if (!game || game.phase !== "chat") return;
+
+  const aiPlayers = game.players.filter(p => p.isAI && p.status === "active");
+  if (aiPlayers.length === 0) return;
+
+  const randomAI = aiPlayers[Math.floor(Math.random() * aiPlayers.length)];
+
+  try {
+    const content = await generateAIResponse(game, randomAI);
+    
+    const message: Message = {
+      id: randomUUID(),
+      playerId: randomAI.id,
+      playerName: randomAI.name,
+      playerColor: randomAI.color,
+      content,
+      timestamp: new Date().toISOString(),
+      isHost: false
+    };
+
+    const updatedGame = storage.addMessageToGame(gameId, message);
+    if (updatedGame) {
+      broadcastToGame(gameId, {
+        type: 'new_message',
+        message,
+        game: updatedGame
+      }, wss);
+
+      if (updatedGame.messages.length < 20) {
+        const delay = 4000 + Math.random() * 4000;
+        setTimeout(() => runAITurn(gameId, wss), delay);
+      } else {
+        setTimeout(() => startVotingPhase(gameId, wss), 5000);
+      }
+    }
+  } catch (error) {
+    console.error("Error in AI turn:", error);
+  }
+}
+
+export function startVotingPhase(gameId: string, wss: WebSocketServer) {
+  const game = storage.getGame(gameId);
+  if (!game) return;
+
+  const voteMessage: Message = {
+    id: randomUUID(),
+    playerName: "Host",
+    playerColor: "#8b5cf6",
+    content: "Time to vote! Select who you think is AI.",
+    timestamp: new Date().toISOString(),
+    isHost: true
+  };
+
+  storage.addMessageToGame(gameId, voteMessage);
+  const updatedGame = storage.updateGame(gameId, { phase: "voting" });
+  
+  if (updatedGame) {
+    broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    
+    setTimeout(() => generateAIVotes(gameId, wss), 3000);
+  }
+}
+
+function generateAIVotes(gameId: string, wss: WebSocketServer) {
+  const game = storage.getGame(gameId);
+  if (!game) return;
+
+  const aiPlayers = game.players.filter(p => p.isAI && p.status === "active");
+  const allPlayers = game.players.filter(p => p.status === "active");
+
+  aiPlayers.forEach(aiPlayer => {
+    const votableTargets = allPlayers.filter(p => p.id !== aiPlayer.id);
+    if (votableTargets.length > 0) {
+      const randomTarget = votableTargets[Math.floor(Math.random() * votableTargets.length)];
+      storage.addVoteToGame(gameId, aiPlayer.id, randomTarget.id);
+    }
+  });
+
+  const updatedGame = storage.getGame(gameId);
+  if (updatedGame) {
+    broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    
+    const activePlayers = updatedGame.players.filter(p => p.status === "active" && !p.isAI);
+    const humanVotes = Object.keys(updatedGame.votes).filter(voterId => 
+      !updatedGame.aiPlayerIds.includes(voterId)
+    );
+    
+    if (humanVotes.length === activePlayers.length) {
+      setTimeout(() => calculateResults(gameId, wss), 2000);
+    }
+  }
+}
+
+export function calculateResults(gameId: string, wss: WebSocketServer) {
+  const game = storage.getGame(gameId);
+  if (!game) return;
+
+  const updatedGame = storage.updateGame(gameId, { phase: "results" });
+  if (updatedGame) {
+    broadcastToGame(gameId, { 
+      type: 'game_results',
+      game: updatedGame,
+      aiPlayerIds: updatedGame.aiPlayerIds
+    }, wss);
+  }
+}
+
+function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
+  wss.clients.forEach((client: any) => {
+    if (client.gameId === gameId && client.readyState === 1) {
+      client.send(JSON.stringify(message));
+    }
+  });
+}
