@@ -1,0 +1,101 @@
+# Who's Human? - Social Deduction Game
+
+## Overview
+
+"Who's Human?" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. Players pay a buy-in to join game sessions, participate in topic-based conversations, and vote to identify AI players. Winners who correctly identify the AI players share the pot.
+
+The application is built as a full-stack TypeScript application with a React frontend, Express backend, and real-time WebSocket communication for live gameplay.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework**: React 18 with TypeScript using Vite as the build tool and development server.
+
+**Routing**: Client-side routing implemented with Wouter, a lightweight alternative to React Router. Routes include:
+- Home/Lobby (`/`)
+- Game Room (`/game/:id`)
+- Voting Phase (`/vote/:id`)
+- Results Screen (`/results/:id`)
+
+**State Management**: 
+- WebSocket context provider manages real-time game state and player connection
+- React Query handles REST API data fetching and caching for game lists
+- Local component state for UI interactions
+
+**UI Component Library**: Shadcn/ui components built on Radix UI primitives with Tailwind CSS styling. Uses the "new-york" style variant with a custom design system featuring:
+- Dark mode as primary theme with light mode support
+- Purple primary brand color (#8b5cf6) for mystery/AI theme
+- Game-specific color palette for different states (voting, results, AI reveal)
+- Custom fonts: Inter for body text, Space Grotesk for headers
+
+**Real-time Communication**: WebSocket connection managed through React Context, providing:
+- Automatic reconnection logic with exponential backoff
+- Game state synchronization across all connected clients
+- Real-time message broadcasting during chat phase
+- Live voting updates
+
+### Backend Architecture
+
+**Server Framework**: Express.js with TypeScript, compiled using esbuild for production.
+
+**API Design**: 
+- REST endpoints for initial game queries (`/api/games`)
+- WebSocket server on `/ws` path for all real-time game interactions
+- Hybrid approach: REST for read-only operations, WebSocket for stateful gameplay
+
+**Game Flow Engine**: Event-driven game state machine handling:
+- Lobby → Chat → Voting → Results phase transitions
+- AI player turn scheduling and response generation
+- Vote tallying and winner calculation
+- Automatic game progression with configurable timing
+
+**Storage Layer**: In-memory storage using a custom `MemStorage` class implementing `IStorage` interface. Stores:
+- Active games with full state (players, messages, votes, phase)
+- Player assignments and colors
+- Real-time message history
+- Vote records
+
+**AI Player System**: Integration with OpenAI GPT-4o-mini for AI player responses:
+- Context-aware message generation using conversation history
+- Topic adherence enforcement
+- Natural language patterns to mimic human chat behavior
+- Configurable AI player count based on lobby size
+
+### External Dependencies
+
+**AI Service**: OpenAI API (GPT-4o-mini model)
+- Purpose: Generate conversational responses for AI players
+- Configuration: API key via environment variable `OPENAI_API_KEY`
+- Usage: Creating believable AI player messages that blend with human chat
+
+**Database**: PostgreSQL via Neon serverless driver
+- Configuration: Connection string via `DATABASE_URL` environment variable
+- ORM: Drizzle ORM with schema defined in `shared/schema.ts`
+- Note: While Drizzle is configured, the current implementation uses in-memory storage. Database integration appears to be prepared for future persistence.
+
+**Payment Processing**: Stripe (React Stripe.js and Stripe.js SDKs)
+- Purpose: Handle buy-in payments and pot distribution
+- Implementation status: SDKs imported but payment flow not fully implemented in provided code
+
+**WebSocket Library**: `ws` package for WebSocket server implementation
+- Handles real-time bidirectional communication
+- Custom message protocol for game events (game_created, joined_game, game_updated, new_message, game_results)
+
+**Development Tools**:
+- Vite plugins for Replit-specific features (cartographer, dev banner, runtime error overlay)
+- TypeScript for type safety across shared schema
+- ESBuild for optimized production builds
+
+**Session Management**: `connect-pg-simple` for PostgreSQL-backed session storage (configured but not actively used in current implementation)
+
+**UI Dependencies**:
+- Radix UI primitives for accessible components
+- Tailwind CSS for utility-first styling
+- React Hook Form with Zod resolvers for form validation
+- Lucide React for icons
+- date-fns for timestamp formatting
