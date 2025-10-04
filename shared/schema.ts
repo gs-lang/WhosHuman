@@ -19,6 +19,12 @@ export const messageSchema = z.object({
   isHost: z.boolean(),
 });
 
+export const behaviorAnalyticsSchema = z.object({
+  humanResponseTimes: z.array(z.number()).default([]),
+  humanMessageLengths: z.array(z.number()).default([]),
+  lastMessageTime: z.string().optional(),
+});
+
 export const gameSchema = z.object({
   id: z.string(),
   topic: z.string(),
@@ -33,6 +39,10 @@ export const gameSchema = z.object({
   aiPlayerIds: z.array(z.string()),
   currentTurnIndex: z.number(),
   startTime: z.string().optional(),
+  behaviorAnalytics: behaviorAnalyticsSchema.default({ 
+    humanResponseTimes: [], 
+    humanMessageLengths: [] 
+  }),
 });
 
 export const insertPlayerSchema = playerSchema.omit({ id: true, status: true });
@@ -49,6 +59,7 @@ export const insertGameSchema = gameSchema.omit({
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
+export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertGame = z.infer<typeof insertGameSchema>;

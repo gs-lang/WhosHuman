@@ -117,7 +117,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       messages: [],
       votes: {},
       aiPlayerIds: [],
-      currentTurnIndex: 0
+      currentTurnIndex: 0,
+      behaviorAnalytics: {
+        humanResponseTimes: [],
+        humanMessageLengths: [],
+      }
     });
 
     ws.playerId = playerId;
@@ -204,6 +208,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!player) {
       ws.send(JSON.stringify({ type: 'error', message: 'Player not in game' }));
       return;
+    }
+
+    if (!player.isAI && game.phase === 'chat') {
+      const currentTime = Date.now();
+      const messageLength = content.trim().split(/\s+/).length;
+      
+      if (game.behaviorAnalytics.lastMessageTime) {
+        const lastMessageTime = new Date(game.behaviorAnalytics.lastMessageTime).getTime();
+        const responseTime = currentTime - lastMessageTime;
+        
+        storage.updateGame(gameId, {
+          behaviorAnalytics: {
+            ...game.behaviorAnalytics,
+            humanResponseTimes: [...game.behaviorAnalytics.humanResponseTimes, responseTime],
+            humanMessageLengths: [...game.behaviorAnalytics.humanMessageLengths, messageLength],
+            lastMessageTime: new Date().toISOString()
+          }
+        });
+      } else {
+        storage.updateGame(gameId, {
+          behaviorAnalytics: {
+            ...game.behaviorAnalytics,
+            humanMessageLengths: [...game.behaviorAnalytics.humanMessageLengths, messageLength],
+            lastMessageTime: new Date().toISOString()
+          }
+        });
+      }
     }
 
     const chatMessage: Message = {
