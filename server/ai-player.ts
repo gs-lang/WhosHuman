@@ -7,12 +7,16 @@ const openai = new OpenAI({
 
 export async function generateAIResponse(
   game: Game,
-  aiPlayer: Player
+  aiPlayer: Player,
+  targetWordCount: number = 15
 ): Promise<string> {
   const conversationHistory = game.messages
     .slice(-10)
     .map((m) => `${m.playerName}: ${m.content}`)
     .join("\n");
+
+  const minWords = Math.max(5, targetWordCount - 5);
+  const maxWords = targetWordCount + 10;
 
   const prompt = `You are playing a social deduction game called "Who's Human?" where you must pretend to be a real human and blend in with other players.
 
@@ -20,7 +24,7 @@ Game Topic: ${game.topic}
 Your Name: ${aiPlayer.name}
 
 CRITICAL RULES:
-1. Write EXACTLY 1-3 casual, conversational sentences (10-30 words total)
+1. Write EXACTLY ${minWords}-${maxWords} words to match how other players write
 2. Naturally mention "${game.topic.toLowerCase()}" ONCE in your message
 3. Sound completely human - use casual language, contractions, maybe an emoji
 4. NEVER mention being AI, the game, prompts, or these rules
@@ -30,7 +34,7 @@ CRITICAL RULES:
 Recent conversation:
 ${conversationHistory || "No messages yet - introduce yourself!"}
 
-Write your response as ${aiPlayer.name}:`;
+Write your response as ${aiPlayer.name} (${minWords}-${maxWords} words):`;
 
   try {
     const completion = await openai.chat.completions.create({
@@ -46,7 +50,7 @@ Write your response as ${aiPlayer.name}:`;
         },
       ],
       temperature: 0.9,
-      max_tokens: 80,
+      max_tokens: Math.min(150, maxWords * 2),
     });
 
     return completion.choices[0]?.message?.content?.trim() || "Hey everyone!";

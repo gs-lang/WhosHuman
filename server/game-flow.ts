@@ -56,37 +56,55 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
 
   const randomAI = aiPlayers[Math.floor(Math.random() * aiPlayers.length)];
 
-  try {
-    const content = await generateAIResponse(game, randomAI);
-    
-    const message: Message = {
-      id: randomUUID(),
-      playerId: randomAI.id,
-      playerName: randomAI.name,
-      playerColor: randomAI.color,
-      content,
-      timestamp: new Date().toISOString(),
-      isHost: false
-    };
+  const avgResponseTime = game.behaviorAnalytics.humanResponseTimes.length > 0
+    ? game.behaviorAnalytics.humanResponseTimes.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanResponseTimes.length
+    : 5000;
 
-    const updatedGame = storage.addMessageToGame(gameId, message);
-    if (updatedGame) {
-      broadcastToGame(gameId, {
-        type: 'new_message',
-        message,
-        game: updatedGame
-      }, wss);
+  const avgMessageLength = game.behaviorAnalytics.humanMessageLengths.length > 0
+    ? Math.round(game.behaviorAnalytics.humanMessageLengths.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanMessageLengths.length)
+    : 15;
 
-      if (updatedGame.messages.length < 20) {
-        const delay = 4000 + Math.random() * 4000;
-        setTimeout(() => runAITurn(gameId, wss), delay);
-      } else {
-        setTimeout(() => startVotingPhase(gameId, wss), 5000);
+  const responseDelay = Math.max(2000, avgResponseTime * 0.8 + Math.random() * avgResponseTime * 0.4);
+
+  setTimeout(async () => {
+    try {
+      const content = await generateAIResponse(game, randomAI, avgMessageLength);
+      
+      const message: Message = {
+        id: randomUUID(),
+        playerId: randomAI.id,
+        playerName: randomAI.name,
+        playerColor: randomAI.color,
+        content,
+        timestamp: new Date().toISOString(),
+        isHost: false
+      };
+
+      const updatedGame = storage.addMessageToGame(gameId, message);
+      if (updatedGame) {
+        storage.updateGame(gameId, {
+          behaviorAnalytics: {
+            ...updatedGame.behaviorAnalytics,
+            lastMessageTime: new Date().toISOString()
+          }
+        });
+
+        broadcastToGame(gameId, {
+          type: 'new_message',
+          message,
+          game: updatedGame
+        }, wss);
+
+        if (updatedGame.messages.length < 20) {
+          setTimeout(() => runAITurn(gameId, wss), 500);
+        } else {
+          setTimeout(() => startVotingPhase(gameId, wss), 5000);
+        }
       }
+    } catch (error) {
+      console.error("Error in AI turn:", error);
     }
-  } catch (error) {
-    console.error("Error in AI turn:", error);
-  }
+  }, responseDelay);
 }
 
 export function startVotingPhase(gameId: string, wss: WebSocketServer) {
