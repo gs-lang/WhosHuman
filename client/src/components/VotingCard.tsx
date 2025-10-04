@@ -1,0 +1,34 @@
+import { useState } from "react";
+import PlayerAvatar from "./PlayerAvatar";
+import { Card } from "@/components/ui/card";
+import { Check } from "lucide-react";
+
+interface VotingCardProps {
+  name: string;
+  color: string;
+  onSelect: (name: string) => void;
+  isSelected: boolean;
+  disabled?: boolean;
+}
+
+export default function VotingCard({ name, color, onSelect, isSelected, disabled = false }: VotingCardProps) {
+  return (
+    <Card
+      className={`relative p-4 cursor-pointer transition-all hover-elevate active-elevate-2 ${
+        isSelected ? "ring-2 ring-chart-2" : ""
+      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      onClick={() => !disabled && onSelect(name)}
+      data-testid={`vote-card-${name.toLowerCase().replace(/\s+/g, '-')}`}
+    >
+      <div className="flex flex-col items-center gap-3">
+        <PlayerAvatar name={name} color={color} size="lg" />
+        <p className="text-sm font-semibold text-center">{name}</p>
+      </div>
+      {isSelected && (
+        <div className="absolute top-2 right-2 bg-chart-2 rounded-full p-1">
+          <Check className="w-4 h-4 text-white" />
+        </div>
+      )}
+    </Card>
+  );
+}
