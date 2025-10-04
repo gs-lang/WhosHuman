@@ -1,37 +1,82 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type Game, type Player, type Message } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getGame(id: string): Game | undefined;
+  getAllGames(): Game[];
+  createGame(game: Omit<Game, "id">): Game;
+  updateGame(id: string, game: Partial<Game>): Game | undefined;
+  deleteGame(id: string): boolean;
+  addPlayerToGame(gameId: string, player: Player): Game | undefined;
+  removePlayerFromGame(gameId: string, playerId: string): Game | undefined;
+  addMessageToGame(gameId: string, message: Message): Game | undefined;
+  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private games: Map<string, Game>;
 
   constructor() {
-    this.users = new Map();
+    this.games = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  getGame(id: string): Game | undefined {
+    return this.games.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  getAllGames(): Game[] {
+    return Array.from(this.games.values());
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  createGame(game: Omit<Game, "id">): Game {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const newGame: Game = { ...game, id };
+    this.games.set(id, newGame);
+    return newGame;
+  }
+
+  updateGame(id: string, updates: Partial<Game>): Game | undefined {
+    const game = this.games.get(id);
+    if (!game) return undefined;
+    const updated = { ...game, ...updates };
+    this.games.set(id, updated);
+    return updated;
+  }
+
+  deleteGame(id: string): boolean {
+    return this.games.delete(id);
+  }
+
+  addPlayerToGame(gameId: string, player: Player): Game | undefined {
+    const game = this.games.get(gameId);
+    if (!game) return undefined;
+    const updated = { ...game, players: [...game.players, player] };
+    this.games.set(gameId, updated);
+    return updated;
+  }
+
+  removePlayerFromGame(gameId: string, playerId: string): Game | undefined {
+    const game = this.games.get(gameId);
+    if (!game) return undefined;
+    const updated = { ...game, players: game.players.filter(p => p.id !== playerId) };
+    this.games.set(gameId, updated);
+    return updated;
+  }
+
+  addMessageToGame(gameId: string, message: Message): Game | undefined {
+    const game = this.games.get(gameId);
+    if (!game) return undefined;
+    const updated = { ...game, messages: [...game.messages, message] };
+    this.games.set(gameId, updated);
+    return updated;
+  }
+
+  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined {
+    const game = this.games.get(gameId);
+    if (!game) return undefined;
+    const updated = { ...game, votes: { ...game.votes, [voterId]: votedForId } };
+    this.games.set(gameId, updated);
+    return updated;
   }
 }
 

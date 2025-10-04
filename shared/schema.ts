@@ -1,18 +1,54 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const playerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string(),
+  isAI: z.boolean(),
+  status: z.enum(["active", "eliminated", "voted"]),
+  socketId: z.string().optional(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const messageSchema = z.object({
+  id: z.string(),
+  playerId: z.string().optional(),
+  playerName: z.string(),
+  playerColor: z.string(),
+  content: z.string(),
+  timestamp: z.string(),
+  isHost: z.boolean(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const gameSchema = z.object({
+  id: z.string(),
+  topic: z.string(),
+  roundNumber: z.number(),
+  phase: z.enum(["lobby", "chat", "voting", "results"]),
+  pot: z.number(),
+  buyIn: z.number(),
+  maxPlayers: z.number(),
+  players: z.array(playerSchema),
+  messages: z.array(messageSchema),
+  votes: z.record(z.string(), z.string()),
+  aiPlayerIds: z.array(z.string()),
+  currentTurnIndex: z.number(),
+  startTime: z.string().optional(),
+});
+
+export const insertPlayerSchema = playerSchema.omit({ id: true, status: true });
+export const insertMessageSchema = messageSchema.omit({ id: true, timestamp: true });
+export const insertGameSchema = gameSchema.omit({ 
+  id: true, 
+  players: true, 
+  messages: true, 
+  votes: true, 
+  phase: true,
+  currentTurnIndex: true,
+});
+
+export type Player = z.infer<typeof playerSchema>;
+export type Message = z.infer<typeof messageSchema>;
+export type Game = z.infer<typeof gameSchema>;
+export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type InsertGame = z.infer<typeof insertGameSchema>;

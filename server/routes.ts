@@ -1,15 +1,278 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { randomUUID } from "crypto";
+import type { Game, Player, Message } from "@shared/schema";
+
+interface WSClient extends WebSocket {
+  playerId?: string;
+  gameId?: string;
+  playerName?: string;
+}
+
+const PLAYER_COLORS = [
+  "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
+  "#10b981", "#f43f5e", "#a855f7", "#14b8a6",
+  "#f97316", "#ec4899"
+];
+
+const TOPICS = [
+  "Immigration and Identity",
+  "Technology and Privacy",
+  "Climate Change",
+  "Work-Life Balance",
+  "Education Reform",
+  "Healthcare Access"
+];
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
-
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // REST API routes
+  app.get("/api/games", (req, res) => {
+    const games = storage.getAllGames().filter(g => g.phase === "lobby");
+    res.json(games);
+  });
 
   const httpServer = createServer(app);
+
+  // WebSocket server
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  wss.on('connection', (ws: WSClient) => {
+    console.log('New WebSocket connection');
+
+    ws.on('message', (data: Buffer) => {
+      try {
+        const message = JSON.parse(data.toString());
+        handleMessage(ws, message, wss);
+      } catch (error) {
+        console.error('Error parsing message:', error);
+        ws.send(JSON.stringify({ type: 'error', message: 'Invalid message format' }));
+      }
+    });
+
+    ws.on('close', () => {
+      console.log('WebSocket connection closed');
+      if (ws.playerId && ws.gameId) {
+        handlePlayerDisconnect(ws.playerId, ws.gameId, wss);
+      }
+    });
+
+    ws.send(JSON.stringify({ type: 'connected', message: 'Connected to game server' }));
+  });
+
+  function handleMessage(ws: WSClient, message: any, wss: WebSocketServer) {
+    switch (message.type) {
+      case 'create_game':
+        handleCreateGame(ws, message, wss);
+        break;
+      case 'join_game':
+        handleJoinGame(ws, message, wss);
+        break;
+      case 'send_message':
+        handleSendMessage(ws, message, wss);
+        break;
+      case 'vote':
+        handleVote(ws, message, wss);
+        break;
+      case 'leave_game':
+        handleLeaveGame(ws, message, wss);
+        break;
+      default:
+        ws.send(JSON.stringify({ type: 'error', message: 'Unknown message type' }));
+    }
+  }
+
+  function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { buyIn, playerName } = message;
+    
+    const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+    const playerId = randomUUID();
+    const color = PLAYER_COLORS[0];
+
+    const player: Player = {
+      id: playerId,
+      name: playerName,
+      color,
+      isAI: false,
+      status: "active",
+      socketId: playerId
+    };
+
+    const game = storage.createGame({
+      topic,
+      roundNumber: 1,
+      phase: "lobby",
+      pot: buyIn,
+      buyIn,
+      maxPlayers: 10,
+      players: [player],
+      messages: [],
+      votes: {},
+      aiPlayerIds: [],
+      currentTurnIndex: 0
+    });
+
+    ws.playerId = playerId;
+    ws.gameId = game.id;
+    ws.playerName = playerName;
+
+    ws.send(JSON.stringify({ 
+      type: 'game_created', 
+      game,
+      playerId 
+    }));
+
+    broadcastToGame(game.id, { type: 'game_updated', game }, wss);
+  }
+
+  function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { gameId, playerName } = message;
+    const game = storage.getGame(gameId);
+
+    if (!game) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
+      return;
+    }
+
+    if (game.players.length >= game.maxPlayers) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Game is full' }));
+      return;
+    }
+
+    const playerId = randomUUID();
+    const color = PLAYER_COLORS[game.players.length % PLAYER_COLORS.length];
+
+    const player: Player = {
+      id: playerId,
+      name: playerName,
+      color,
+      isAI: false,
+      status: "active",
+      socketId: playerId
+    };
+
+    const updatedGame = storage.addPlayerToGame(gameId, player);
+    if (!updatedGame) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Failed to join game' }));
+      return;
+    }
+
+    const updatedWithPot = storage.updateGame(gameId, { 
+      pot: updatedGame.pot + updatedGame.buyIn 
+    });
+
+    ws.playerId = playerId;
+    ws.gameId = gameId;
+    ws.playerName = playerName;
+
+    ws.send(JSON.stringify({ 
+      type: 'joined_game', 
+      game: updatedWithPot,
+      playerId 
+    }));
+
+    broadcastToGame(gameId, { type: 'game_updated', game: updatedWithPot }, wss);
+  }
+
+  function handleSendMessage(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { content, gameId } = message;
+    
+    if (!ws.playerId || !ws.playerName) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+      return;
+    }
+
+    const game = storage.getGame(gameId);
+    if (!game) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
+      return;
+    }
+
+    const player = game.players.find(p => p.id === ws.playerId);
+    if (!player) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Player not in game' }));
+      return;
+    }
+
+    const chatMessage: Message = {
+      id: randomUUID(),
+      playerId: player.id,
+      playerName: player.name,
+      playerColor: player.color,
+      content,
+      timestamp: new Date().toISOString(),
+      isHost: false
+    };
+
+    const updatedGame = storage.addMessageToGame(gameId, chatMessage);
+    if (updatedGame) {
+      broadcastToGame(gameId, { 
+        type: 'new_message', 
+        message: chatMessage,
+        game: updatedGame 
+      }, wss);
+    }
+  }
+
+  function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { gameId, votedForId } = message;
+    
+    if (!ws.playerId) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+      return;
+    }
+
+    const updatedGame = storage.addVoteToGame(gameId, ws.playerId, votedForId);
+    if (updatedGame) {
+      broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+      
+      const activePlayers = updatedGame.players.filter(p => p.status === "active");
+      if (Object.keys(updatedGame.votes).length === activePlayers.length) {
+        setTimeout(() => calculateResults(gameId, wss), 1000);
+      }
+    }
+  }
+
+  function handleLeaveGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { gameId } = message;
+    if (ws.playerId) {
+      handlePlayerDisconnect(ws.playerId, gameId, wss);
+    }
+  }
+
+  function handlePlayerDisconnect(playerId: string, gameId: string, wss: WebSocketServer) {
+    const game = storage.getGame(gameId);
+    if (!game) return;
+
+    const updatedGame = storage.removePlayerFromGame(gameId, playerId);
+    if (updatedGame) {
+      if (updatedGame.players.length === 0) {
+        storage.deleteGame(gameId);
+      } else {
+        broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+      }
+    }
+  }
+
+  function calculateResults(gameId: string, wss: WebSocketServer) {
+    const game = storage.getGame(gameId);
+    if (!game) return;
+
+    const updatedGame = storage.updateGame(gameId, { phase: "results" });
+    if (updatedGame) {
+      broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    }
+  }
+
+  function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
+    wss.clients.forEach((client) => {
+      const wsClient = client as WSClient;
+      if (wsClient.gameId === gameId && wsClient.readyState === WebSocket.OPEN) {
+        wsClient.send(JSON.stringify(message));
+      }
+    });
+  }
 
   return httpServer;
 }
