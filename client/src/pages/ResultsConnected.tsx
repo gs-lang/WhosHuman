@@ -31,11 +31,7 @@ export default function ResultsConnected() {
 
   const feedbackMutation = useMutation({
     mutationFn: async (data: { gameId: string; playerName?: string; content: string; rating?: number }) => {
-      return await apiRequest("/api/feedback", {
-        method: "POST",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
-      });
+      return await apiRequest("POST", "/api/feedback", data);
     },
     onSuccess: () => {
       toast({

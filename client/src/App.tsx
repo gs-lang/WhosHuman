@@ -8,6 +8,7 @@ import HomeConnected from "@/pages/HomeConnected";
 import GameConnected from "@/pages/GameConnected";
 import VoteConnected from "@/pages/VoteConnected";
 import ResultsConnected from "@/pages/ResultsConnected";
+import FeedbackAdmin from "@/pages/FeedbackAdmin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/game/:id" component={GameConnected} />
       <Route path="/vote/:id" component={VoteConnected} />
       <Route path="/results/:id" component={ResultsConnected} />
+      <Route path="/feedback" component={FeedbackAdmin} />
       <Route component={NotFound} />
     </Switch>
   );
