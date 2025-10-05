@@ -91,7 +91,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { buyIn, playerName } = message;
+    const { buyIn, playerName, gameMode } = message;
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
@@ -112,6 +112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       phase: "lobby",
       pot: buyIn,
       buyIn,
+      gameMode: gameMode || "paid",
       maxPlayers: 10,
       players: [player],
       messages: [],
