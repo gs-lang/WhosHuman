@@ -52,7 +52,7 @@ export default function ResultsConnected() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-display font-bold">Who's Human?</h1>
-            <PotDisplay amount={game.pot} playerCount={game.players.length} />
+            <PotDisplay amount={game.pot} playerCount={game.players.length} gameMode={game.gameMode} />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
