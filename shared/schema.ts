@@ -57,10 +57,23 @@ export const insertGameSchema = gameSchema.omit({
   currentTurnIndex: true,
 });
 
+export const feedbackSchema = z.object({
+  id: z.string(),
+  gameId: z.string(),
+  playerName: z.string().optional(),
+  content: z.string(),
+  rating: z.number().min(1).max(5).optional(),
+  timestamp: z.string(),
+});
+
+export const insertFeedbackSchema = feedbackSchema.omit({ id: true, timestamp: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
 export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
+export type Feedback = z.infer<typeof feedbackSchema>;
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertGame = z.infer<typeof insertGameSchema>;
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;

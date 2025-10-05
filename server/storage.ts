@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -11,13 +11,17 @@ export interface IStorage {
   removePlayerFromGame(gameId: string, playerId: string): Game | undefined;
   addMessageToGame(gameId: string, message: Message): Game | undefined;
   addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined;
+  createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback;
+  getAllFeedback(): Feedback[];
 }
 
 export class MemStorage implements IStorage {
   private games: Map<string, Game>;
+  private feedback: Map<string, Feedback>;
 
   constructor() {
     this.games = new Map();
+    this.feedback = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -77,6 +81,20 @@ export class MemStorage implements IStorage {
     const updated = { ...game, votes: { ...game.votes, [voterId]: votedForId } };
     this.games.set(gameId, updated);
     return updated;
+  }
+
+  createFeedback(feedbackData: Omit<Feedback, "id" | "timestamp">): Feedback {
+    const id = randomUUID();
+    const timestamp = new Date().toISOString();
+    const newFeedback: Feedback = { ...feedbackData, id, timestamp };
+    this.feedback.set(id, newFeedback);
+    return newFeedback;
+  }
+
+  getAllFeedback(): Feedback[] {
+    return Array.from(this.feedback.values()).sort((a, b) => 
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
   }
 }
 
