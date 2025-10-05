@@ -195,7 +195,7 @@ export default function HomeConnected() {
                         <DollarSign className="w-4 h-4 text-chart-3" />
                         <span className="font-bold text-foreground">
                           {activeGame.gameMode === "free" 
-                            ? `${activeGame.pot} pts` 
+                            ? `${Math.round(activeGame.pot)} pts` 
                             : `$${activeGame.pot.toFixed(2)}`}
                         </span>
                       </div>

@@ -18,7 +18,7 @@ export default function PotDisplay({ amount, playerCount, gameMode = "paid" }: P
           <DollarSign className="w-4 h-4 text-chart-3" />
         )}
         <span className="text-lg font-bold text-foreground">
-          {isFree ? `${amount} pts` : `$${amount.toFixed(2)}`}
+          {isFree ? `${Math.round(amount)} pts` : `$${amount.toFixed(2)}`}
         </span>
       </div>
       {playerCount && (

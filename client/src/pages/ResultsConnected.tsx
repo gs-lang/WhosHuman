@@ -127,8 +127,16 @@ export default function ResultsConnected() {
                     )}
                   </div>
                   <div className="flex items-center gap-1 text-chart-3 font-bold">
-                    <DollarSign className="w-4 h-4" />
-                    <span>{winningsPerPerson.toFixed(2)}</span>
+                    {game.gameMode === "free" ? (
+                      <Trophy className="w-4 h-4" />
+                    ) : (
+                      <DollarSign className="w-4 h-4" />
+                    )}
+                    <span>
+                      {game.gameMode === "free" 
+                        ? `${Math.round(winningsPerPerson)} pts` 
+                        : `$${winningsPerPerson.toFixed(2)}`}
+                    </span>
                   </div>
                 </div>
               ))}
