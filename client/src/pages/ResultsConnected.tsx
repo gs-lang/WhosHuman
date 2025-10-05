@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign } from "lucide-react";
+import { Trophy, Bot, DollarSign, LogOut } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
+import ThemeToggle from "@/components/ThemeToggle";
+import PotDisplay from "@/components/PotDisplay";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
@@ -39,30 +41,46 @@ export default function ResultsConnected() {
 
   const winningsPerPerson = winners.length > 0 ? game.pot / winners.length : 0;
 
-  const handleBackToLobby = () => {
+  const handleLeave = () => {
     leaveGame();
     setLocation("/");
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="max-w-3xl w-full space-y-6">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-chart-3/20 rounded-full mb-4">
-            <Trophy className="w-10 h-10 text-chart-3" />
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="border-b p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <h1 className="text-xl font-display font-bold">Who's Human?</h1>
+            <PotDisplay amount={game.pot} playerCount={game.players.length} />
           </div>
-          <h1 className="text-4xl md:text-5xl font-display font-bold mb-2">Game Over!</h1>
-          <p className="text-xl text-muted-foreground">The AIs have been revealed</p>
-          {votedCorrectly ? (
-            <Badge className="mt-4 text-lg px-6 py-2 bg-chart-3 hover:bg-chart-3">
-              You Won! 🎉
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="mt-4 text-lg px-6 py-2">
-              Better luck next time!
-            </Badge>
-          )}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="ghost" size="icon" onClick={handleLeave} data-testid="button-leave-game">
+              <LogOut className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
+      </header>
+
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="max-w-3xl w-full space-y-6">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-chart-3/20 rounded-full mb-4">
+              <Trophy className="w-10 h-10 text-chart-3" />
+            </div>
+            <h1 className="text-4xl md:text-5xl font-display font-bold mb-2">Game Over!</h1>
+            <p className="text-xl text-muted-foreground">The AIs have been revealed</p>
+            {votedCorrectly ? (
+              <Badge className="mt-4 text-lg px-6 py-2 bg-chart-3 hover:bg-chart-3">
+                You Won!
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="mt-4 text-lg px-6 py-2">
+                Better luck next time!
+              </Badge>
+            )}
+          </div>
 
         <Card className="border-destructive/50">
           <CardHeader>
@@ -138,11 +156,6 @@ export default function ResultsConnected() {
             </CardContent>
           </Card>
         )}
-
-        <div className="flex gap-3 justify-center pt-4">
-          <Button size="lg" onClick={handleBackToLobby} data-testid="button-back-to-lobby">
-            Back to Lobby
-          </Button>
         </div>
       </div>
     </div>

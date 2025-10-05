@@ -65,7 +65,7 @@ export default function GameConnected() {
   return (
     <div className="h-screen flex flex-col bg-background">
       <header className="border-b p-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-display font-bold">Who's Human?</h1>
             <PotDisplay amount={game.pot} playerCount={game.players.length} />
