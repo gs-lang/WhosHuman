@@ -2,7 +2,12 @@
 
 ## Overview
 
-"Who's Human?" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. Players pay a buy-in to join game sessions, participate in topic-based conversations, and vote to identify AI players. Winners who correctly identify the AI players share the pot.
+"Who's Human?" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. The game supports two modes:
+
+- **Free Games**: Players compete for points (starting at 100 pts per player) in a risk-free environment
+- **Paid Games**: Players pay a buy-in to join game sessions and compete for real money
+
+Players participate in topic-based conversations, vote to identify AI players, and winners who correctly identify the AI players share the pot (either points or money based on game mode).
 
 The application is built as a full-stack TypeScript application with a React frontend, Express backend, and real-time WebSocket communication for live gameplay.
 
