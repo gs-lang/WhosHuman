@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import type { Game, Player, Message } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
+import { insertFeedbackSchema } from "@shared/schema";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -32,6 +33,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/games", (req, res) => {
     const games = storage.getAllGames().filter(g => g.phase === "lobby");
     res.json(games);
+  });
+
+  app.post("/api/feedback", (req, res) => {
+    try {
+      const validatedData = insertFeedbackSchema.parse(req.body);
+      const feedback = storage.createFeedback(validatedData);
+      res.status(201).json(feedback);
+    } catch (error) {
+      console.error("Error creating feedback:", error);
+      res.status(400).json({ error: "Invalid feedback data" });
+    }
+  });
+
+  app.get("/api/feedback", (req, res) => {
+    const feedback = storage.getAllFeedback();
+    res.json(feedback);
   });
 
   const httpServer = createServer(app);
