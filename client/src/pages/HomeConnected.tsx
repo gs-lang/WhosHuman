@@ -54,7 +54,12 @@ export default function HomeConnected() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-display font-bold text-foreground">Who's Human?</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-display font-bold text-foreground">Who's Human?</h1>
+            <Badge variant="secondary" className="bg-primary/20 text-primary border-primary">
+              BETA
+            </Badge>
+          </div>
           <div className="flex items-center gap-2">
             {isConnected ? (
               <Badge variant="outline" className="bg-chart-3/20 text-chart-3 border-chart-3">
@@ -88,6 +93,21 @@ export default function HomeConnected() {
             </p>
           </div>
         </div>
+
+        <Card className="mb-8 bg-primary/5 border-primary/20">
+          <CardContent className="pt-6">
+            <div className="text-center space-y-2">
+              <h3 className="text-lg font-semibold text-foreground">
+                Thank you for testing our beta! 🎮
+              </h3>
+              <p className="text-muted-foreground">
+                We appreciate your help in testing "Who's Human?" 
+                Please note: <span className="font-semibold text-foreground">betting options are not currently live</span>. 
+                Feel free to play free games to try out the experience!
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
         <Card className="mb-8">
           <CardHeader>
