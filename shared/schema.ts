@@ -32,6 +32,7 @@ export const gameSchema = z.object({
   phase: z.enum(["lobby", "chat", "voting", "results"]),
   pot: z.number(),
   buyIn: z.number(),
+  gameMode: z.enum(["free", "paid"]),
   maxPlayers: z.number(),
   players: z.array(playerSchema),
   messages: z.array(messageSchema),
