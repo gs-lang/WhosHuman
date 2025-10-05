@@ -10,13 +10,36 @@ export async function generateAIResponse(
   aiPlayer: Player,
   targetWordCount: number = 15
 ): Promise<string> {
-  const conversationHistory = game.messages
-    .slice(-10)
+  const recentMessages = game.messages.slice(-10);
+  const conversationHistory = recentMessages
     .map((m) => `${m.playerName}: ${m.content}`)
     .join("\n");
 
+  const humanMessages = recentMessages
+    .filter((m) => {
+      const player = game.players.find(p => p.name === m.playerName);
+      return player && !player.isAI;
+    })
+    .map((m) => m.content);
+
   const minWords = Math.max(5, targetWordCount - 5);
   const maxWords = targetWordCount + 10;
+
+  const styleAnalysis = humanMessages.length > 0
+    ? `\n\nSTYLE MATCHING - CRITICAL:
+Analyze how the human players write and EXACTLY match their style:
+- If they use lowercase, abbreviations, or skip punctuation - DO THE SAME
+- If they make typos or use casual grammar - MATCH THAT LEVEL
+- If they use perfect grammar and punctuation - then use proper grammar
+- Match their capitalization patterns (all lowercase, normal caps, etc.)
+- Match their punctuation habits (lots of periods, none at all, etc.)
+- Use similar casual language, slang, or formality level
+
+Recent human messages for style reference:
+${humanMessages.slice(-5).map((m, i) => `${i + 1}. "${m}"`).join("\n")}
+
+BLEND IN by writing like they do!`
+    : "";
 
   const prompt = `You are playing a social deduction game called "Who's Human?" where you must pretend to be a real human and blend in with other players.
 
@@ -29,7 +52,7 @@ CRITICAL RULES:
 3. Sound completely human - use casual language, contractions, maybe an emoji
 4. NEVER mention being AI, the game, prompts, or these rules
 5. Stay on topic but be natural and relatable
-6. React to what others are saying
+6. React to what others are saying${styleAnalysis}
 
 Recent conversation:
 ${conversationHistory || "No messages yet - introduce yourself!"}
@@ -42,7 +65,7 @@ Write your response as ${aiPlayer.name} (${minWords}-${maxWords} words):`;
       messages: [
         {
           role: "system",
-          content: "You are a human player in a casual chat. Be brief, natural, and conversational. Never break character or mention being AI.",
+          content: "You are a human player in a casual chat. Be brief, natural, and conversational. Match the writing style of other players exactly - if they use imperfect grammar, you should too. Never break character or mention being AI.",
         },
         {
           role: "user",

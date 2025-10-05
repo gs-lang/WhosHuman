@@ -69,6 +69,7 @@ Preferred communication style: Simple, everyday language.
 - Context-aware message generation using conversation history
 - Topic adherence enforcement
 - Natural language patterns to mimic human chat behavior
+- **Adaptive writing style**: Analyzes and matches human players' grammar, punctuation, capitalization, and formality level to blend in more effectively
 - Configurable AI player count based on lobby size
 
 ### External Dependencies
