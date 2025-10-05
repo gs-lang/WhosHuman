@@ -1,17 +1,59 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign, LogOut } from "lucide-react";
+import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import PotDisplay from "@/components/PotDisplay";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
   const { game, playerId, leaveGame } = useWebSocketContext();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [rating, setRating] = useState<number | null>(null);
+  const { toast } = useToast();
+
+  const feedbackMutation = useMutation({
+    mutationFn: async (data: { gameId: string; playerName?: string; content: string; rating?: number }) => {
+      return await apiRequest("/api/feedback", {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Thank you!",
+        description: "Your feedback has been submitted.",
+      });
+      setFeedbackOpen(false);
+      setFeedbackText("");
+      setRating(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit feedback. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   useEffect(() => {
     if (!game) {
@@ -44,6 +86,24 @@ export default function ResultsConnected() {
   const handleLeave = () => {
     leaveGame();
     setLocation("/");
+  };
+
+  const handleSubmitFeedback = () => {
+    if (!feedbackText.trim()) {
+      toast({
+        title: "Missing feedback",
+        description: "Please enter your feedback before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    feedbackMutation.mutate({
+      gameId: game.id,
+      playerName: currentPlayer?.name,
+      content: feedbackText,
+      rating: rating || undefined,
+    });
   };
 
   return (
@@ -164,6 +224,79 @@ export default function ResultsConnected() {
             </CardContent>
           </Card>
         )}
+
+        <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full" data-testid="button-feedback">
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Give Feedback
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Share Your Feedback</DialogTitle>
+              <DialogDescription>
+                Help us improve "Who's Human?" - your feedback is valuable!
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 mt-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">
+                  Rate your experience (optional)
+                </label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      className="focus:outline-none transition-colors"
+                      data-testid={`star-rating-${star}`}
+                    >
+                      <Star
+                        className={`w-8 h-8 ${
+                          rating && star <= rating
+                            ? "fill-chart-3 text-chart-3"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label htmlFor="feedback-text" className="text-sm font-medium mb-2 block">
+                  Your feedback
+                </label>
+                <Textarea
+                  id="feedback-text"
+                  placeholder="Tell us what you think about the game..."
+                  value={feedbackText}
+                  onChange={(e) => setFeedbackText(e.target.value)}
+                  rows={5}
+                  data-testid="textarea-feedback"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setFeedbackOpen(false)}
+                  disabled={feedbackMutation.isPending}
+                  data-testid="button-cancel-feedback"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleSubmitFeedback}
+                  disabled={feedbackMutation.isPending}
+                  data-testid="button-submit-feedback"
+                >
+                  {feedbackMutation.isPending ? "Submitting..." : "Submit Feedback"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
         </div>
       </div>
     </div>
