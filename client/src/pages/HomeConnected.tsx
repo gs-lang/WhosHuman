@@ -15,6 +15,7 @@ export default function HomeConnected() {
   const [, setLocation] = useLocation();
   const [playerName, setPlayerName] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
+  const [gameMode, setGameMode] = useState<"free" | "paid">("paid");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
 
   const { data: activeGames = [] } = useQuery<Game[]>({
@@ -38,7 +39,8 @@ export default function HomeConnected() {
 
   const handleCreateGame = () => {
     if (playerName.trim()) {
-      createGame(playerName, selectedBuyIn);
+      const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
+      createGame(playerName, buyIn, gameMode);
     }
   };
 
@@ -90,7 +92,11 @@ export default function HomeConnected() {
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="font-display">Create or Join a Game</CardTitle>
-            <CardDescription>Enter your name and select buy-in to start playing</CardDescription>
+            <CardDescription>
+              {gameMode === "free" 
+                ? "Play for free with 100 points - no money required!" 
+                : "Enter your name and select buy-in to start playing"}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
@@ -101,30 +107,61 @@ export default function HomeConnected() {
                 className="flex-1"
                 data-testid="input-player-name"
               />
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex gap-2 flex-1">
-                  {[1, 3, 5].map((amount) => (
-                    <Button
-                      key={amount}
-                      variant={selectedBuyIn === amount ? "default" : "outline"}
-                      onClick={() => setSelectedBuyIn(amount)}
-                      data-testid={`button-buyin-${amount}`}
-                      className="flex-1"
-                    >
-                      ${amount}
-                    </Button>
-                  ))}
+              <div className="flex gap-2">
+                <Button
+                  variant={gameMode === "free" ? "default" : "outline"}
+                  onClick={() => setGameMode("free")}
+                  data-testid="button-gamemode-free"
+                  className="flex-1"
+                >
+                  Free (100 pts)
+                </Button>
+                <Button
+                  variant={gameMode === "paid" ? "default" : "outline"}
+                  onClick={() => setGameMode("paid")}
+                  data-testid="button-gamemode-paid"
+                  className="flex-1"
+                >
+                  Paid Game
+                </Button>
+              </div>
+              {gameMode === "paid" && (
+                <div className="flex flex-col md:flex-row gap-4">
+                  <div className="flex gap-2 flex-1">
+                    {[1, 3, 5].map((amount) => (
+                      <Button
+                        key={amount}
+                        variant={selectedBuyIn === amount ? "default" : "outline"}
+                        onClick={() => setSelectedBuyIn(amount)}
+                        data-testid={`button-buyin-${amount}`}
+                        className="flex-1"
+                      >
+                        ${amount}
+                      </Button>
+                    ))}
+                  </div>
+                  <Button 
+                    size="lg" 
+                    onClick={handleCreateGame}
+                    disabled={!playerName.trim() || !isConnected}
+                    data-testid="button-create-game"
+                    className="md:w-auto"
+                  >
+                    Create Game
+                  </Button>
                 </div>
+              )}
+              {gameMode === "free" && (
                 <Button 
                   size="lg" 
                   onClick={handleCreateGame}
                   disabled={!playerName.trim() || !isConnected}
                   data-testid="button-create-game"
-                  className="md:w-auto"
+                  className="w-full"
                 >
-                  Create Game
+                  Create Free Game
                 </Button>
-              </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -156,7 +193,11 @@ export default function HomeConnected() {
                       </div>
                       <div className="flex items-center gap-1">
                         <DollarSign className="w-4 h-4 text-chart-3" />
-                        <span className="font-bold text-foreground">${activeGame.pot.toFixed(2)}</span>
+                        <span className="font-bold text-foreground">
+                          {activeGame.gameMode === "free" 
+                            ? `${activeGame.pot} pts` 
+                            : `$${activeGame.pot.toFixed(2)}`}
+                        </span>
                       </div>
                     </div>
                     <Button 
