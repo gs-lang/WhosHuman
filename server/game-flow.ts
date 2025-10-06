@@ -62,9 +62,9 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
 
   const avgMessageLength = game.behaviorAnalytics.humanMessageLengths.length > 0
     ? Math.round(game.behaviorAnalytics.humanMessageLengths.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanMessageLengths.length)
-    : 15;
+    : 8;
 
-  const responseDelay = Math.max(2000, avgResponseTime * 0.8 + Math.random() * avgResponseTime * 0.4);
+  const responseDelay = Math.max(4000, avgResponseTime * 1.2 + Math.random() * avgResponseTime * 0.6);
 
   setTimeout(async () => {
     try {

@@ -8,7 +8,7 @@ const openai = new OpenAI({
 export async function generateAIResponse(
   game: Game,
   aiPlayer: Player,
-  targetWordCount: number = 15
+  targetWordCount: number = 8
 ): Promise<string> {
   const recentMessages = game.messages.slice(-10);
   const conversationHistory = recentMessages
@@ -22,8 +22,8 @@ export async function generateAIResponse(
     })
     .map((m) => m.content);
 
-  const minWords = Math.max(5, targetWordCount - 5);
-  const maxWords = targetWordCount + 10;
+  const minWords = Math.max(3, targetWordCount - 3);
+  const maxWords = targetWordCount + 4;
 
   const styleAnalysis = humanMessages.length > 0
     ? `\n\nSTYLE MATCHING - CRITICAL:
