@@ -1,7 +1,6 @@
-import { type Game, type Player, type Message, type Feedback } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, games, feedback as feedbackTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
-import { games, feedback as feedbackTable } from "./schema";
 import { eq } from "drizzle-orm";
 import type { IStorage } from "../storage";
 
@@ -156,6 +155,8 @@ export class DbStorage implements IStorage {
       currentTurnIndex: dbGame.currentTurnIndex,
       startTime: dbGame.startTime ? dbGame.startTime.toISOString() : undefined,
       behaviorAnalytics: dbGame.behaviorAnalytics,
+      createdAt: dbGame.createdAt ? dbGame.createdAt.toISOString() : undefined,
+      updatedAt: dbGame.updatedAt ? dbGame.updatedAt.toISOString() : undefined,
     };
   }
 }
