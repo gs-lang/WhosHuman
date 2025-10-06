@@ -84,6 +84,11 @@ export default function ResultsConnected() {
     setLocation("/");
   };
 
+  const handlePlayAgain = () => {
+    leaveGame();
+    setLocation("/");
+  };
+
   const handleSubmitFeedback = () => {
     if (!feedbackText.trim()) {
       toast({
@@ -221,13 +226,18 @@ export default function ResultsConnected() {
           </Card>
         )}
 
-        <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" className="w-full" data-testid="button-feedback">
-              <MessageSquare className="w-4 h-4 mr-2" />
-              Give Feedback
-            </Button>
-          </DialogTrigger>
+        <div className="flex flex-col gap-3">
+          <Button size="lg" onClick={handlePlayAgain} className="w-full" data-testid="button-play-again">
+            Play Again
+          </Button>
+          
+          <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="w-full" data-testid="button-feedback">
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Give Feedback
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Share Your Feedback</DialogTitle>
@@ -293,6 +303,7 @@ export default function ResultsConnected() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
         </div>
       </div>
     </div>
