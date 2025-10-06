@@ -2,95 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE */
+/* LIGHT MODE - Apple-inspired clean aesthetic */
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
+  --button-outline: rgba(0,0,0, .06);
+  --badge-outline: rgba(0,0,0, .04);
 
   /* Automatic computation of border around primary / danger buttons */
-  --opaque-button-border-intensity: -8; /* In terms of percentages */
+  --opaque-button-border-intensity: -6; /* In terms of percentages */
 
   /* Backgrounds applied on top of other backgrounds when hovered/active */
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --elevate-1: rgba(0,0,0, .02);
+  --elevate-2: rgba(0,0,0, .06);
 
-  --background: 0 0% 98%;
+  --background: 0 0% 100%;
 
-  --foreground: 220 15% 15%;
+  --foreground: 0 0% 10%;
 
-  --border: 220 10% 88%;
+  --border: 0 0% 92%;
 
-  --card: 220 10% 96%;
+  --card: 0 0% 99%;
 
-  --card-foreground: 220 15% 18%;
+  --card-foreground: 0 0% 12%;
 
-  --card-border: 220 12% 90%;
+  --card-border: 0 0% 94%;
 
-  --sidebar: 220 12% 94%;
+  --sidebar: 0 0% 98%;
 
-  --sidebar-foreground: 220 15% 20%;
+  --sidebar-foreground: 0 0% 15%;
 
-  --sidebar-border: 220 15% 86%;
+  --sidebar-border: 0 0% 93%;
 
-  --sidebar-primary: 280 70% 55%;
+  --sidebar-primary: 280 60% 58%;
 
-  --sidebar-primary-foreground: 280 10% 98%;
+  --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 220 15% 88%;
+  --sidebar-accent: 0 0% 94%;
 
-  --sidebar-accent-foreground: 220 15% 22%;
+  --sidebar-accent-foreground: 0 0% 15%;
 
-  --sidebar-ring: 280 70% 55%;
+  --sidebar-ring: 280 60% 58%;
 
-  --popover: 220 15% 92%;
+  --popover: 0 0% 99%;
 
-  --popover-foreground: 220 15% 20%;
+  --popover-foreground: 0 0% 15%;
 
-  --popover-border: 220 18% 84%;
+  --popover-border: 0 0% 92%;
 
-  --primary: 280 70% 55%;
+  --primary: 280 60% 58%;
 
-  --primary-foreground: 280 10% 98%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 18% 86%;
+  --secondary: 0 0% 94%;
 
-  --secondary-foreground: 220 15% 22%;
+  --secondary-foreground: 0 0% 15%;
 
-  --muted: 220 15% 90%;
+  --muted: 0 0% 96%;
 
-  --muted-foreground: 220 15% 35%;
+  --muted-foreground: 0 0% 45%;
 
-  --accent: 200 20% 88%;
+  --accent: 210 15% 93%;
 
-  --accent-foreground: 200 15% 25%;
+  --accent-foreground: 210 15% 20%;
 
-  --destructive: 15 85% 50%;
+  --destructive: 0 72% 51%;
 
-  --destructive-foreground: 15 10% 98%;
+  --destructive-foreground: 0 0% 100%;
 
-  --input: 220 15% 75%;
-  --ring: 280 70% 55%;
-  --chart-1: 280 70% 45%;
-  --chart-2: 200 90% 45%;
-  --chart-3: 150 60% 40%;
-  --chart-4: 15 85% 50%;
-  --chart-5: 250 60% 45%;
+  --input: 0 0% 85%;
+  --ring: 280 60% 58%;
+  --chart-1: 280 60% 52%;
+  --chart-2: 200 70% 50%;
+  --chart-3: 150 50% 45%;
+  --chart-4: 0 72% 51%;
+  --chart-5: 250 50% 50%;
 
-  --font-sans: Inter, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: Menlo, monospace;
-  --font-display: 'Space Grotesk', sans-serif;
-  --radius: .5rem;
-  --shadow-2xs: 0px 1px 2px 0px hsl(220 15% 15% / 0.05);
-  --shadow-xs: 0px 1px 3px 0px hsl(220 15% 15% / 0.08);
-  --shadow-sm: 0px 2px 4px -1px hsl(220 15% 15% / 0.06), 0px 1px 2px -1px hsl(220 15% 15% / 0.08);
-  --shadow: 0px 4px 6px -1px hsl(220 15% 15% / 0.08), 0px 2px 4px -2px hsl(220 15% 15% / 0.06);
-  --shadow-md: 0px 6px 12px -2px hsl(220 15% 15% / 0.10), 0px 3px 6px -3px hsl(220 15% 15% / 0.08);
-  --shadow-lg: 0px 10px 20px -4px hsl(220 15% 15% / 0.12), 0px 4px 8px -4px hsl(220 15% 15% / 0.08);
-  --shadow-xl: 0px 20px 30px -6px hsl(220 15% 15% / 0.14), 0px 8px 16px -6px hsl(220 15% 15% / 0.10);
-  --shadow-2xl: 0px 30px 50px -8px hsl(220 15% 15% / 0.18);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", system-ui, sans-serif;
+  --font-serif: ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --radius: 1rem;
+  --shadow-2xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.04);
+  --shadow-xs: 0px 1px 3px 0px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0px 2px 6px -1px rgba(0, 0, 0, 0.08), 0px 1px 3px -1px rgba(0, 0, 0, 0.10);
+  --shadow: 0px 4px 12px -2px rgba(0, 0, 0, 0.10), 0px 2px 6px -2px rgba(0, 0, 0, 0.12);
+  --shadow-md: 0px 8px 20px -4px rgba(0, 0, 0, 0.12), 0px 4px 10px -4px rgba(0, 0, 0, 0.10);
+  --shadow-lg: 0px 12px 28px -6px rgba(0, 0, 0, 0.14), 0px 6px 14px -6px rgba(0, 0, 0, 0.12);
+  --shadow-xl: 0px 20px 40px -8px rgba(0, 0, 0, 0.16), 0px 10px 20px -8px rgba(0, 0, 0, 0.14);
+  --shadow-2xl: 0px 30px 60px -12px rgba(0, 0, 0, 0.20);
+  --tracking-normal: -0.01em;
+  --spacing: 0.5rem;
 
   /* Automatically computed borders - intensity can be controlled by the user by the --opaque-button-border-intensity setting */
 
@@ -124,85 +124,85 @@
 }
 
 .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+  --button-outline: rgba(255,255,255, .08);
+  --badge-outline: rgba(255,255,255, .04);
 
-  --opaque-button-border-intensity: 9;  /* In terms of percentages */
+  --opaque-button-border-intensity: 8;  /* In terms of percentages */
 
   /* Backgrounds applied on top of other backgrounds when hovered/active */
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
+  --elevate-1: rgba(255,255,255, .03);
+  --elevate-2: rgba(255,255,255, .08);
 
-  --background: 220 15% 12%;
+  --background: 0 0% 6%;
 
-  --foreground: 0 0% 95%;
+  --foreground: 0 0% 96%;
 
-  --border: 220 12% 22%;
+  --border: 0 0% 18%;
 
-  --card: 220 15% 16%;
+  --card: 0 0% 10%;
 
-  --card-foreground: 220 10% 92%;
+  --card-foreground: 0 0% 94%;
 
-  --card-border: 220 12% 20%;
+  --card-border: 0 0% 16%;
 
-  --sidebar: 220 15% 18%;
+  --sidebar: 0 0% 12%;
 
-  --sidebar-foreground: 220 8% 90%;
+  --sidebar-foreground: 0 0% 92%;
 
-  --sidebar-border: 220 12% 24%;
+  --sidebar-border: 0 0% 20%;
 
-  --sidebar-primary: 280 70% 60%;
+  --sidebar-primary: 280 65% 62%;
 
-  --sidebar-primary-foreground: 280 10% 98%;
+  --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 220 18% 24%;
+  --sidebar-accent: 0 0% 20%;
 
-  --sidebar-accent-foreground: 220 8% 88%;
+  --sidebar-accent-foreground: 0 0% 90%;
 
-  --sidebar-ring: 280 70% 60%;
+  --sidebar-ring: 280 65% 62%;
 
-  --popover: 220 15% 20%;
+  --popover: 0 0% 12%;
 
-  --popover-foreground: 220 10% 90%;
+  --popover-foreground: 0 0% 92%;
 
-  --popover-border: 220 12% 26%;
+  --popover-border: 0 0% 20%;
 
-  --primary: 280 70% 60%;
+  --primary: 280 65% 62%;
 
-  --primary-foreground: 280 10% 98%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 18% 26%;
+  --secondary: 0 0% 20%;
 
-  --secondary-foreground: 220 8% 88%;
+  --secondary-foreground: 0 0% 90%;
 
-  --muted: 220 15% 22%;
+  --muted: 0 0% 18%;
 
-  --muted-foreground: 220 10% 70%;
+  --muted-foreground: 0 0% 60%;
 
-  --accent: 200 18% 24%;
+  --accent: 210 12% 22%;
 
-  --accent-foreground: 200 10% 85%;
+  --accent-foreground: 210 8% 88%;
 
-  --destructive: 15 85% 55%;
+  --destructive: 0 75% 56%;
 
-  --destructive-foreground: 15 10% 98%;
+  --destructive-foreground: 0 0% 100%;
 
-  --input: 220 15% 35%;
-  --ring: 280 70% 60%;
-  --chart-1: 280 70% 65%;
-  --chart-2: 200 90% 60%;
-  --chart-3: 150 60% 55%;
-  --chart-4: 15 85% 60%;
-  --chart-5: 250 60% 60%;
+  --input: 0 0% 30%;
+  --ring: 280 65% 62%;
+  --chart-1: 280 65% 62%;
+  --chart-2: 200 75% 58%;
+  --chart-3: 150 55% 52%;
+  --chart-4: 0 75% 56%;
+  --chart-5: 250 55% 58%;
 
-  --shadow-2xs: 0px 1px 2px 0px hsl(220 15% 8% / 0.20);
-  --shadow-xs: 0px 1px 3px 0px hsl(220 15% 8% / 0.30);
-  --shadow-sm: 0px 2px 4px -1px hsl(220 15% 8% / 0.25), 0px 1px 2px -1px hsl(220 15% 8% / 0.35);
-  --shadow: 0px 4px 6px -1px hsl(220 15% 8% / 0.35), 0px 2px 4px -2px hsl(220 15% 8% / 0.30);
-  --shadow-md: 0px 6px 12px -2px hsl(220 15% 8% / 0.40), 0px 3px 6px -3px hsl(220 15% 8% / 0.35);
-  --shadow-lg: 0px 10px 20px -4px hsl(220 15% 8% / 0.45), 0px 4px 8px -4px hsl(220 15% 8% / 0.35);
-  --shadow-xl: 0px 20px 30px -6px hsl(220 15% 8% / 0.50), 0px 8px 16px -6px hsl(220 15% 8% / 0.40);
-  --shadow-2xl: 0px 30px 50px -8px hsl(220 15% 8% / 0.60);
+  --shadow-2xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.30);
+  --shadow-xs: 0px 1px 3px 0px rgba(0, 0, 0, 0.40);
+  --shadow-sm: 0px 2px 6px -1px rgba(0, 0, 0, 0.45), 0px 1px 3px -1px rgba(0, 0, 0, 0.50);
+  --shadow: 0px 4px 12px -2px rgba(0, 0, 0, 0.50), 0px 2px 6px -2px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0px 8px 20px -4px rgba(0, 0, 0, 0.55), 0px 4px 10px -4px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0px 12px 28px -6px rgba(0, 0, 0, 0.60), 0px 6px 14px -6px rgba(0, 0, 0, 0.55);
+  --shadow-xl: 0px 20px 40px -8px rgba(0, 0, 0, 0.65), 0px 10px 20px -8px rgba(0, 0, 0, 0.60);
+  --shadow-2xl: 0px 30px 60px -12px rgba(0, 0, 0, 0.70);
 
   /* Automatically computed borders - intensity can be controlled by the user by the --opaque-button-border-intensity setting */
   
