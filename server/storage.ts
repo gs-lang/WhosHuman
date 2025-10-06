@@ -2,17 +2,17 @@ import { type Game, type Player, type Message, type Feedback } from "@shared/sch
 import { randomUUID } from "crypto";
 
 export interface IStorage {
-  getGame(id: string): Game | undefined;
-  getAllGames(): Game[];
-  createGame(game: Omit<Game, "id">): Game;
-  updateGame(id: string, game: Partial<Game>): Game | undefined;
-  deleteGame(id: string): boolean;
-  addPlayerToGame(gameId: string, player: Player): Game | undefined;
-  removePlayerFromGame(gameId: string, playerId: string): Game | undefined;
-  addMessageToGame(gameId: string, message: Message): Game | undefined;
-  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined;
-  createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback;
-  getAllFeedback(): Feedback[];
+  getGame(id: string): Game | undefined | Promise<Game | undefined>;
+  getAllGames(): Game[] | Promise<Game[]>;
+  createGame(game: Omit<Game, "id">): Game | Promise<Game>;
+  updateGame(id: string, game: Partial<Game>): Game | undefined | Promise<Game | undefined>;
+  deleteGame(id: string): boolean | Promise<boolean>;
+  addPlayerToGame(gameId: string, player: Player): Game | undefined | Promise<Game | undefined>;
+  removePlayerFromGame(gameId: string, playerId: string): Game | undefined | Promise<Game | undefined>;
+  addMessageToGame(gameId: string, message: Message): Game | undefined | Promise<Game | undefined>;
+  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined | Promise<Game | undefined>;
+  createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback | Promise<Feedback>;
+  getAllFeedback(): Feedback[] | Promise<Feedback[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -98,4 +98,6 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DbStorage } from "./db/db-storage";
+
+export const storage = new DbStorage();
