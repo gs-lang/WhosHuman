@@ -29,16 +29,16 @@ const TOPICS = [
 ];
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // REST API routes
-  app.get("/api/games", (req, res) => {
-    const games = storage.getAllGames().filter(g => g.phase === "lobby");
-    res.json(games);
+  app.get("/api/games", async (req, res) => {
+    const games = await storage.getAllGames();
+    const lobbyGames = games.filter(g => g.phase === "lobby");
+    res.json(lobbyGames);
   });
 
-  app.post("/api/feedback", (req, res) => {
+  app.post("/api/feedback", async (req, res) => {
     try {
       const validatedData = insertFeedbackSchema.parse(req.body);
-      const feedback = storage.createFeedback(validatedData);
+      const feedback = await storage.createFeedback(validatedData);
       res.status(201).json(feedback);
     } catch (error) {
       console.error("Error creating feedback:", error);
@@ -46,14 +46,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/feedback", (req, res) => {
-    const feedback = storage.getAllFeedback();
+  app.get("/api/feedback", async (req, res) => {
+    const feedback = await storage.getAllFeedback();
     res.json(feedback);
   });
 
   const httpServer = createServer(app);
 
-  // WebSocket server
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
   wss.on('connection', (ws: WSClient) => {
@@ -107,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { buyIn, playerName, gameMode } = message;
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
@@ -123,7 +122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       socketId: playerId
     };
 
-    const game = storage.createGame({
+    const game = await storage.createGame({
       topic,
       roundNumber: 1,
       phase: "lobby",
@@ -157,9 +156,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     broadcastToGame(game.id, { type: 'game_updated', game }, wss);
   }
 
-  function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId, playerName } = message;
-    const game = storage.getGame(gameId);
+    const game = await storage.getGame(gameId);
 
     if (!game) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
@@ -183,13 +182,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       socketId: playerId
     };
 
-    const updatedGame = storage.addPlayerToGame(gameId, player);
+    const updatedGame = await storage.addPlayerToGame(gameId, player);
     if (!updatedGame) {
       ws.send(JSON.stringify({ type: 'error', message: 'Failed to join game' }));
       return;
     }
 
-    const updatedWithPot = storage.updateGame(gameId, { 
+    const updatedWithPot = await storage.updateGame(gameId, { 
       pot: updatedGame.pot + updatedGame.buyIn 
     });
 
@@ -208,7 +207,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedWithPot }, wss);
   }
 
-  function handleSendMessage(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleSendMessage(ws: WSClient, message: any, wss: WebSocketServer) {
     const { content, gameId } = message;
     
     if (!ws.playerId || !ws.playerName) {
@@ -216,7 +215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const game = storage.getGame(gameId);
+    const game = await storage.getGame(gameId);
     if (!game) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
       return;
@@ -236,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const lastMessageTime = new Date(game.behaviorAnalytics.lastMessageTime).getTime();
         const responseTime = currentTime - lastMessageTime;
         
-        storage.updateGame(gameId, {
+        await storage.updateGame(gameId, {
           behaviorAnalytics: {
             ...game.behaviorAnalytics,
             humanResponseTimes: [...game.behaviorAnalytics.humanResponseTimes, responseTime],
@@ -245,7 +244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
       } else {
-        storage.updateGame(gameId, {
+        await storage.updateGame(gameId, {
           behaviorAnalytics: {
             ...game.behaviorAnalytics,
             humanMessageLengths: [...game.behaviorAnalytics.humanMessageLengths, messageLength],
@@ -265,7 +264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       isHost: false
     };
 
-    const updatedGame = storage.addMessageToGame(gameId, chatMessage);
+    const updatedGame = await storage.addMessageToGame(gameId, chatMessage);
     if (updatedGame) {
       broadcastToGame(gameId, { 
         type: 'new_message', 
@@ -275,7 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId, votedForId } = message;
     
     if (!ws.playerId) {
@@ -283,7 +282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const updatedGame = storage.addVoteToGame(gameId, ws.playerId, votedForId);
+    const updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForId);
     if (updatedGame) {
       broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
       
@@ -298,16 +297,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  function handleLeaveGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleLeaveGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId } = message;
     if (ws.playerId) {
       connectedPlayers.delete(ws.playerId);
-      const game = storage.getGame(gameId);
+      const game = await storage.getGame(gameId);
       if (game) {
-        const updatedGame = storage.removePlayerFromGame(gameId, ws.playerId);
+        const updatedGame = await storage.removePlayerFromGame(gameId, ws.playerId);
         if (updatedGame) {
           if (updatedGame.players.length === 0) {
-            storage.deleteGame(gameId);
+            await storage.deleteGame(gameId);
           } else {
             broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
           }
@@ -318,8 +317,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const connectedPlayers = new Set<string>();
 
-  function handlePlayerDisconnect(playerId: string, gameId: string, wss: WebSocketServer) {
-    const game = storage.getGame(gameId);
+  async function handlePlayerDisconnect(playerId: string, gameId: string, wss: WebSocketServer) {
+    const game = await storage.getGame(gameId);
     if (!game) return;
 
     const player = game.players.find(p => p.id === playerId);
@@ -328,10 +327,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     connectedPlayers.delete(playerId);
 
     if (game.phase === "lobby") {
-      const updatedGame = storage.removePlayerFromGame(gameId, playerId);
+      const updatedGame = await storage.removePlayerFromGame(gameId, playerId);
       if (updatedGame) {
         if (updatedGame.players.length === 0) {
-          storage.deleteGame(gameId);
+          await storage.deleteGame(gameId);
         } else {
           broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
         }
@@ -339,9 +338,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  function handleStartGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleStartGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId } = message;
-    const game = storage.getGame(gameId);
+    const game = await storage.getGame(gameId);
     
     if (!game) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
@@ -356,9 +355,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     startGame(gameId, wss);
   }
 
-  function handleRejoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleRejoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId, playerId } = message;
-    const game = storage.getGame(gameId);
+    const game = await storage.getGame(gameId);
 
     if (!game) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));

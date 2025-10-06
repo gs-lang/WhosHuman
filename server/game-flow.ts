@@ -10,8 +10,8 @@ const PLAYER_COLORS = [
   "#f97316", "#ec4899"
 ];
 
-export function startGame(gameId: string, wss: WebSocketServer) {
-  const game = storage.getGame(gameId);
+export async function startGame(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
   if (!game) return;
 
   const humanPlayerCount = game.players.length;
@@ -21,16 +21,18 @@ export function startGame(gameId: string, wss: WebSocketServer) {
   
   let updatedGame = game;
   for (const aiPlayer of aiPlayers) {
-    const result = storage.addPlayerToGame(gameId, aiPlayer);
+    const result = await storage.addPlayerToGame(gameId, aiPlayer);
     if (result) updatedGame = result;
   }
 
   const aiPlayerIds = aiPlayers.map(p => p.id);
-  updatedGame = storage.updateGame(gameId, {
+  const gameWithPhase = await storage.updateGame(gameId, {
     phase: "chat",
     aiPlayerIds,
     startTime: new Date().toISOString()
-  }) || updatedGame;
+  });
+  
+  if (gameWithPhase) updatedGame = gameWithPhase;
 
   const welcomeMessage: Message = {
     id: randomUUID(),
@@ -41,14 +43,14 @@ export function startGame(gameId: string, wss: WebSocketServer) {
     isHost: true
   };
 
-  storage.addMessageToGame(gameId, welcomeMessage);
+  await storage.addMessageToGame(gameId, welcomeMessage);
   broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
 
   setTimeout(() => runAITurn(gameId, wss), 3000);
 }
 
 export async function runAITurn(gameId: string, wss: WebSocketServer) {
-  const game = storage.getGame(gameId);
+  const game = await storage.getGame(gameId);
   if (!game || game.phase !== "chat") return;
 
   const aiPlayers = game.players.filter(p => p.isAI && p.status === "active");
@@ -80,9 +82,9 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
         isHost: false
       };
 
-      const updatedGame = storage.addMessageToGame(gameId, message);
+      const updatedGame = await storage.addMessageToGame(gameId, message);
       if (updatedGame) {
-        storage.updateGame(gameId, {
+        await storage.updateGame(gameId, {
           behaviorAnalytics: {
             ...updatedGame.behaviorAnalytics,
             lastMessageTime: new Date().toISOString()
@@ -107,8 +109,8 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
   }, responseDelay);
 }
 
-export function startVotingPhase(gameId: string, wss: WebSocketServer) {
-  const game = storage.getGame(gameId);
+export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
   if (!game) return;
 
   const voteMessage: Message = {
@@ -120,8 +122,8 @@ export function startVotingPhase(gameId: string, wss: WebSocketServer) {
     isHost: true
   };
 
-  storage.addMessageToGame(gameId, voteMessage);
-  const updatedGame = storage.updateGame(gameId, { phase: "voting" });
+  await storage.addMessageToGame(gameId, voteMessage);
+  const updatedGame = await storage.updateGame(gameId, { phase: "voting" });
   
   if (updatedGame) {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
@@ -130,22 +132,22 @@ export function startVotingPhase(gameId: string, wss: WebSocketServer) {
   }
 }
 
-function generateAIVotes(gameId: string, wss: WebSocketServer) {
-  const game = storage.getGame(gameId);
+async function generateAIVotes(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
   if (!game) return;
 
   const aiPlayers = game.players.filter(p => p.isAI && p.status === "active");
   const allPlayers = game.players.filter(p => p.status === "active");
 
-  aiPlayers.forEach(aiPlayer => {
+  for (const aiPlayer of aiPlayers) {
     const votableTargets = allPlayers.filter(p => p.id !== aiPlayer.id);
     if (votableTargets.length > 0) {
       const randomTarget = votableTargets[Math.floor(Math.random() * votableTargets.length)];
-      storage.addVoteToGame(gameId, aiPlayer.id, randomTarget.id);
+      await storage.addVoteToGame(gameId, aiPlayer.id, randomTarget.id);
     }
-  });
+  }
 
-  const updatedGame = storage.getGame(gameId);
+  const updatedGame = await storage.getGame(gameId);
   if (updatedGame) {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
     
@@ -160,11 +162,11 @@ function generateAIVotes(gameId: string, wss: WebSocketServer) {
   }
 }
 
-export function calculateResults(gameId: string, wss: WebSocketServer) {
-  const game = storage.getGame(gameId);
+export async function calculateResults(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
   if (!game) return;
 
-  const updatedGame = storage.updateGame(gameId, { phase: "results" });
+  const updatedGame = await storage.updateGame(gameId, { phase: "results" });
   if (updatedGame) {
     broadcastToGame(gameId, { 
       type: 'game_results',
