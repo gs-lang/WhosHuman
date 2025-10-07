@@ -9,6 +9,7 @@ import GameConnected from "@/pages/GameConnected";
 import VoteConnected from "@/pages/VoteConnected";
 import ResultsConnected from "@/pages/ResultsConnected";
 import FeedbackAdmin from "@/pages/FeedbackAdmin";
+import BetaTesterAdmin from "@/pages/BetaTesterAdmin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/vote/:id" component={VoteConnected} />
       <Route path="/results/:id" component={ResultsConnected} />
       <Route path="/feedback" component={FeedbackAdmin} />
+      <Route path="/beta-testers" component={BetaTesterAdmin} />
       <Route component={NotFound} />
     </Switch>
   );

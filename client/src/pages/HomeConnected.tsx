@@ -58,10 +58,8 @@ export default function HomeConnected() {
 
   const betaTesterMutation = useMutation({
     mutationFn: async (data: { email: string; name?: string }) => {
-      return await apiRequest("/api/beta-testers", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const res = await apiRequest("POST", "/api/beta-testers", data);
+      return await res.json();
     },
     onSuccess: () => {
       toast({
