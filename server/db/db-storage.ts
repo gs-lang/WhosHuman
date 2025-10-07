@@ -32,6 +32,7 @@ export class DbStorage implements IStorage {
       players: newGame.players as any,
       messages: newGame.messages as any,
       votes: newGame.votes as any,
+      meetIRLSelections: newGame.meetIRLSelections as any,
       aiPlayerIds: newGame.aiPlayerIds as any,
       currentTurnIndex: newGame.currentTurnIndex,
       startTime: newGame.startTime ? new Date(newGame.startTime) : null,
@@ -59,6 +60,7 @@ export class DbStorage implements IStorage {
         players: updated.players as any,
         messages: updated.messages as any,
         votes: updated.votes as any,
+        meetIRLSelections: updated.meetIRLSelections as any,
         aiPlayerIds: updated.aiPlayerIds as any,
         currentTurnIndex: updated.currentTurnIndex,
         startTime: updated.startTime ? new Date(updated.startTime) : null,
@@ -107,6 +109,14 @@ export class DbStorage implements IStorage {
     return this.updateGame(gameId, updated);
   }
 
+  async addMeetIRLSelections(gameId: string, voterId: string, selectedPlayerIds: string[]): Promise<Game | undefined> {
+    const game = await this.getGame(gameId);
+    if (!game) return undefined;
+    
+    const updated = { ...game, meetIRLSelections: { ...game.meetIRLSelections, [voterId]: selectedPlayerIds } };
+    return this.updateGame(gameId, updated);
+  }
+
   async createFeedback(feedbackData: Omit<Feedback, "id" | "timestamp">): Promise<Feedback> {
     const id = randomUUID();
     const timestamp = new Date().toISOString();
@@ -151,6 +161,7 @@ export class DbStorage implements IStorage {
       players: dbGame.players as Player[],
       messages: dbGame.messages as Message[],
       votes: dbGame.votes as Record<string, string>,
+      meetIRLSelections: dbGame.meetIRLSelections as Record<string, string[]>,
       aiPlayerIds: dbGame.aiPlayerIds as string[],
       currentTurnIndex: dbGame.currentTurnIndex,
       startTime: dbGame.startTime ? dbGame.startTime.toISOString() : undefined,

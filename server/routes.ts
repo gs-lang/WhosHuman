@@ -133,6 +133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       players: [player],
       messages: [],
       votes: {},
+      meetIRLSelections: {},
       aiPlayerIds: [],
       currentTurnIndex: 0,
       behaviorAnalytics: {
@@ -275,14 +276,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, votedForId } = message;
+    const { gameId, votedForId, meetIRLSelections } = message;
     
     if (!ws.playerId) {
       ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
       return;
     }
 
-    const updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForId);
+    let updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForId);
+    
+    if (updatedGame && meetIRLSelections && Array.isArray(meetIRLSelections)) {
+      updatedGame = await storage.addMeetIRLSelections(gameId, ws.playerId, meetIRLSelections);
+    }
+    
     if (updatedGame) {
       broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
       

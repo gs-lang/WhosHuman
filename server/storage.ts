@@ -11,6 +11,7 @@ export interface IStorage {
   removePlayerFromGame(gameId: string, playerId: string): Game | undefined | Promise<Game | undefined>;
   addMessageToGame(gameId: string, message: Message): Game | undefined | Promise<Game | undefined>;
   addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined | Promise<Game | undefined>;
+  addMeetIRLSelections(gameId: string, voterId: string, selectedPlayerIds: string[]): Game | undefined | Promise<Game | undefined>;
   createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback | Promise<Feedback>;
   getAllFeedback(): Feedback[] | Promise<Feedback[]>;
 }
@@ -79,6 +80,14 @@ export class MemStorage implements IStorage {
     const game = this.games.get(gameId);
     if (!game) return undefined;
     const updated = { ...game, votes: { ...game.votes, [voterId]: votedForId } };
+    this.games.set(gameId, updated);
+    return updated;
+  }
+
+  addMeetIRLSelections(gameId: string, voterId: string, selectedPlayerIds: string[]): Game | undefined {
+    const game = this.games.get(gameId);
+    if (!game) return undefined;
+    const updated = { ...game, meetIRLSelections: { ...game.meetIRLSelections, [voterId]: selectedPlayerIds } };
     this.games.set(gameId, updated);
     return updated;
   }
