@@ -4,10 +4,10 @@
 
 "Who's Human?" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. The game supports two modes:
 
-- **Free Games**: Players compete for points (starting at 100 pts per player) in a risk-free environment
-- **Paid Games**: Players pay a buy-in to join game sessions and compete for real money
+- **Free Games**: Players compete for points (starting at 100 pts per player) in a risk-free environment (default during beta)
+- **Paid Games**: Players pay a buy-in to join game sessions and compete for real money (temporarily disabled during beta)
 
-Players participate in topic-based conversations, vote to identify AI players, and winners who correctly identify the AI players share the pot (either points or money based on game mode).
+Players participate in topic-based conversations, vote to identify AI players, and can indicate which players they'd like to meet in real life. Winners who correctly identify the AI players share the pot (either points or money based on game mode).
 
 The application is built as a full-stack TypeScript application with a React frontend, Express backend, and real-time WebSocket communication for live gameplay.
 
@@ -59,11 +59,12 @@ Preferred communication style: Simple, everyday language.
 - Vote tallying and winner calculation
 - Automatic game progression with configurable timing
 
-**Storage Layer**: In-memory storage using a custom `MemStorage` class implementing `IStorage` interface. Stores:
-- Active games with full state (players, messages, votes, phase)
+**Storage Layer**: PostgreSQL database using Drizzle ORM with a `DbStorage` class implementing `IStorage` interface. Stores:
+- Active games with full state (players, messages, votes, meet IRL selections, phase)
 - Player assignments and colors
 - Real-time message history
-- Vote records
+- Vote records and meet IRL preferences
+- All storage operations use async/await pattern for database interactions
 
 **AI Player System**: Integration with OpenAI GPT-4o-mini for AI player responses:
 - Context-aware message generation using conversation history
@@ -82,7 +83,8 @@ Preferred communication style: Simple, everyday language.
 **Database**: PostgreSQL via Neon serverless driver
 - Configuration: Connection string via `DATABASE_URL` environment variable
 - ORM: Drizzle ORM with schema defined in `shared/schema.ts`
-- Note: While Drizzle is configured, the current implementation uses in-memory storage. Database integration appears to be prepared for future persistence.
+- Schema: Uses JSONB columns for complex game state (players, messages, votes, meet IRL selections)
+- Active Usage: All game data is persisted to PostgreSQL using async/await storage operations
 
 **Payment Processing**: Stripe (React Stripe.js and Stripe.js SDKs)
 - Purpose: Handle buy-in payments and pot distribution
@@ -105,3 +107,22 @@ Preferred communication style: Simple, everyday language.
 - React Hook Form with Zod resolvers for form validation
 - Lucide React for icons
 - date-fns for timestamp formatting
+
+## Recent Changes
+
+### Meet IRL Feature (October 2025)
+Players can now indicate which other players they'd like to meet in real life during the voting phase:
+
+**Implementation Details**:
+- **Database Schema**: Added `meetIRLSelections` JSONB field to store player selections (format: `{ voterId: [selectedPlayerIds] }`)
+- **Storage Layer**: Added `addMeetIRLSelections()` method to both `MemStorage` and `DbStorage` classes
+- **WebSocket Protocol**: Vote message now includes optional `meetIRLSelections` array alongside `votedForId`
+- **Frontend UI**: Voting page (`VoteConnected.tsx`) includes two sections:
+  1. AI player selection (single choice, required)
+  2. Meet IRL selections (checkbox list, multiple choice, optional)
+- **User Flow**: Players select an AI vote (required), optionally select players to meet IRL, then submit both selections together
+
+**Technical Notes**:
+- Meet IRL selections are stored per game but not currently displayed on results page (future enhancement)
+- Selections are persisted to PostgreSQL alongside vote data
+- Frontend uses local state to track checkbox selections before submission
