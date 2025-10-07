@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Users, DollarSign, Clock } from "lucide-react";
+import { Users, DollarSign, Clock, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import heroImage from "@assets/stock_images/cocktail_party_peopl_f48f34b2.jpg";
 import type { Game } from "@shared/schema";
 
@@ -17,7 +19,10 @@ export default function HomeConnected() {
   const [playerCity, setPlayerCity] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
+  const [betaEmail, setBetaEmail] = useState("");
+  const [betaName, setBetaName] = useState("");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
+  const { toast } = useToast();
 
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],
@@ -48,6 +53,47 @@ export default function HomeConnected() {
   const handleJoinGame = (gameId: string) => {
     if (playerName.trim() && playerCity.trim()) {
       joinGame(gameId, playerName, playerCity);
+    }
+  };
+
+  const betaTesterMutation = useMutation({
+    mutationFn: async (data: { email: string; name?: string }) => {
+      return await apiRequest("/api/beta-testers", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "You're on the list!",
+        description: "Thank you for joining our beta program. We'll be in touch soon about your equity allocation.",
+      });
+      setBetaEmail("");
+      setBetaName("");
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("already registered")) {
+        toast({
+          title: "Already registered",
+          description: "This email is already in our beta tester list.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to register. Please try again.",
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
+  const handleBetaSignup = () => {
+    if (betaEmail.trim()) {
+      betaTesterMutation.mutate({
+        email: betaEmail.trim(),
+        name: betaName.trim() || undefined,
+      });
     }
   };
 
@@ -95,16 +141,45 @@ export default function HomeConnected() {
           </div>
         </div>
 
-        <Card className="mb-8 bg-primary/5 border-primary/20">
+        <Card className="mb-8 bg-gradient-to-br from-primary/10 to-chart-3/10 border-primary/30">
           <CardContent className="pt-6">
-            <div className="text-center space-y-2">
-              <h3 className="text-lg font-semibold text-foreground">
-                Thank you for testing our beta! 🎮
-              </h3>
-              <p className="text-muted-foreground">
-                We appreciate your help in testing "COCKTAIL PARTY" 
-                Play free games to try out the experience!
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Sparkles className="w-5 h-5 text-primary" />
+                <h3 className="text-xl font-bold text-foreground text-center">
+                  Early Beta Testers Get Equity!
+                </h3>
+                <Sparkles className="w-5 h-5 text-primary" />
+              </div>
+              <p className="text-center text-muted-foreground max-w-2xl mx-auto">
+                Join our beta program and receive equity in COCKTAIL PARTY as a thank you for helping us build something amazing. 
+                Play free games, provide feedback, and be part of our founding community.
               </p>
+              <div className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2">
+                <Input
+                  type="email"
+                  placeholder="Your email"
+                  value={betaEmail}
+                  onChange={(e) => setBetaEmail(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-beta-email"
+                />
+                <Input
+                  placeholder="Your name (optional)"
+                  value={betaName}
+                  onChange={(e) => setBetaName(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-beta-name"
+                />
+                <Button 
+                  onClick={handleBetaSignup}
+                  disabled={!betaEmail.trim() || betaTesterMutation.isPending}
+                  className="sm:w-auto"
+                  data-testid="button-beta-signup"
+                >
+                  {betaTesterMutation.isPending ? "Joining..." : "Join Beta"}
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
