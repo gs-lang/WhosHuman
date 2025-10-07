@@ -166,3 +166,27 @@ Players can now indicate which other players they'd like to meet in real life du
 - Selections are persisted to PostgreSQL alongside vote data
 - Frontend uses local state to track checkbox selections before submission
 - "None" checkbox is automatically checked when `meetIRLSelections.length === 0`
+
+### Mutual Match Notifications (October 2025)
+When two players select each other for "meet IRL", the system automatically detects the mutual match and emails both players to connect:
+
+**Implementation Details**:
+- **Email Collection**: Players must provide email address when creating or joining a game
+- **Player Schema**: Added optional `email` field to player schema for contact information
+- **Match Detection**: `detectMutualMatches()` function analyzes meet IRL selections to find mutual matches
+  - Iterates through all meet IRL selections
+  - Checks if player A selected player B AND player B selected player A
+  - Excludes AI players from matching
+  - Uses Set to prevent duplicate pair notifications
+- **Email Notification**: `sendMatchNotificationEmail()` sends notification to both matched players
+  - Professional HTML template with match details (names, cities)
+  - Sends single email to both players (both in "to" field)
+  - BCC to gregsilverman1@me.com on all match emails
+  - "Reply all" enables direct conversation between matched players
+- **Integration**: Match detection runs automatically in `calculateResults()` after game ends
+
+**Technical Notes**:
+- Email delivery requires Resend domain verification (cocktailparty.live must be verified at resend.com/domains)
+- Match detection logs to console: "Match found: [player1] and [player2]"
+- Email errors are logged but don't block game completion
+- Players without email addresses are excluded from match notifications
