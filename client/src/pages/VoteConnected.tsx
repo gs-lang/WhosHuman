@@ -3,15 +3,17 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import VotingCard from "@/components/VotingCard";
 import PotDisplay from "@/components/PotDisplay";
 import ThemeToggle from "@/components/ThemeToggle";
-import { LogOut } from "lucide-react";
+import { LogOut, Heart } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 
 export default function VoteConnected() {
   const [, setLocation] = useLocation();
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null);
+  const [meetIRLSelections, setMeetIRLSelections] = useState<string[]>([]);
   const { game, playerId, vote, leaveGame } = useWebSocketContext();
 
   useEffect(() => {
@@ -34,8 +36,16 @@ export default function VoteConnected() {
 
   const handleVote = () => {
     if (selectedPlayer) {
-      vote(selectedPlayer);
+      vote(selectedPlayer, meetIRLSelections);
     }
+  };
+
+  const toggleMeetIRL = (playerId: string) => {
+    setMeetIRLSelections(prev => 
+      prev.includes(playerId) 
+        ? prev.filter(id => id !== playerId)
+        : [...prev, playerId]
+    );
   };
 
   const handleLeave = () => {
@@ -83,20 +93,59 @@ export default function VoteConnected() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
-              {votablePlayers.map((player) => (
-                <VotingCard
-                  key={player.id}
-                  name={player.name}
-                  color={player.color}
-                  isSelected={selectedPlayer === player.id}
-                  onSelect={(name) => {
-                    const selected = votablePlayers.find(p => p.name === name);
-                    if (selected) setSelectedPlayer(selected.id);
-                  }}
-                />
-              ))}
+            <div className="mb-6">
+              <h3 className="text-lg font-display font-semibold mb-3">Who do you think is AI?</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {votablePlayers.map((player) => (
+                  <VotingCard
+                    key={player.id}
+                    name={player.name}
+                    color={player.color}
+                    isSelected={selectedPlayer === player.id}
+                    onSelect={(name) => {
+                      const selected = votablePlayers.find(p => p.name === name);
+                      if (selected) setSelectedPlayer(selected.id);
+                    }}
+                  />
+                ))}
+              </div>
             </div>
+
+            <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
+              <div className="flex items-center gap-2 mb-4">
+                <Heart className="h-5 w-5 text-chart-4" />
+                <h3 className="text-lg font-display font-semibold">Who would you like to meet IRL?</h3>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Select any players you'd like to connect with after the game (optional)
+              </p>
+              <div className="space-y-3">
+                {votablePlayers.map((player) => (
+                  <div 
+                    key={player.id} 
+                    className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2"
+                    data-testid={`meetirl-option-${player.id}`}
+                  >
+                    <Checkbox
+                      id={`meetirl-${player.id}`}
+                      checked={meetIRLSelections.includes(player.id)}
+                      onCheckedChange={() => toggleMeetIRL(player.id)}
+                      data-testid={`checkbox-meetirl-${player.id}`}
+                    />
+                    <label
+                      htmlFor={`meetirl-${player.id}`}
+                      className="flex items-center gap-2 cursor-pointer flex-1"
+                    >
+                      <div 
+                        className="w-6 h-6 rounded-full" 
+                        style={{ backgroundColor: player.color }}
+                      />
+                      <span className="font-medium">{player.name}</span>
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </Card>
 
             <div className="flex justify-center">
               <Button
