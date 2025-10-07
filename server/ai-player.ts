@@ -83,10 +83,21 @@ Write your response as ${aiPlayer.name} (${minWords}-${maxWords} words):`;
   }
 }
 
+function generateAvatarUrl(name: string, color: string): string {
+  const colorHex = color.replace('#', '');
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${colorHex}&color=fff&size=128`;
+}
+
 export function createAIPlayers(count: number, existingPlayers: Player[], colors: string[]): Player[] {
   const aiNames = [
     "Alex Rivera", "Jordan Kim", "Sam Taylor", "Morgan Lee",
     "Casey Chen", "Riley Martinez", "Avery Johnson", "Quinn Davis"
+  ];
+
+  const aiCities = [
+    "New York", "Los Angeles", "Chicago", "Miami", "Seattle",
+    "Austin", "Boston", "Denver", "Portland", "San Francisco",
+    "Atlanta", "Nashville", "Phoenix", "San Diego", "Dallas"
   ];
 
   const availableNames = aiNames.filter(
@@ -96,10 +107,16 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
   const aiPlayers: Player[] = [];
   for (let i = 0; i < Math.min(count, availableNames.length); i++) {
     const colorIndex = (existingPlayers.length + aiPlayers.length) % colors.length;
+    const color = colors[colorIndex];
+    const name = availableNames[i];
+    const city = aiCities[Math.floor(Math.random() * aiCities.length)];
+    
     aiPlayers.push({
       id: `ai-${Date.now()}-${i}`,
-      name: availableNames[i],
-      color: colors[colorIndex],
+      name,
+      color,
+      picture: generateAvatarUrl(name, color),
+      city,
       isAI: true,
       status: "active",
     });
