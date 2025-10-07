@@ -133,6 +133,23 @@ export default function VoteConnected() {
                 Select any players you'd like to connect with after the game (optional)
               </p>
               <div className="space-y-3">
+                <div 
+                  className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2"
+                  data-testid="meetirl-option-none"
+                >
+                  <Checkbox
+                    id="meetirl-none"
+                    checked={meetIRLSelections.length === 0}
+                    onCheckedChange={() => setMeetIRLSelections([])}
+                    data-testid="checkbox-meetirl-none"
+                  />
+                  <label
+                    htmlFor="meetirl-none"
+                    className="cursor-pointer flex-1"
+                  >
+                    <span className="font-medium text-muted-foreground">None</span>
+                  </label>
+                </div>
                 {votablePlayers.map((player) => (
                   <div 
                     key={player.id} 
