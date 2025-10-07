@@ -20,12 +20,39 @@ const PLAYER_COLORS = [
 ];
 
 const TOPICS = [
+  // Serious topics
   "Immigration and Identity",
   "Technology and Privacy",
   "Climate Change",
   "Work-Life Balance",
   "Education Reform",
-  "Healthcare Access"
+  "Healthcare Access",
+  "Income Inequality",
+  "Mental Health Awareness",
+  "Political Polarization",
+  "Gun Control",
+  
+  // Frivolous topics
+  "Last night's championship game",
+  "The outfit at the awards show last night",
+  "That viral TikTok everyone's talking about",
+  "The latest celebrity breakup",
+  "The best pizza toppings",
+  "Whether pineapple belongs on pizza",
+  "The most overrated movie of all time",
+  "Reality TV drama from last night",
+  "That controversial referee call in the game",
+  "The fashion choices at the Met Gala",
+  "The latest celebrity baby names",
+  "Best fast food french fries",
+  "The Super Bowl halftime show",
+  "That shocking season finale twist",
+  "The most annoying song on the radio",
+  "Celebrity red carpet fashion disasters",
+  "The greatest TV theme song ever",
+  "That ridiculous sports trade rumor",
+  "The best and worst SNL sketches",
+  "Celebrity couple drama on social media"
 ];
 
 export async function registerRoutes(app: Express): Promise<Server> {
