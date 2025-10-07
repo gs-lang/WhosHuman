@@ -101,6 +101,8 @@ export default function VoteConnected() {
                     key={player.id}
                     name={player.name}
                     color={player.color}
+                    picture={player.picture}
+                    city={player.city}
                     isSelected={selectedPlayer === player.id}
                     onSelect={(name) => {
                       const selected = votablePlayers.find(p => p.name === name);

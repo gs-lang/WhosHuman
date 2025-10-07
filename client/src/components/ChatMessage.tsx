@@ -3,12 +3,13 @@ import PlayerAvatar from "./PlayerAvatar";
 interface ChatMessageProps {
   playerName: string;
   playerColor: string;
+  playerPicture?: string;
   message: string;
   timestamp: string;
   isHost?: boolean;
 }
 
-export default function ChatMessage({ playerName, playerColor, message, timestamp, isHost = false }: ChatMessageProps) {
+export default function ChatMessage({ playerName, playerColor, playerPicture, message, timestamp, isHost = false }: ChatMessageProps) {
   if (isHost) {
     return (
       <div className="w-full py-3 px-4 bg-primary/10 border border-primary/20 rounded-lg text-center" data-testid={`message-host`}>
@@ -19,7 +20,7 @@ export default function ChatMessage({ playerName, playerColor, message, timestam
 
   return (
     <div className="flex gap-3" data-testid={`message-${playerName.toLowerCase().replace(/\s+/g, '-')}`}>
-      <PlayerAvatar name={playerName} color={playerColor} size="sm" />
+      <PlayerAvatar name={playerName} color={playerColor} picture={playerPicture} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-semibold text-foreground">{playerName}</span>

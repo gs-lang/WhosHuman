@@ -105,16 +105,22 @@ export default function GameConnected() {
 
           <ScrollArea className="flex-1 px-4" ref={scrollRef}>
             <div className="space-y-3 pb-4 pt-2">
-              {game.messages.map((msg) => (
-                <ChatMessage
-                  key={msg.id}
-                  playerName={msg.playerName}
-                  playerColor={msg.playerColor}
-                  message={msg.content}
-                  timestamp={formatTime(msg.timestamp)}
-                  isHost={msg.isHost}
-                />
-              ))}
+              {game.messages.map((msg) => {
+                const msgPlayer = msg.playerId 
+                  ? game.players.find(p => p.id === msg.playerId)
+                  : undefined;
+                return (
+                  <ChatMessage
+                    key={msg.id}
+                    playerName={msg.playerName}
+                    playerColor={msg.playerColor}
+                    playerPicture={msgPlayer?.picture}
+                    message={msg.content}
+                    timestamp={formatTime(msg.timestamp)}
+                    isHost={msg.isHost}
+                  />
+                );
+              })}
             </div>
           </ScrollArea>
 
@@ -150,6 +156,8 @@ export default function GameConnected() {
                 key={player.id}
                 name={player.name}
                 color={player.color}
+                picture={player.picture}
+                city={player.city}
                 status={player.status}
                 isCurrentPlayer={player.id === playerId}
               />

@@ -1,8 +1,9 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface PlayerAvatarProps {
   name: string;
   color: string;
+  picture?: string;
   size?: "sm" | "md" | "lg";
   isEliminated?: boolean;
 }
@@ -13,7 +14,7 @@ const sizeClasses = {
   lg: "h-12 w-12 text-base",
 };
 
-export default function PlayerAvatar({ name, color, size = "md", isEliminated = false }: PlayerAvatarProps) {
+export default function PlayerAvatar({ name, color, picture, size = "md", isEliminated = false }: PlayerAvatarProps) {
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -23,6 +24,7 @@ export default function PlayerAvatar({ name, color, size = "md", isEliminated = 
 
   return (
     <Avatar className={`${sizeClasses[size]} ${isEliminated ? "opacity-50 grayscale" : ""}`}>
+      {picture && <AvatarImage src={picture} alt={name} />}
       <AvatarFallback style={{ backgroundColor: color }} className="text-white font-semibold">
         {initials}
       </AvatarFallback>

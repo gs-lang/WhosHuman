@@ -6,12 +6,14 @@ import { Check } from "lucide-react";
 interface VotingCardProps {
   name: string;
   color: string;
+  picture?: string;
+  city?: string;
   onSelect: (name: string) => void;
   isSelected: boolean;
   disabled?: boolean;
 }
 
-export default function VotingCard({ name, color, onSelect, isSelected, disabled = false }: VotingCardProps) {
+export default function VotingCard({ name, color, picture, city, onSelect, isSelected, disabled = false }: VotingCardProps) {
   return (
     <Card
       className={`relative p-4 cursor-pointer transition-all hover-elevate active-elevate-2 ${
@@ -21,8 +23,11 @@ export default function VotingCard({ name, color, onSelect, isSelected, disabled
       data-testid={`vote-card-${name.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <div className="flex flex-col items-center gap-3">
-        <PlayerAvatar name={name} color={color} size="lg" />
+        <PlayerAvatar name={name} color={color} picture={picture} size="lg" />
         <p className="text-sm font-semibold text-center">{name}</p>
+        {city && (
+          <p className="text-xs text-muted-foreground text-center">{city}</p>
+        )}
       </div>
       {isSelected && (
         <div className="absolute top-2 right-2 bg-chart-2 rounded-full p-1">

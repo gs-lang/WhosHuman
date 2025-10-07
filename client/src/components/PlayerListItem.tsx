@@ -1,14 +1,17 @@
 import PlayerAvatar from "./PlayerAvatar";
 import { Badge } from "@/components/ui/badge";
+import { MapPin } from "lucide-react";
 
 interface PlayerListItemProps {
   name: string;
   color: string;
+  picture?: string;
+  city?: string;
   status: "active" | "eliminated" | "voted";
   isCurrentPlayer?: boolean;
 }
 
-export default function PlayerListItem({ name, color, status, isCurrentPlayer = false }: PlayerListItemProps) {
+export default function PlayerListItem({ name, color, picture, city, status, isCurrentPlayer = false }: PlayerListItemProps) {
   return (
     <div
       className={`flex items-center gap-3 p-3 rounded-lg hover-elevate ${
@@ -16,9 +19,15 @@ export default function PlayerListItem({ name, color, status, isCurrentPlayer = 
       }`}
       data-testid={`player-item-${name.toLowerCase().replace(/\s+/g, '-')}`}
     >
-      <PlayerAvatar name={name} color={color} size="md" isEliminated={status === "eliminated"} />
+      <PlayerAvatar name={name} color={color} picture={picture} size="md" isEliminated={status === "eliminated"} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground truncate">{name}</p>
+        {city && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+            <MapPin className="w-3 h-3" />
+            <span className="truncate">{city}</span>
+          </div>
+        )}
         {status === "eliminated" && (
           <Badge variant="secondary" className="text-xs mt-1">Eliminated</Badge>
         )}
