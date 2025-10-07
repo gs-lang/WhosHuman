@@ -15,7 +15,7 @@ export default function HomeConnected() {
   const [, setLocation] = useLocation();
   const [playerName, setPlayerName] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
-  const [gameMode, setGameMode] = useState<"free" | "paid">("paid");
+  const [gameMode, setGameMode] = useState<"free" | "paid">("free");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
 
   const { data: activeGames = [] } = useQuery<Game[]>({
@@ -102,8 +102,7 @@ export default function HomeConnected() {
               </h3>
               <p className="text-muted-foreground">
                 We appreciate your help in testing "Who's Human?" 
-                Please note: <span className="font-semibold text-foreground">betting options are not currently live</span>. 
-                Feel free to play free games to try out the experience!
+                Play free games to try out the experience!
               </p>
             </div>
           </CardContent>
@@ -113,9 +112,7 @@ export default function HomeConnected() {
           <CardHeader>
             <CardTitle className="font-display">Create or Join a Game</CardTitle>
             <CardDescription>
-              {gameMode === "free" 
-                ? "Play for free with 100 points - no money required!" 
-                : "Enter your name and select buy-in to start playing"}
+              Play for free with 100 points - no money required!
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -127,61 +124,15 @@ export default function HomeConnected() {
                 className="flex-1"
                 data-testid="input-player-name"
               />
-              <div className="flex gap-2">
-                <Button
-                  variant={gameMode === "free" ? "default" : "outline"}
-                  onClick={() => setGameMode("free")}
-                  data-testid="button-gamemode-free"
-                  className="flex-1"
-                >
-                  Free (100 pts)
-                </Button>
-                <Button
-                  variant={gameMode === "paid" ? "default" : "outline"}
-                  onClick={() => setGameMode("paid")}
-                  data-testid="button-gamemode-paid"
-                  className="flex-1"
-                >
-                  Paid Game
-                </Button>
-              </div>
-              {gameMode === "paid" && (
-                <div className="flex flex-col md:flex-row gap-4">
-                  <div className="flex gap-2 flex-1">
-                    {[1, 3, 5].map((amount) => (
-                      <Button
-                        key={amount}
-                        variant={selectedBuyIn === amount ? "default" : "outline"}
-                        onClick={() => setSelectedBuyIn(amount)}
-                        data-testid={`button-buyin-${amount}`}
-                        className="flex-1"
-                      >
-                        ${amount}
-                      </Button>
-                    ))}
-                  </div>
-                  <Button 
-                    size="lg" 
-                    onClick={handleCreateGame}
-                    disabled={!playerName.trim() || !isConnected}
-                    data-testid="button-create-game"
-                    className="md:w-auto"
-                  >
-                    Create Game
-                  </Button>
-                </div>
-              )}
-              {gameMode === "free" && (
-                <Button 
-                  size="lg" 
-                  onClick={handleCreateGame}
-                  disabled={!playerName.trim() || !isConnected}
-                  data-testid="button-create-game"
-                  className="w-full"
-                >
-                  Create Free Game
-                </Button>
-              )}
+              <Button 
+                size="lg" 
+                onClick={handleCreateGame}
+                disabled={!playerName.trim() || !isConnected}
+                data-testid="button-create-game"
+                className="w-full"
+              >
+                Create Free Game
+              </Button>
             </div>
           </CardContent>
         </Card>
