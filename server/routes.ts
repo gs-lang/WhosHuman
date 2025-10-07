@@ -340,14 +340,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, votedForId, meetIRLSelections } = message;
+    const { gameId, votedForIds, meetIRLSelections } = message;
     
     if (!ws.playerId) {
       ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
       return;
     }
 
-    let updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForId);
+    let updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForIds);
     
     if (updatedGame && meetIRLSelections && Array.isArray(meetIRLSelections)) {
       updatedGame = await storage.addMeetIRLSelections(gameId, ws.playerId, meetIRLSelections);
