@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import type { Game, Player, Message } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
+import { sendBetaTesterWelcomeEmail } from "./email";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -82,6 +83,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertBetaTesterSchema.parse(req.body);
       const betaTester = await storage.createBetaTester(validatedData);
+      
+      sendBetaTesterWelcomeEmail(betaTester.email, betaTester.name || undefined).catch(err => {
+        console.error("Failed to send welcome email, but signup was successful:", err);
+      });
+      
       res.status(201).json(betaTester);
     } catch (error: any) {
       console.error("Error creating beta tester:", error);
