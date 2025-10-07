@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, games, feedback as feedbackTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, games, feedback as feedbackTable, betaTesters as betaTestersTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import { eq } from "drizzle-orm";
@@ -145,6 +145,33 @@ export class DbStorage implements IStorage {
       timestamp: f.timestamp.toISOString(),
     })).sort((a, b) => 
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }
+
+  async createBetaTester(betaTesterData: Omit<BetaTester, "id" | "createdAt">): Promise<BetaTester> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const newBetaTester: BetaTester = { ...betaTesterData, id, createdAt };
+    
+    await db.insert(betaTestersTable).values({
+      id: newBetaTester.id,
+      email: newBetaTester.email,
+      name: newBetaTester.name || null,
+      createdAt: new Date(newBetaTester.createdAt),
+    });
+    
+    return newBetaTester;
+  }
+
+  async getAllBetaTesters(): Promise<BetaTester[]> {
+    const result = await db.select().from(betaTestersTable);
+    return result.map(bt => ({
+      id: bt.id,
+      email: bt.email,
+      name: bt.name || undefined,
+      createdAt: bt.createdAt.toISOString(),
+    })).sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
 

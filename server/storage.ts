@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -14,15 +14,19 @@ export interface IStorage {
   addMeetIRLSelections(gameId: string, voterId: string, selectedPlayerIds: string[]): Game | undefined | Promise<Game | undefined>;
   createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback | Promise<Feedback>;
   getAllFeedback(): Feedback[] | Promise<Feedback[]>;
+  createBetaTester(betaTester: Omit<BetaTester, "id" | "createdAt">): BetaTester | Promise<BetaTester>;
+  getAllBetaTesters(): BetaTester[] | Promise<BetaTester[]>;
 }
 
 export class MemStorage implements IStorage {
   private games: Map<string, Game>;
   private feedback: Map<string, Feedback>;
+  private betaTesters: Map<string, BetaTester>;
 
   constructor() {
     this.games = new Map();
     this.feedback = new Map();
+    this.betaTesters = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -103,6 +107,20 @@ export class MemStorage implements IStorage {
   getAllFeedback(): Feedback[] {
     return Array.from(this.feedback.values()).sort((a, b) => 
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }
+
+  createBetaTester(betaTesterData: Omit<BetaTester, "id" | "createdAt">): BetaTester {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const newBetaTester: BetaTester = { ...betaTesterData, id, createdAt };
+    this.betaTesters.set(id, newBetaTester);
+    return newBetaTester;
+  }
+
+  getAllBetaTesters(): BetaTester[] {
+    return Array.from(this.betaTesters.values()).sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
 }
