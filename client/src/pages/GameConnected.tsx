@@ -52,7 +52,7 @@ export default function GameConnected() {
   };
 
   const handleStart = () => {
-    if (game.players.length >= 3) {
+    if (game.players.length >= 4) {
       startGame();
     }
   };
@@ -92,9 +92,9 @@ export default function GameConnected() {
             <div className="p-4 border-b bg-accent/20">
               <div className="flex items-center justify-between">
                 <p className="text-sm text-muted-foreground">
-                  Waiting for players... ({game.players.length}/3 minimum)
+                  Waiting for players... ({game.players.length}/4 minimum)
                 </p>
-                {game.players.length >= 3 && (
+                {game.players.length >= 4 && (
                   <Button onClick={handleStart} data-testid="button-start-game">
                     Start Game
                   </Button>
