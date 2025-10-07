@@ -353,8 +353,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    if (game.players.length < 3) {
-      ws.send(JSON.stringify({ type: 'error', message: 'Need at least 3 players to start' }));
+    if (game.players.length < 4) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Need at least 4 players to start' }));
       return;
     }
 
