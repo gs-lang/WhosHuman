@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import type { Game, Player, Message } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
-import { insertFeedbackSchema } from "@shared/schema";
+import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -76,6 +76,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/feedback", async (req, res) => {
     const feedback = await storage.getAllFeedback();
     res.json(feedback);
+  });
+
+  app.post("/api/beta-testers", async (req, res) => {
+    try {
+      const validatedData = insertBetaTesterSchema.parse(req.body);
+      const betaTester = await storage.createBetaTester(validatedData);
+      res.status(201).json(betaTester);
+    } catch (error: any) {
+      console.error("Error creating beta tester:", error);
+      if (error.message?.includes('unique') || error.message?.includes('duplicate')) {
+        res.status(409).json({ error: "This email is already registered" });
+      } else {
+        res.status(400).json({ error: "Invalid beta tester data" });
+      }
+    }
+  });
+
+  app.get("/api/beta-testers", async (req, res) => {
+    const betaTesters = await storage.getAllBetaTesters();
+    res.json(betaTesters);
   });
 
   const httpServer = createServer(app);
