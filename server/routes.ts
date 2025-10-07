@@ -85,10 +85,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(betaTester);
     } catch (error: any) {
       console.error("Error creating beta tester:", error);
-      if (error.message?.includes('unique') || error.message?.includes('duplicate')) {
+      if (error.code === '23505' || error.message?.toLowerCase().includes('unique') || error.message?.toLowerCase().includes('duplicate')) {
         res.status(409).json({ error: "This email is already registered" });
+      } else if (error.name === 'ZodError') {
+        res.status(400).json({ error: "Invalid email format" });
       } else {
-        res.status(400).json({ error: "Invalid beta tester data" });
+        res.status(400).json({ error: "Unable to register. Please try again." });
       }
     }
   });
