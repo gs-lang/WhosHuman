@@ -14,6 +14,7 @@ import type { Game } from "@shared/schema";
 export default function HomeConnected() {
   const [, setLocation] = useLocation();
   const [playerName, setPlayerName] = useState("");
+  const [playerCity, setPlayerCity] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
@@ -38,15 +39,15 @@ export default function HomeConnected() {
   }, [game, setLocation]);
 
   const handleCreateGame = () => {
-    if (playerName.trim()) {
+    if (playerName.trim() && playerCity.trim()) {
       const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
-      createGame(playerName, buyIn, gameMode);
+      createGame(playerName, buyIn, gameMode, playerCity);
     }
   };
 
   const handleJoinGame = (gameId: string) => {
-    if (playerName.trim()) {
-      joinGame(gameId, playerName);
+    if (playerName.trim() && playerCity.trim()) {
+      joinGame(gameId, playerName, playerCity);
     }
   };
 
@@ -124,10 +125,17 @@ export default function HomeConnected() {
                 className="flex-1"
                 data-testid="input-player-name"
               />
+              <Input
+                placeholder="Your city"
+                value={playerCity}
+                onChange={(e) => setPlayerCity(e.target.value)}
+                className="flex-1"
+                data-testid="input-player-city"
+              />
               <Button 
                 size="lg" 
                 onClick={handleCreateGame}
-                disabled={!playerName.trim() || !isConnected}
+                disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
                 data-testid="button-create-game"
                 className="w-full"
               >
@@ -174,7 +182,7 @@ export default function HomeConnected() {
                     <Button 
                       className="w-full" 
                       onClick={() => handleJoinGame(activeGame.id)}
-                      disabled={!playerName.trim() || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
+                      disabled={!playerName.trim() || !playerCity.trim() || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
                       data-testid={`button-join-${activeGame.id}`}
                     >
                       {activeGame.players.length >= activeGame.maxPlayers ? "Full" : "Join Game"}
