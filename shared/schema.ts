@@ -40,7 +40,7 @@ export const gameSchema = z.object({
   maxPlayers: z.number(),
   players: z.array(playerSchema),
   messages: z.array(messageSchema),
-  votes: z.record(z.string(), z.string()),
+  votes: z.record(z.string(), z.array(z.string())),
   meetIRLSelections: z.record(z.string(), z.array(z.string())).default({}),
   aiPlayerIds: z.array(z.string()),
   currentTurnIndex: z.number(),
