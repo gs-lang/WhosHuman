@@ -75,15 +75,26 @@ export const feedbackSchema = z.object({
 
 export const insertFeedbackSchema = feedbackSchema.omit({ id: true, timestamp: true });
 
+export const betaTesterSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  name: z.string().optional(),
+  createdAt: z.string(),
+});
+
+export const insertBetaTesterSchema = betaTesterSchema.omit({ id: true, createdAt: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
 export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
 export type Feedback = z.infer<typeof feedbackSchema>;
+export type BetaTester = z.infer<typeof betaTesterSchema>;
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertGame = z.infer<typeof insertGameSchema>;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type InsertBetaTester = z.infer<typeof insertBetaTesterSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
@@ -113,4 +124,11 @@ export const feedback = pgTable("feedback", {
   content: text("content").notNull(),
   rating: integer("rating"),
   timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const betaTesters = pgTable("beta_testers", {
+  id: varchar("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
