@@ -8,6 +8,7 @@ export const playerSchema = z.object({
   color: z.string(),
   picture: z.string().optional(),
   city: z.string().optional(),
+  email: z.string().email().optional(),
   isAI: z.boolean(),
   status: z.enum(["active", "eliminated", "voted"]),
   socketId: z.string().optional(),

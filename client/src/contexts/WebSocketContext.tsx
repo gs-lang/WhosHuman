@@ -10,8 +10,8 @@ interface WebSocketContextType {
   isConnected: boolean;
   game: Game | null;
   playerId: string | null;
-  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string) => void;
-  joinGame: (gameId: string, playerName: string, city: string) => void;
+  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string) => void;
+  joinGame: (gameId: string, playerName: string, city: string, email: string) => void;
   sendMessage: (content: string) => void;
   startGame: () => void;
   vote: (votedForIds: string[], meetIRLSelections?: string[]) => void;
@@ -121,25 +121,27 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string) => {
+  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: "create_game",
         playerName,
         buyIn,
         gameMode,
-        city
+        city,
+        email
       }));
     }
   };
 
-  const joinGame = (gameId: string, playerName: string, city: string) => {
+  const joinGame = (gameId: string, playerName: string, city: string, email: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: "join_game",
         gameId,
         playerName,
-        city
+        city,
+        email
       }));
     }
   };

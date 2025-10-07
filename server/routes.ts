@@ -167,7 +167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { buyIn, playerName, gameMode, city } = message;
+    const { buyIn, playerName, gameMode, city, email } = message;
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
@@ -179,6 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
+      email: email || "",
       isAI: false,
       status: "active",
       socketId: playerId
@@ -220,7 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, playerName, city } = message;
+    const { gameId, playerName, city, email } = message;
     const game = await storage.getGame(gameId);
 
     if (!game) {
@@ -242,6 +243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
+      email: email || "",
       isAI: false,
       status: "active",
       socketId: playerId

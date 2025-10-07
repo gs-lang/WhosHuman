@@ -17,6 +17,7 @@ export default function HomeConnected() {
   const [, setLocation] = useLocation();
   const [playerName, setPlayerName] = useState("");
   const [playerCity, setPlayerCity] = useState("");
+  const [playerEmail, setPlayerEmail] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
   const [betaEmail, setBetaEmail] = useState("");
@@ -44,15 +45,15 @@ export default function HomeConnected() {
   }, [game, setLocation]);
 
   const handleCreateGame = () => {
-    if (playerName.trim() && playerCity.trim()) {
+    if (playerName.trim() && playerCity.trim() && playerEmail.trim()) {
       const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
-      createGame(playerName, buyIn, gameMode, playerCity);
+      createGame(playerName, buyIn, gameMode, playerCity, playerEmail);
     }
   };
 
   const handleJoinGame = (gameId: string) => {
-    if (playerName.trim() && playerCity.trim()) {
-      joinGame(gameId, playerName, playerCity);
+    if (playerName.trim() && playerCity.trim() && playerEmail.trim()) {
+      joinGame(gameId, playerName, playerCity, playerEmail);
     }
   };
 
@@ -206,10 +207,18 @@ export default function HomeConnected() {
                 className="flex-1"
                 data-testid="input-player-city"
               />
+              <Input
+                type="email"
+                placeholder="Your email (for match notifications)"
+                value={playerEmail}
+                onChange={(e) => setPlayerEmail(e.target.value)}
+                className="flex-1"
+                data-testid="input-player-email"
+              />
               <Button 
                 size="lg" 
                 onClick={handleCreateGame}
-                disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
+                disabled={!playerName.trim() || !playerCity.trim() || !playerEmail.trim() || !isConnected}
                 data-testid="button-create-game"
                 className="w-full"
               >
@@ -256,7 +265,7 @@ export default function HomeConnected() {
                     <Button 
                       className="w-full" 
                       onClick={() => handleJoinGame(activeGame.id)}
-                      disabled={!playerName.trim() || !playerCity.trim() || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
+                      disabled={!playerName.trim() || !playerCity.trim() || !playerEmail.trim() || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
                       data-testid={`button-join-${activeGame.id}`}
                     >
                       {activeGame.players.length >= activeGame.maxPlayers ? "Full" : "Join Game"}
