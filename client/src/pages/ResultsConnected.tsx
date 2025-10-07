@@ -63,12 +63,12 @@ export default function ResultsConnected() {
 
   const aiPlayers = game.players.filter(p => game.aiPlayerIds.includes(p.id));
   const currentPlayer = game.players.find(p => p.id === playerId);
-  const myVote = playerId ? game.votes[playerId] : null;
-  const votedCorrectly = myVote && game.aiPlayerIds.includes(myVote);
+  const myVotes = playerId ? game.votes[playerId] : null;
+  const votedCorrectly = myVotes && myVotes.some(votedId => game.aiPlayerIds.includes(votedId));
 
   const correctVoters = Object.entries(game.votes)
-    .filter(([voterId, votedForId]) => 
-      game.aiPlayerIds.includes(votedForId) && !game.aiPlayerIds.includes(voterId)
+    .filter(([voterId, votedForIds]) => 
+      votedForIds.some(votedId => game.aiPlayerIds.includes(votedId)) && !game.aiPlayerIds.includes(voterId)
     )
     .map(([voterId]) => voterId);
 
