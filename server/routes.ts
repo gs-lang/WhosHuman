@@ -106,8 +106,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
+  function generateAvatarUrl(name: string, color: string): string {
+    const colorHex = color.replace('#', '');
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${colorHex}&color=fff&size=128`;
+  }
+
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { buyIn, playerName, gameMode } = message;
+    const { buyIn, playerName, gameMode, city } = message;
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
@@ -117,6 +122,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       id: playerId,
       name: playerName,
       color,
+      picture: generateAvatarUrl(playerName, color),
+      city: city || "",
       isAI: false,
       status: "active",
       socketId: playerId
@@ -158,7 +165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, playerName } = message;
+    const { gameId, playerName, city } = message;
     const game = await storage.getGame(gameId);
 
     if (!game) {
@@ -178,6 +185,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       id: playerId,
       name: playerName,
       color,
+      picture: generateAvatarUrl(playerName, color),
+      city: city || "",
       isAI: false,
       status: "active",
       socketId: playerId
