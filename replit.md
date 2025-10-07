@@ -124,16 +124,25 @@ Implemented a comprehensive beta tester signup system offering equity to early u
   - POST `/api/beta-testers` - Creates new beta tester signup with email validation and duplicate prevention (409 error)
   - GET `/api/beta-testers` - Returns all beta tester signups for admin dashboard
 - **Frontend Components**:
-  - **Home Page**: Prominent signup card with gradient background, Sparkles icons, and equity messaging
+  - **Home Page**: Prominent signup card with gradient background and equity messaging ($100 for first 5,000 beta testers)
   - **Admin Dashboard** (`/beta-testers`): Grid layout displaying all beta tester signups with email, name, and timestamp
 - **User Flow**: Users enter email (required) and name (optional), receive success toast confirmation, form clears on success
 - **Error Handling**: PostgreSQL unique constraint validation (23505), Zod schema validation, sanitized user-friendly error messages
+- **Welcome Emails**: Automated email sent to beta testers via Resend API
+  - Professional HTML template with COCKTAIL PARTY branding
+  - Personalized greeting using beta tester's name
+  - Information about $100 equity grant for first 5,000 beta testers
+  - Explanation that they'll be contacted when equity grant happens (after 5,000 signups)
+  - Encourages sharing cocktailparty.live with friends to help them get equity
+  - BCC to gregsilverman1@me.com on all emails
 
 **Technical Notes**:
 - Email uniqueness enforced at database level
 - Proper error handling prevents information leakage
 - Toast notifications for success and error states
 - Admin dashboard accessible at `/beta-testers` route
+- Email sending uses Resend API with RESEND_API_KEY environment variable
+- **Domain Verification Required**: To send emails, verify a domain at resend.com/domains and update the `from` address in `server/email.ts` to use the verified domain (e.g., `onboarding@cocktailparty.live`)
 
 ### Meet IRL Feature (October 2025)
 Players can now indicate which other players they'd like to meet in real life during the voting phase:
