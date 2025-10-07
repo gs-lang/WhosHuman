@@ -17,7 +17,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   const humanPlayerCount = game.players.length;
   // Target 6 total players with 1-2 AI players
   // If 4 humans: add 2 AI (4+2=6), if 5 humans: add 1 AI (5+1=6)
-  const aiCount = Math.min(2, Math.max(1, 6 - humanPlayerCount));
+  const aiCount = 6 - humanPlayerCount;
   
   const aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS);
   

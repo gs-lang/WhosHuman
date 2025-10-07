@@ -129,7 +129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       pot: buyIn,
       buyIn,
       gameMode: gameMode || "paid",
-      maxPlayers: 6,
+      maxPlayers: 5,
       players: [player],
       messages: [],
       votes: {},
