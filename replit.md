@@ -26,6 +26,8 @@ Preferred communication style: Simple, everyday language.
 - Game Room (`/game/:id`)
 - Voting Phase (`/vote/:id`)
 - Results Screen (`/results/:id`)
+- Feedback Dashboard (`/feedback`)
+- Beta Tester Dashboard (`/beta-testers`)
 
 **State Management**: 
 - WebSocket context provider manages real-time game state and player connection
@@ -64,6 +66,8 @@ Preferred communication style: Simple, everyday language.
 - Player assignments and colors
 - Real-time message history
 - Vote records and meet IRL preferences
+- Beta tester signups (email, name, timestamp)
+- User feedback submissions
 - All storage operations use async/await pattern for database interactions
 
 **AI Player System**: Integration with OpenAI GPT-4o-mini for AI player responses:
@@ -109,6 +113,27 @@ Preferred communication style: Simple, everyday language.
 - date-fns for timestamp formatting
 
 ## Recent Changes
+
+### Beta Tester Equity Program (October 2025)
+Implemented a comprehensive beta tester signup system offering equity to early users:
+
+**Implementation Details**:
+- **Database Schema**: Added `beta_testers` table with fields: `id`, `email` (unique), `name` (optional), `createdAt`
+- **Storage Layer**: Added `createBetaTester()` and `getAllBetaTesters()` methods to both storage implementations
+- **API Routes**: 
+  - POST `/api/beta-testers` - Creates new beta tester signup with email validation and duplicate prevention (409 error)
+  - GET `/api/beta-testers` - Returns all beta tester signups for admin dashboard
+- **Frontend Components**:
+  - **Home Page**: Prominent signup card with gradient background, Sparkles icons, and equity messaging
+  - **Admin Dashboard** (`/beta-testers`): Grid layout displaying all beta tester signups with email, name, and timestamp
+- **User Flow**: Users enter email (required) and name (optional), receive success toast confirmation, form clears on success
+- **Error Handling**: PostgreSQL unique constraint validation (23505), Zod schema validation, sanitized user-friendly error messages
+
+**Technical Notes**:
+- Email uniqueness enforced at database level
+- Proper error handling prevents information leakage
+- Toast notifications for success and error states
+- Admin dashboard accessible at `/beta-testers` route
 
 ### Meet IRL Feature (October 2025)
 Players can now indicate which other players they'd like to meet in real life during the voting phase:
