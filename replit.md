@@ -152,11 +152,17 @@ Players can now indicate which other players they'd like to meet in real life du
 - **Storage Layer**: Added `addMeetIRLSelections()` method to both `MemStorage` and `DbStorage` classes
 - **WebSocket Protocol**: Vote message now includes optional `meetIRLSelections` array alongside `votedForId`
 - **Frontend UI**: Voting page (`VoteConnected.tsx`) includes two sections:
-  1. AI player selection (single choice, required)
-  2. Meet IRL selections (checkbox list, multiple choice, optional)
-- **User Flow**: Players select an AI vote (required), optionally select players to meet IRL, then submit both selections together
+  1. AI player selection (multiple choice with checkboxes, required)
+  2. Meet IRL selections (checkbox list, multiple choice, optional with "None" option)
+- **User Flow**: Players select AI votes (required), optionally select players to meet IRL, then submit both selections together
+- **"None" Option**: Added explicit "None" option in meet IRL section that:
+  - Appears at the top of the meet IRL list
+  - Automatically checked when no players are selected
+  - Clears all selections when clicked
+  - Provides clear opt-out mechanism for users
 
 **Technical Notes**:
 - Meet IRL selections are stored per game but not currently displayed on results page (future enhancement)
 - Selections are persisted to PostgreSQL alongside vote data
 - Frontend uses local state to track checkbox selections before submission
+- "None" checkbox is automatically checked when `meetIRLSelections.length === 0`
