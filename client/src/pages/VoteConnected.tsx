@@ -12,7 +12,7 @@ import { useWebSocketContext } from "@/contexts/WebSocketContext";
 
 export default function VoteConnected() {
   const [, setLocation] = useLocation();
-  const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null);
+  const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [meetIRLSelections, setMeetIRLSelections] = useState<string[]>([]);
   const { game, playerId, vote, leaveGame } = useWebSocketContext();
 
@@ -35,13 +35,21 @@ export default function VoteConnected() {
   );
 
   const handleVote = () => {
-    if (selectedPlayer) {
-      vote(selectedPlayer, meetIRLSelections);
+    if (selectedPlayers.length > 0) {
+      vote(selectedPlayers, meetIRLSelections);
     }
   };
 
   const toggleMeetIRL = (playerId: string) => {
     setMeetIRLSelections(prev => 
+      prev.includes(playerId) 
+        ? prev.filter(id => id !== playerId)
+        : [...prev, playerId]
+    );
+  };
+
+  const togglePlayerSelection = (playerId: string) => {
+    setSelectedPlayers(prev => 
       prev.includes(playerId) 
         ? prev.filter(id => id !== playerId)
         : [...prev, playerId]
@@ -77,7 +85,7 @@ export default function VoteConnected() {
             <p className="text-muted-foreground">
               {hasVoted 
                 ? "Vote submitted! Waiting for other players..."
-                : "Select the player you think is AI. Choose wisely to win the pot!"}
+                : "Select all players you think are AI. The more correct votes, the better your chances!"}
             </p>
           </div>
         </Card>
@@ -95,6 +103,9 @@ export default function VoteConnected() {
           <>
             <div className="mb-6">
               <h3 className="text-lg font-display font-semibold mb-3">Who do you think is AI?</h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Click on players to select them. You can select multiple players.
+              </p>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {votablePlayers.map((player) => (
                   <VotingCard
@@ -103,10 +114,10 @@ export default function VoteConnected() {
                     color={player.color}
                     picture={player.picture}
                     city={player.city}
-                    isSelected={selectedPlayer === player.id}
+                    isSelected={selectedPlayers.includes(player.id)}
                     onSelect={(name) => {
                       const selected = votablePlayers.find(p => p.name === name);
-                      if (selected) setSelectedPlayer(selected.id);
+                      if (selected) togglePlayerSelection(selected.id);
                     }}
                   />
                 ))}
@@ -149,10 +160,15 @@ export default function VoteConnected() {
               </div>
             </Card>
 
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-3">
+              {selectedPlayers.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {selectedPlayers.length} player{selectedPlayers.length !== 1 ? 's' : ''} selected as AI
+                </p>
+              )}
               <Button
                 size="lg"
-                disabled={!selectedPlayer}
+                disabled={selectedPlayers.length === 0}
                 onClick={handleVote}
                 className="px-8"
                 data-testid="button-submit-vote"

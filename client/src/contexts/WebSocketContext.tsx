@@ -14,7 +14,7 @@ interface WebSocketContextType {
   joinGame: (gameId: string, playerName: string, city: string) => void;
   sendMessage: (content: string) => void;
   startGame: () => void;
-  vote: (votedForId: string, meetIRLSelections?: string[]) => void;
+  vote: (votedForIds: string[], meetIRLSelections?: string[]) => void;
   leaveGame: () => void;
 }
 
@@ -163,12 +163,12 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const vote = (votedForId: string, meetIRLSelections?: string[]) => {
+  const vote = (votedForIds: string[], meetIRLSelections?: string[]) => {
     if (wsRef.current?.readyState === WebSocket.OPEN && game) {
       wsRef.current.send(JSON.stringify({
         type: "vote",
         gameId: game.id,
-        votedForId,
+        votedForIds,
         meetIRLSelections: meetIRLSelections || []
       }));
     }
