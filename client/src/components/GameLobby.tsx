@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Users, DollarSign, Clock } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
-import heroImage from "@assets/generated_images/Mystery_chat_game_hero_1f8437a0.png";
+import heroImage from "@assets/stock_images/cocktail_party_peopl_f48f34b2.jpg";
 
 export default function GameLobby() {
   const [playerName, setPlayerName] = useState("");

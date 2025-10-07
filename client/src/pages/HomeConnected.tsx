@@ -8,7 +8,7 @@ import { Users, DollarSign, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { useQuery } from "@tanstack/react-query";
-import heroImage from "@assets/generated_images/Mystery_chat_game_hero_1f8437a0.png";
+import heroImage from "@assets/stock_images/cocktail_party_peopl_f48f34b2.jpg";
 import type { Game } from "@shared/schema";
 
 export default function HomeConnected() {
