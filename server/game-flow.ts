@@ -175,6 +175,14 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
       game: updatedGame,
       aiPlayerIds: updatedGame.aiPlayerIds
     }, wss);
+
+    const { detectMutualMatches, sendMatchNotificationEmail } = await import('./email');
+    const matches = detectMutualMatches(updatedGame);
+    
+    for (const [player1, player2] of matches) {
+      console.log(`Match found: ${player1.name} and ${player2.name}`);
+      await sendMatchNotificationEmail(player1, player2);
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import type { Game, Player } from '@shared/schema';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -86,4 +87,110 @@ export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
     console.error('Failed to send welcome email:', error);
     return { success: false, error };
   }
+}
+
+export async function sendMatchNotificationEmail(player1: Player, player2: Player) {
+  if (!player1.email || !player2.email) {
+    console.log('Cannot send match notification - missing email addresses');
+    return { success: false, error: 'Missing email addresses' };
+  }
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: 'COCKTAIL PARTY <onboarding@cocktailparty.live>',
+      to: [player1.email, player2.email],
+      bcc: ['gregsilverman1@me.com'],
+      subject: 'You matched on COCKTAIL PARTY!',
+      html: `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 32px;">COCKTAIL PARTY</h1>
+              <p style="color: rgba(255, 255, 255, 0.9); margin: 10px 0 0 0; font-size: 18px;">You have a match!</p>
+            </div>
+            
+            <div style="background: #ffffff; padding: 40px 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              <p style="font-size: 16px; margin-top: 0;">
+                Great news!
+              </p>
+              
+              <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 30px 0; border-radius: 4px;">
+                <h2 style="margin: 0 0 10px 0; font-size: 20px; color: #10b981;">It's a Match!</h2>
+                <p style="margin: 0; font-size: 16px;">
+                  You and another player both selected each other to meet IRL during your recent COCKTAIL PARTY game!
+                </p>
+              </div>
+              
+              <div style="background: #f9fafb; padding: 20px; margin: 30px 0; border-radius: 4px;">
+                <h3 style="margin: 0 0 15px 0; font-size: 18px;">Match Details</h3>
+                <p style="margin: 0 0 10px 0; font-size: 16px;">
+                  <strong>${player1.name}</strong> from ${player1.city || 'Unknown City'}
+                </p>
+                <p style="margin: 0; font-size: 16px;">
+                  <strong>${player2.name}</strong> from ${player2.city || 'Unknown City'}
+                </p>
+              </div>
+              
+              <p style="font-size: 16px;">
+                You're both receiving this email so you can connect! Feel free to reply all to start the conversation.
+              </p>
+              
+              <p style="font-size: 16px; margin-top: 30px; margin-bottom: 0;">
+                Best,<br>
+                <strong>The COCKTAIL PARTY Team</strong>
+              </p>
+            </div>
+            
+            <div style="text-align: center; padding: 20px; color: #6b7280; font-size: 14px;">
+              <p style="margin: 0;">
+                © ${new Date().getFullYear()} COCKTAIL PARTY. All rights reserved.
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+    });
+
+    if (error) {
+      console.error('Error sending match notification:', error);
+      return { success: false, error };
+    }
+
+    console.log('Match notification sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send match notification:', error);
+    return { success: false, error };
+  }
+}
+
+export function detectMutualMatches(game: Game): Array<[Player, Player]> {
+  const matches: Array<[Player, Player]> = [];
+  const processedPairs = new Set<string>();
+
+  for (const [voterId, selectedPlayerIds] of Object.entries(game.meetIRLSelections)) {
+    const voter = game.players.find(p => p.id === voterId);
+    if (!voter || voter.isAI) continue;
+
+    for (const selectedId of selectedPlayerIds) {
+      const selected = game.players.find(p => p.id === selectedId);
+      if (!selected || selected.isAI) continue;
+
+      const selectedPlayerSelections = game.meetIRLSelections[selectedId] || [];
+      if (selectedPlayerSelections.includes(voterId)) {
+        const pairKey = [voterId, selectedId].sort().join('-');
+        if (!processedPairs.has(pairKey)) {
+          matches.push([voter, selected]);
+          processedPairs.add(pairKey);
+        }
+      }
+    }
+  }
+
+  return matches;
 }
