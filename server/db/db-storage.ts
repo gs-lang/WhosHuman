@@ -101,11 +101,11 @@ export class DbStorage implements IStorage {
     return this.updateGame(gameId, updated);
   }
 
-  async addVoteToGame(gameId: string, voterId: string, votedForId: string): Promise<Game | undefined> {
+  async addVoteToGame(gameId: string, voterId: string, votedForIds: string[]): Promise<Game | undefined> {
     const game = await this.getGame(gameId);
     if (!game) return undefined;
     
-    const updated = { ...game, votes: { ...game.votes, [voterId]: votedForId } };
+    const updated = { ...game, votes: { ...game.votes, [voterId]: votedForIds } };
     return this.updateGame(gameId, updated);
   }
 
@@ -187,7 +187,7 @@ export class DbStorage implements IStorage {
       maxPlayers: dbGame.maxPlayers,
       players: dbGame.players as Player[],
       messages: dbGame.messages as Message[],
-      votes: dbGame.votes as Record<string, string>,
+      votes: dbGame.votes as Record<string, string[]>,
       meetIRLSelections: dbGame.meetIRLSelections as Record<string, string[]>,
       aiPlayerIds: dbGame.aiPlayerIds as string[],
       currentTurnIndex: dbGame.currentTurnIndex,

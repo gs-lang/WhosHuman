@@ -10,7 +10,7 @@ export interface IStorage {
   addPlayerToGame(gameId: string, player: Player): Game | undefined | Promise<Game | undefined>;
   removePlayerFromGame(gameId: string, playerId: string): Game | undefined | Promise<Game | undefined>;
   addMessageToGame(gameId: string, message: Message): Game | undefined | Promise<Game | undefined>;
-  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined | Promise<Game | undefined>;
+  addVoteToGame(gameId: string, voterId: string, votedForIds: string[]): Game | undefined | Promise<Game | undefined>;
   addMeetIRLSelections(gameId: string, voterId: string, selectedPlayerIds: string[]): Game | undefined | Promise<Game | undefined>;
   createFeedback(feedback: Omit<Feedback, "id" | "timestamp">): Feedback | Promise<Feedback>;
   getAllFeedback(): Feedback[] | Promise<Feedback[]>;
@@ -80,10 +80,10 @@ export class MemStorage implements IStorage {
     return updated;
   }
 
-  addVoteToGame(gameId: string, voterId: string, votedForId: string): Game | undefined {
+  addVoteToGame(gameId: string, voterId: string, votedForIds: string[]): Game | undefined {
     const game = this.games.get(gameId);
     if (!game) return undefined;
-    const updated = { ...game, votes: { ...game.votes, [voterId]: votedForId } };
+    const updated = { ...game, votes: { ...game.votes, [voterId]: votedForIds } };
     this.games.set(gameId, updated);
     return updated;
   }

@@ -145,7 +145,7 @@ async function generateAIVotes(gameId: string, wss: WebSocketServer) {
     const votableTargets = allPlayers.filter(p => p.id !== aiPlayer.id);
     if (votableTargets.length > 0) {
       const randomTarget = votableTargets[Math.floor(Math.random() * votableTargets.length)];
-      await storage.addVoteToGame(gameId, aiPlayer.id, randomTarget.id);
+      await storage.addVoteToGame(gameId, aiPlayer.id, [randomTarget.id]);
     }
   }
 
