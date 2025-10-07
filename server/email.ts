@@ -5,7 +5,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
   try {
     const { data, error } = await resend.emails.send({
-      from: 'COCKTAIL PARTY <onboarding@resend.dev>',
+      from: 'COCKTAIL PARTY <onboarding@cocktailparty.live>',
       to: [email],
       bcc: ['gregsilverman1@me.com'],
       subject: 'Welcome to COCKTAIL PARTY Beta!',
