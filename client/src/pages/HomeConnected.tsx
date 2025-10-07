@@ -150,7 +150,8 @@ export default function HomeConnected() {
                 <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <p className="text-center text-muted-foreground max-w-2xl mx-auto">
-                Join our beta program and receive equity in COCKTAIL PARTY as a thank you for helping us build something amazing. 
+                Join our beta program and receive <span className="font-semibold text-foreground">$100 in equity</span> in COCKTAIL PARTY! 
+                The first 5,000 beta testers will each receive equity as a thank you for helping us build something amazing. 
                 Play free games, provide feedback, and be part of our founding community.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2">
