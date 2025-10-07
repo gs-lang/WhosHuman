@@ -7,7 +7,7 @@ export default function ChatMessageExample() {
         isHost 
         playerName="Host" 
         playerColor="#8b5cf6" 
-        message="Welcome to Who's Human? — today's theme is Immigration and Identity. Everyone get started, introduce yourself."
+        message="Welcome to COCKTAIL PARTY — today's theme is Immigration and Identity. Everyone get started, introduce yourself."
         timestamp="10:30 AM"
       />
       <ChatMessage 

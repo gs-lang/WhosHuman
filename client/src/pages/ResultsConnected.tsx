@@ -112,7 +112,7 @@ export default function ResultsConnected() {
       <header className="border-b p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-display font-bold">Who's Human?</h1>
+            <h1 className="text-xl font-display font-bold">COCKTAIL PARTY</h1>
             <PotDisplay amount={game.pot} playerCount={game.players.length} gameMode={game.gameMode} />
           </div>
           <div className="flex items-center gap-2">
@@ -242,7 +242,7 @@ export default function ResultsConnected() {
             <DialogHeader>
               <DialogTitle>Share Your Feedback</DialogTitle>
               <DialogDescription>
-                Help us improve "Who's Human?" - your feedback is valuable!
+                Help us improve "COCKTAIL PARTY" - your feedback is valuable!
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 mt-4">

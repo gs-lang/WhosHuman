@@ -28,7 +28,7 @@ export default function VotingPhase() {
       <header className="border-b p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-display font-bold">Who's Human?</h1>
+            <h1 className="text-xl font-display font-bold">COCKTAIL PARTY</h1>
             <PotDisplay amount={30} playerCount={6} />
           </div>
           <div className="flex items-center gap-2">

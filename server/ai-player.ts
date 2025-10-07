@@ -41,7 +41,7 @@ ${humanMessages.slice(-5).map((m, i) => `${i + 1}. "${m}"`).join("\n")}
 BLEND IN by writing like they do!`
     : "";
 
-  const prompt = `You are playing a social deduction game called "Who's Human?" where you must pretend to be a real human and blend in with other players.
+  const prompt = `You are playing a social deduction game called "COCKTAIL PARTY" where you must pretend to be a real human and blend in with other players.
 
 Game Topic: ${game.topic}
 Your Name: ${aiPlayer.name}

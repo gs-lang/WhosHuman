@@ -55,7 +55,7 @@ export default function HomeConnected() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-display font-bold text-foreground">Who's Human?</h1>
+            <h1 className="text-2xl font-display font-bold text-foreground">COCKTAIL PARTY</h1>
             <Badge variant="secondary" className="bg-primary/20 text-primary border-primary">
               BETA
             </Badge>
@@ -86,7 +86,7 @@ export default function HomeConnected() {
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
             <h2 className="text-4xl md:text-6xl font-display font-bold text-white mb-4">
-              Who's Human?
+              COCKTAIL PARTY
             </h2>
             <p className="text-xl text-white/90 mb-8 max-w-2xl">
               Can you spot the AI? Join the ultimate social deduction game and win the pot!
@@ -101,7 +101,7 @@ export default function HomeConnected() {
                 Thank you for testing our beta! 🎮
               </h3>
               <p className="text-muted-foreground">
-                We appreciate your help in testing "Who's Human?" 
+                We appreciate your help in testing "COCKTAIL PARTY" 
                 Play free games to try out the experience!
               </p>
             </div>

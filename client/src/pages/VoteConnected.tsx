@@ -58,7 +58,7 @@ export default function VoteConnected() {
       <header className="border-b p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-display font-bold">Who's Human?</h1>
+            <h1 className="text-xl font-display font-bold">COCKTAIL PARTY</h1>
             <PotDisplay amount={game.pot} playerCount={game.players.length} gameMode={game.gameMode} />
           </div>
           <div className="flex items-center gap-2">

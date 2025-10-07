@@ -1,8 +1,8 @@
-# Who's Human? - Social Deduction Game
+# COCKTAIL PARTY - Social Deduction Game
 
 ## Overview
 
-"Who's Human?" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. The game supports two modes:
+"COCKTAIL PARTY" is a real-time multiplayer social deduction game where players compete to identify AI players hidden among humans in a live chat environment. The game supports two modes:
 
 - **Free Games**: Players compete for points (starting at 100 pts per player) in a risk-free environment (default during beta)
 - **Paid Games**: Players pay a buy-in to join game sessions and compete for real money (temporarily disabled during beta)

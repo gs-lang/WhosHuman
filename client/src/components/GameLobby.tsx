@@ -21,7 +21,7 @@ export default function GameLobby() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-display font-bold text-foreground">Who's Human?</h1>
+          <h1 className="text-2xl font-display font-bold text-foreground">COCKTAIL PARTY</h1>
           <ThemeToggle />
         </div>
       </header>
@@ -37,7 +37,7 @@ export default function GameLobby() {
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
             <h2 className="text-4xl md:text-6xl font-display font-bold text-white mb-4">
-              Who's Human?
+              COCKTAIL PARTY
             </h2>
             <p className="text-xl text-white/90 mb-8 max-w-2xl">
               Can you spot the AI? Join the ultimate social deduction game and win the pot!

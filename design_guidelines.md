@@ -1,4 +1,4 @@
-# Design Guidelines: "Who's Human?" Social Deduction Game
+# Design Guidelines: "COCKTAIL PARTY" Social Deduction Game
 
 ## Design Approach
 **Reference-Based Gaming Platform**: Drawing inspiration from Among Us (social deduction mechanics), Discord (chat interface), and Jackbox Games (party game presentation). This creates an engaging, social gaming experience that feels modern and approachable.
