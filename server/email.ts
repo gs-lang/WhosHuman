@@ -5,10 +5,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
   try {
     const { data, error } = await resend.emails.send({
-      from: 'COCKTAIL PARTY <onboarding@cocktailparty.live>',
-      to: [email],
-      bcc: ['gregsilverman1@me.com'],
-      subject: 'Welcome to COCKTAIL PARTY Beta! 🎉',
+      from: 'COCKTAIL PARTY <onboarding@resend.dev>',
+      to: ['gs@stampedeventures.com'],
+      subject: `New Beta Signup: ${email} - Welcome to COCKTAIL PARTY! 🎉`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -23,6 +22,15 @@ export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
             </div>
             
             <div style="background: #ffffff; padding: 40px 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              <div style="background: #fef3c7; border: 1px solid #fde68a; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+                <p style="margin: 0; font-size: 14px; color: #92400e;">
+                  <strong>Testing Mode:</strong> This email is being sent to you (gregsilverman1@me.com) because Resend is in testing mode. Once you verify your domain, emails will be sent directly to beta testers.
+                </p>
+                <p style="margin: 10px 0 0 0; font-size: 14px; color: #92400e;">
+                  <strong>Beta Tester Email:</strong> ${email}${name ? ` (${name})` : ''}
+                </p>
+              </div>
+              
               <p style="font-size: 16px; margin-top: 0;">
                 ${name ? `Hi ${name},` : 'Hi there,'}
               </p>
