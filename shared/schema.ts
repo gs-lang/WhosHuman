@@ -33,7 +33,6 @@ export const behaviorAnalyticsSchema = z.object({
 export const matchContextSchema = z.object({
   matchId: z.string(),
   phase: z.enum(["second_round"]),
-  targetPlayerId: z.string(),
 }).optional();
 
 export const gameSchema = z.object({
@@ -96,6 +95,8 @@ export const matchSchema = z.object({
   id: z.string(),
   player1Id: z.string(),
   player2Id: z.string(),
+  player1SecondRoundId: z.string().optional(),
+  player2SecondRoundId: z.string().optional(),
   player1Name: z.string(),
   player2Name: z.string(),
   player1Email: z.string().email().optional(),
@@ -167,6 +168,8 @@ export const matches = pgTable("matches", {
   id: varchar("id").primaryKey(),
   player1Id: varchar("player1_id").notNull(),
   player2Id: varchar("player2_id").notNull(),
+  player1SecondRoundId: varchar("player1_second_round_id"),
+  player2SecondRoundId: varchar("player2_second_round_id"),
   player1Name: text("player1_name").notNull(),
   player2Name: text("player2_name").notNull(),
   player1Email: text("player1_email"),

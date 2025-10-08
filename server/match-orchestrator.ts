@@ -39,42 +39,6 @@ export async function handleFirstRoundMatches(game: Game, wss: WebSocketServer):
   }
 }
 
-export async function handleSecondRoundResults(game: Game, wss: WebSocketServer): Promise<void> {
-  if (!game.matchContext || game.matchContext.phase !== 'second_round') {
-    return;
-  }
-  
-  const match = await storage.getMatch(game.matchContext.matchId);
-  if (!match) return;
-  
-  // Check if they matched again
-  const player1 = game.players.find(p => p.id === match.player1Id);
-  const player2 = game.players.find(p => p.id === match.player2Id);
-  
-  if (!player1 || !player2) return;
-  
-  const player1Selections = game.meetIRLSelections[player1.id] || [];
-  const player2Selections = game.meetIRLSelections[player2.id] || [];
-  
-  const matchedAgain = player1Selections.includes(player2.id) && player2Selections.includes(player1.id);
-  
-  if (matchedAgain) {
-    console.log(`Second round match confirmed: ${player1.name} and ${player2.name}`);
-    
-    // Update match status
-    await storage.updateMatch(match.id, {
-      matchStatus: 'second_match',
-      secondGameId: game.id,
-    });
-    
-    // Send consent requests to both players
-    await requestConsent(match, player1, player2, wss);
-  } else {
-    console.log(`No second round match: ${player1.name} and ${player2.name} did not select each other again`);
-    // Could update match status to "expired" or similar
-  }
-}
-
 async function createSecondRoundGame(
   match: any,
   originalGame: Game,
@@ -104,7 +68,6 @@ async function createSecondRoundGame(
     matchContext: {
       matchId: match.id,
       phase: 'second_round',
-      targetPlayerId: player1.id, // Store for both players to reference
     },
   });
   
@@ -135,10 +98,12 @@ async function createSecondRoundGame(
     await storage.addPlayerToGame(newGame.id, aiPlayer);
   }
   
-  // Update match with second game ID
+  // Update match with second game ID and second-round player IDs
   await storage.updateMatch(match.id, {
     matchStatus: 'second_round_pending',
     secondGameId: newGame.id,
+    player1SecondRoundId: newPlayer1.id,
+    player2SecondRoundId: newPlayer2.id,
   });
   
   console.log(`Created second round game ${newGame.id} for match ${match.id}`);
@@ -160,9 +125,14 @@ export async function handleSecondRoundResults(game: Game, wss: WebSocketServer)
     return;
   }
   
-  // Check if the two players selected each other again
-  const player1 = game.players.find(p => p.name === match.player1Name);
-  const player2 = game.players.find(p => p.name === match.player2Name);
+  // Use second-round player IDs to find the players
+  if (!match.player1SecondRoundId || !match.player2SecondRoundId) {
+    console.log('Second-round player IDs not found in match record');
+    return;
+  }
+  
+  const player1 = game.players.find(p => p.id === match.player1SecondRoundId);
+  const player2 = game.players.find(p => p.id === match.player2SecondRoundId);
   
   if (!player1 || !player2) {
     console.log('Could not find matched players in second round game');
@@ -228,13 +198,21 @@ async function requestConsent(
     matchStatus: 'consent_pending',
   });
   
-  // Send consent requests via WebSocket
+  // Send consent requests via WebSocket using both original and second-round IDs
+  // This ensures we reach players regardless of which ID their client is using
   wss.clients.forEach((client: any) => {
-    if (client.playerId === player1.id || client.playerId === player2.id) {
+    const isPlayer1 = client.playerId === match.player1Id || 
+                       client.playerId === match.player1SecondRoundId ||
+                       client.playerId === player1.id;
+    const isPlayer2 = client.playerId === match.player2Id || 
+                       client.playerId === match.player2SecondRoundId ||
+                       client.playerId === player2.id;
+    
+    if (isPlayer1 || isPlayer2) {
       client.send(JSON.stringify({
         type: 'consent_request',
         matchId: match.id,
-        otherPlayerName: client.playerId === player1.id ? player2.name : player1.name,
+        otherPlayerName: isPlayer1 ? match.player2Name : match.player1Name,
       }));
     }
   });
@@ -268,10 +246,16 @@ export async function handleConsentResponse(
   }
   
   // Update consent for the appropriate player
-  if (match.player1Id === playerId) {
+  // Support both original and second-round IDs for robustness
+  const isPlayer1 = match.player1Id === playerId || match.player1SecondRoundId === playerId;
+  const isPlayer2 = match.player2Id === playerId || match.player2SecondRoundId === playerId;
+  
+  if (isPlayer1) {
     await storage.updateMatch(matchId, { consentPlayer1: consent });
-  } else if (match.player2Id === playerId) {
+  } else if (isPlayer2) {
     await storage.updateMatch(matchId, { consentPlayer2: consent });
+  } else {
+    console.log(`Consent response from unknown player ${playerId} for match ${matchId}`);
   }
   
   // Check if both have consented
