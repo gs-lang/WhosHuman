@@ -7,6 +7,7 @@ import type { Game, Player, Message } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail } from "./email";
+import { createAIPlayers } from "./ai-player";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -224,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, playerName, city, email } = message;
+    const { gameId, playerName, city, email, originalPlayerId } = message;
     const game = await storage.getGame(gameId);
 
     if (!game) {
@@ -261,6 +262,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const updatedWithPot = await storage.updateGame(gameId, { 
       pot: updatedGame.pot + updatedGame.buyIn 
     });
+    
+    // If this is a second-round game, update the match record with the new player ID
+    if (game.matchContext && game.matchContext.matchId && originalPlayerId) {
+      const match = await storage.getMatch(game.matchContext.matchId);
+      if (match) {
+        // Check which original player this is and update their second-round ID
+        if (match.player1Id === originalPlayerId) {
+          await storage.updateMatch(match.id, { player1SecondRoundId: playerId });
+          console.log(`Updated match ${match.id}: player1 second-round ID set to ${playerId}`);
+        } else if (match.player2Id === originalPlayerId) {
+          await storage.updateMatch(match.id, { player2SecondRoundId: playerId });
+          console.log(`Updated match ${match.id}: player2 second-round ID set to ${playerId}`);
+        }
+        
+        // If both players have joined, add AI players to fill the game
+        const updatedMatch = await storage.getMatch(match.id);
+        if (updatedMatch?.player1SecondRoundId && updatedMatch?.player2SecondRoundId) {
+          const currentGame = await storage.getGame(gameId);
+          if (currentGame) {
+            const humanPlayers = currentGame.players.filter(p => !p.isAI);
+            const numAIPlayers = Math.max(2, currentGame.maxPlayers - 2);
+            const aiPlayers = createAIPlayers(numAIPlayers, humanPlayers, PLAYER_COLORS);
+            
+            for (const aiPlayer of aiPlayers) {
+              await storage.addPlayerToGame(gameId, aiPlayer);
+            }
+            
+            console.log(`Added ${numAIPlayers} AI players to second-round game ${gameId}`);
+            
+            // Get updated game and broadcast
+            const gameWithAI = await storage.getGame(gameId);
+            if (gameWithAI) {
+              broadcastToGame(gameId, { type: 'game_updated', game: gameWithAI }, wss);
+            }
+          }
+        }
+      }
+    }
 
     ws.playerId = playerId;
     ws.gameId = gameId;

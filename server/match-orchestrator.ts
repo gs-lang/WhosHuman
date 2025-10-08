@@ -47,6 +47,7 @@ async function createSecondRoundGame(
   wss: WebSocketServer
 ): Promise<void> {
   // Create a new game with the matched players
+  // Don't pre-add players - they'll join manually and we'll track their IDs then
   const newGame = await storage.createGame({
     topic: originalGame.topic,
     roundNumber: 2,
@@ -71,45 +72,17 @@ async function createSecondRoundGame(
     },
   });
   
-  // Add the matched players to the new game
-  const newPlayer1 = {
-    ...player1,
-    id: randomUUID(), // New ID for new game
-    status: 'active' as const,
-    socketId: undefined,
-  };
-  
-  const newPlayer2 = {
-    ...player2,
-    id: randomUUID(), // New ID for new game
-    status: 'active' as const,
-    socketId: undefined,
-  };
-  
-  await storage.addPlayerToGame(newGame.id, newPlayer1);
-  await storage.addPlayerToGame(newGame.id, newPlayer2);
-  
-  // Add AI players to fill the game
-  const numAIPlayers = Math.max(2, originalGame.maxPlayers - 2); // At least 2 AI players
-  const currentPlayers = [newPlayer1, newPlayer2];
-  const aiPlayers = createAIPlayers(numAIPlayers, currentPlayers, PLAYER_COLORS);
-  
-  for (const aiPlayer of aiPlayers) {
-    await storage.addPlayerToGame(newGame.id, aiPlayer);
-  }
-  
-  // Update match with second game ID and second-round player IDs
+  // Update match with second game ID
+  // Second-round player IDs will be set when players actually join
   await storage.updateMatch(match.id, {
     matchStatus: 'second_round_pending',
     secondGameId: newGame.id,
-    player1SecondRoundId: newPlayer1.id,
-    player2SecondRoundId: newPlayer2.id,
   });
   
   console.log(`Created second round game ${newGame.id} for match ${match.id}`);
   
-  // Notify both players about the new game
-  notifyPlayersAboutSecondRound(player1, player2, newGame.id, wss);
+  // Notify both players about the new game with their original IDs so we can identify them
+  notifyPlayersAboutSecondRound(player1, player2, match.id, newGame.id, wss);
 }
 
 export async function handleSecondRoundResults(game: Game, wss: WebSocketServer): Promise<void> {
@@ -221,14 +194,25 @@ async function requestConsent(
 function notifyPlayersAboutSecondRound(
   player1: Player,
   player2: Player,
+  matchId: string,
   newGameId: string,
   wss: WebSocketServer
 ): void {
   wss.clients.forEach((client: any) => {
-    if (client.playerId === player1.id || client.playerId === player2.id) {
+    if (client.playerId === player1.id) {
       client.send(JSON.stringify({
         type: 'second_round_created',
         gameId: newGameId,
+        matchId: matchId,
+        originalPlayerId: player1.id,  // So they can identify themselves when joining
+        message: 'You matched! Join your second round game.',
+      }));
+    } else if (client.playerId === player2.id) {
+      client.send(JSON.stringify({
+        type: 'second_round_created',
+        gameId: newGameId,
+        matchId: matchId,
+        originalPlayerId: player2.id,  // So they can identify themselves when joining
         message: 'You matched! Join your second round game.',
       }));
     }

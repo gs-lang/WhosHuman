@@ -33,6 +33,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const [game, setGame] = useState<Game | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
+  const [originalPlayerIdForSecondRound, setOriginalPlayerIdForSecondRound] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const gameRef = useRef<Game | null>(null);
@@ -81,6 +82,10 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             setGame(message.game);
             setPlayerId(message.playerId);
             setIsReconnecting(false);
+            // Clear originalPlayerId when joining a game normally
+            if (message.type === "joined_game") {
+              setOriginalPlayerIdForSecondRound(null);
+            }
             break;
           case "game_updated":
             setGame(message.game);
@@ -90,6 +95,11 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             break;
           case "game_results":
             setGame(message.game);
+            break;
+          case "second_round_created":
+            // Store the original player ID for use when joining the second-round game
+            setOriginalPlayerIdForSecondRound(message.originalPlayerId);
+            console.log("Second round created, stored originalPlayerId:", message.originalPlayerId);
             break;
           case "consent_request":
             setConsentRequest({
@@ -150,13 +160,21 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
   const joinGame = (gameId: string, playerName: string, city: string, email: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({
+      const joinMessage: any = {
         type: "join_game",
         gameId,
         playerName,
         city,
         email
-      }));
+      };
+      
+      // If we have an original player ID from a second-round notification, include it
+      if (originalPlayerIdForSecondRound) {
+        joinMessage.originalPlayerId = originalPlayerIdForSecondRound;
+        console.log("Joining second-round game with originalPlayerId:", originalPlayerIdForSecondRound);
+      }
+      
+      wsRef.current.send(JSON.stringify(joinMessage));
     }
   };
 
