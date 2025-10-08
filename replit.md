@@ -144,8 +144,8 @@ Implemented a comprehensive beta tester signup system offering equity to early u
 - Email sending uses Resend API with RESEND_API_KEY environment variable
 - **Domain Verification Required**: To send emails, verify a domain at resend.com/domains and update the `from` address in `server/email.ts` to use the verified domain (e.g., `onboarding@cocktailparty.live`)
 
-### Meet IRL Feature (October 2025)
-Players can now indicate which other players they'd like to meet in real life during the voting phase:
+### Player Preference Feature (October 2025)
+Players can now indicate which player they liked best during the voting phase:
 
 **Implementation Details**:
 - **Database Schema**: Added `meetIRLSelections` JSONB field to store player selections (format: `{ voterId: [selectedPlayerIds] }`)
@@ -153,28 +153,28 @@ Players can now indicate which other players they'd like to meet in real life du
 - **WebSocket Protocol**: Vote message now includes optional `meetIRLSelections` array alongside `votedForId`
 - **Frontend UI**: Voting page (`VoteConnected.tsx`) includes two sections:
   1. AI player selection (multiple choice with checkboxes, required)
-  2. Meet IRL selections (checkbox list, multiple choice, optional with "None" option)
-- **User Flow**: Players select AI votes (required), optionally select players to meet IRL, then submit both selections together
-- **"None" Option**: Added explicit "None" option in meet IRL section that:
-  - Appears at the top of the meet IRL list
+  2. Player preference selection (checkbox list, single/multiple choice, optional with "None" option)
+- **User Flow**: Players select AI votes (required), optionally select player(s) they liked best, then submit both selections together
+- **"None" Option**: Added explicit "None" option in player preference section that:
+  - Appears at the top of the list
   - Automatically checked when no players are selected
   - Clears all selections when clicked
   - Provides clear opt-out mechanism for users
 
 **Technical Notes**:
-- Meet IRL selections are stored per game but not currently displayed on results page (future enhancement)
+- Player preferences are stored per game but not currently displayed on results page (future enhancement)
 - Selections are persisted to PostgreSQL alongside vote data
 - Frontend uses local state to track checkbox selections before submission
 - "None" checkbox is automatically checked when `meetIRLSelections.length === 0`
 
 ### Mutual Match Notifications (October 2025)
-When two players select each other for "meet IRL", the system automatically detects the mutual match and emails both players to connect:
+When two players both select each other as the player they liked best, the system automatically detects the mutual match and emails both players to connect:
 
 **Implementation Details**:
 - **Email Collection**: Players must provide email address when creating or joining a game
 - **Player Schema**: Added optional `email` field to player schema for contact information
-- **Match Detection**: `detectMutualMatches()` function analyzes meet IRL selections to find mutual matches
-  - Iterates through all meet IRL selections
+- **Match Detection**: `detectMutualMatches()` function analyzes player preferences to find mutual matches
+  - Iterates through all player preference selections
   - Checks if player A selected player B AND player B selected player A
   - Excludes AI players from matching
   - Uses Set to prevent duplicate pair notifications
