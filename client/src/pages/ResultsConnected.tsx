@@ -79,7 +79,7 @@ export default function ResultsConnected() {
       // Countdown reached 0, create a new game
       leaveGame();
       // Use current player's details to create a new game
-      createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "");
+      createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "", game.gameType);
     }
   }, [autoQueueCountdown, autoQueueCancelled, currentPlayer, game, leaveGame, createGame]);
   const myVotes = playerId ? game.votes[playerId] : null;
