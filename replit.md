@@ -230,3 +230,12 @@ Implemented a comprehensive two-round matching system where players must match t
 - Consent handling works regardless of which player ID is used (original or second-round)
 - No email sent if either player declines consent
 - All match orchestration happens server-side automatically
+
+**Critical Fix (October 2025)**:
+- **Problem**: Second-round player IDs weren't being tracked because ws.playerId was undefined during join processing
+- **Solution**: 
+  - Server sends `second_round_created` message with `originalPlayerId` to each matched player
+  - Frontend stores `originalPlayerId` when receiving notification
+  - Frontend passes `originalPlayerId` in join message when joining second-round game
+  - Backend uses `originalPlayerId` to identify which player in the match this is and updates match record
+- **Result**: Player IDs now properly tracked, AI players added when both join, match status progresses correctly through consent flow
