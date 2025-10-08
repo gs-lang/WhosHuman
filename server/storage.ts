@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -16,17 +16,24 @@ export interface IStorage {
   getAllFeedback(): Feedback[] | Promise<Feedback[]>;
   createBetaTester(betaTester: Omit<BetaTester, "id" | "createdAt">): BetaTester | Promise<BetaTester>;
   getAllBetaTesters(): BetaTester[] | Promise<BetaTester[]>;
+  createMatch(match: Omit<Match, "id" | "createdAt" | "updatedAt">): Match | Promise<Match>;
+  getMatch(id: string): Match | undefined | Promise<Match | undefined>;
+  getMatchByPlayers(player1Id: string, player2Id: string): Match | undefined | Promise<Match | undefined>;
+  updateMatch(id: string, match: Partial<Match>): Match | undefined | Promise<Match | undefined>;
+  getMatchesForPlayer(playerId: string): Match[] | Promise<Match[]>;
 }
 
 export class MemStorage implements IStorage {
   private games: Map<string, Game>;
   private feedback: Map<string, Feedback>;
   private betaTesters: Map<string, BetaTester>;
+  private matches: Map<string, Match>;
 
   constructor() {
     this.games = new Map();
     this.feedback = new Map();
     this.betaTesters = new Map();
+    this.matches = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -121,6 +128,39 @@ export class MemStorage implements IStorage {
   getAllBetaTesters(): BetaTester[] {
     return Array.from(this.betaTesters.values()).sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  createMatch(matchData: Omit<Match, "id" | "createdAt" | "updatedAt">): Match {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newMatch: Match = { ...matchData, id, createdAt: now, updatedAt: now };
+    this.matches.set(id, newMatch);
+    return newMatch;
+  }
+
+  getMatch(id: string): Match | undefined {
+    return this.matches.get(id);
+  }
+
+  getMatchByPlayers(player1Id: string, player2Id: string): Match | undefined {
+    return Array.from(this.matches.values()).find(
+      match => (match.player1Id === player1Id && match.player2Id === player2Id) ||
+               (match.player1Id === player2Id && match.player2Id === player1Id)
+    );
+  }
+
+  updateMatch(id: string, updates: Partial<Match>): Match | undefined {
+    const match = this.matches.get(id);
+    if (!match) return undefined;
+    const updated = { ...match, ...updates, updatedAt: new Date().toISOString() };
+    this.matches.set(id, updated);
+    return updated;
+  }
+
+  getMatchesForPlayer(playerId: string): Match[] {
+    return Array.from(this.matches.values()).filter(
+      match => match.player1Id === playerId || match.player2Id === playerId
     );
   }
 }

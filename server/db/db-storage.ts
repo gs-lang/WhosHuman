@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, games, feedback as feedbackTable, betaTesters as betaTestersTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import { eq } from "drizzle-orm";
@@ -175,6 +175,79 @@ export class DbStorage implements IStorage {
     );
   }
 
+  async createMatch(matchData: Omit<Match, "id" | "createdAt" | "updatedAt">): Promise<Match> {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newMatch: Match = { ...matchData, id, createdAt: now, updatedAt: now };
+    
+    await db.insert(matchesTable).values({
+      id: newMatch.id,
+      player1Id: newMatch.player1Id,
+      player2Id: newMatch.player2Id,
+      player1Name: newMatch.player1Name,
+      player2Name: newMatch.player2Name,
+      player1Email: newMatch.player1Email || null,
+      player2Email: newMatch.player2Email || null,
+      firstGameId: newMatch.firstGameId,
+      secondGameId: newMatch.secondGameId || null,
+      matchStatus: newMatch.matchStatus,
+      consentPlayer1: newMatch.consentPlayer1 || null,
+      consentPlayer2: newMatch.consentPlayer2 || null,
+      createdAt: new Date(newMatch.createdAt),
+      updatedAt: new Date(newMatch.updatedAt),
+    });
+    
+    return newMatch;
+  }
+
+  async getMatch(id: string): Promise<Match | undefined> {
+    const result = await db.select().from(matchesTable).where(eq(matchesTable.id, id)).limit(1);
+    if (result.length === 0) return undefined;
+    return this.dbMatchToMatch(result[0]);
+  }
+
+  async getMatchByPlayers(player1Id: string, player2Id: string): Promise<Match | undefined> {
+    const result = await db.select().from(matchesTable);
+    const match = result.find(m => 
+      (m.player1Id === player1Id && m.player2Id === player2Id) ||
+      (m.player1Id === player2Id && m.player2Id === player1Id)
+    );
+    return match ? this.dbMatchToMatch(match) : undefined;
+  }
+
+  async updateMatch(id: string, updates: Partial<Match>): Promise<Match | undefined> {
+    const existing = await this.getMatch(id);
+    if (!existing) return undefined;
+    
+    const updated = { ...existing, ...updates, updatedAt: new Date().toISOString() };
+    
+    await db.update(matchesTable)
+      .set({
+        player1Id: updated.player1Id,
+        player2Id: updated.player2Id,
+        player1Name: updated.player1Name,
+        player2Name: updated.player2Name,
+        player1Email: updated.player1Email || null,
+        player2Email: updated.player2Email || null,
+        firstGameId: updated.firstGameId,
+        secondGameId: updated.secondGameId || null,
+        matchStatus: updated.matchStatus,
+        consentPlayer1: updated.consentPlayer1 || null,
+        consentPlayer2: updated.consentPlayer2 || null,
+        updatedAt: new Date(updated.updatedAt),
+      })
+      .where(eq(matchesTable.id, id));
+    
+    return updated;
+  }
+
+  async getMatchesForPlayer(playerId: string): Promise<Match[]> {
+    const result = await db.select().from(matchesTable);
+    return result
+      .filter(m => m.player1Id === playerId || m.player2Id === playerId)
+      .map(m => this.dbMatchToMatch(m));
+  }
+
   private dbGameToGame(dbGame: any): Game {
     return {
       id: dbGame.id,
@@ -195,6 +268,25 @@ export class DbStorage implements IStorage {
       behaviorAnalytics: dbGame.behaviorAnalytics,
       createdAt: dbGame.createdAt ? dbGame.createdAt.toISOString() : undefined,
       updatedAt: dbGame.updatedAt ? dbGame.updatedAt.toISOString() : undefined,
+    };
+  }
+
+  private dbMatchToMatch(dbMatch: any): Match {
+    return {
+      id: dbMatch.id,
+      player1Id: dbMatch.player1Id,
+      player2Id: dbMatch.player2Id,
+      player1Name: dbMatch.player1Name,
+      player2Name: dbMatch.player2Name,
+      player1Email: dbMatch.player1Email || undefined,
+      player2Email: dbMatch.player2Email || undefined,
+      firstGameId: dbMatch.firstGameId,
+      secondGameId: dbMatch.secondGameId || undefined,
+      matchStatus: dbMatch.matchStatus,
+      consentPlayer1: dbMatch.consentPlayer1 || undefined,
+      consentPlayer2: dbMatch.consentPlayer2 || undefined,
+      createdAt: dbMatch.createdAt.toISOString(),
+      updatedAt: dbMatch.updatedAt.toISOString(),
     };
   }
 }

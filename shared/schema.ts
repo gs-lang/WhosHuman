@@ -85,17 +85,38 @@ export const betaTesterSchema = z.object({
 
 export const insertBetaTesterSchema = betaTesterSchema.omit({ id: true, createdAt: true });
 
+export const matchSchema = z.object({
+  id: z.string(),
+  player1Id: z.string(),
+  player2Id: z.string(),
+  player1Name: z.string(),
+  player2Name: z.string(),
+  player1Email: z.string().email().optional(),
+  player2Email: z.string().email().optional(),
+  firstGameId: z.string(),
+  secondGameId: z.string().optional(),
+  matchStatus: z.enum(["first_match", "second_round_pending", "second_match", "consent_pending", "connected"]),
+  consentPlayer1: z.enum(["yes", "no"]).nullable().optional(),
+  consentPlayer2: z.enum(["yes", "no"]).nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const insertMatchSchema = matchSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
 export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
 export type Feedback = z.infer<typeof feedbackSchema>;
 export type BetaTester = z.infer<typeof betaTesterSchema>;
+export type Match = z.infer<typeof matchSchema>;
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertGame = z.infer<typeof insertGameSchema>;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type InsertBetaTester = z.infer<typeof insertBetaTesterSchema>;
+export type InsertMatch = z.infer<typeof insertMatchSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
@@ -132,4 +153,21 @@ export const betaTesters = pgTable("beta_testers", {
   email: text("email").notNull().unique(),
   name: text("name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const matches = pgTable("matches", {
+  id: varchar("id").primaryKey(),
+  player1Id: varchar("player1_id").notNull(),
+  player2Id: varchar("player2_id").notNull(),
+  player1Name: text("player1_name").notNull(),
+  player2Name: text("player2_name").notNull(),
+  player1Email: text("player1_email"),
+  player2Email: text("player2_email"),
+  firstGameId: varchar("first_game_id").notNull(),
+  secondGameId: varchar("second_game_id"),
+  matchStatus: varchar("match_status").notNull().$type<"first_match" | "second_round_pending" | "second_match" | "consent_pending" | "connected">(),
+  consentPlayer1: varchar("consent_player1").$type<"yes" | "no" | null>(),
+  consentPlayer2: varchar("consent_player2").$type<"yes" | "no" | null>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
