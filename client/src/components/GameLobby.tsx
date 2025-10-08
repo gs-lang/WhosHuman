@@ -40,7 +40,7 @@ export default function GameLobby() {
               COCKTAIL PARTY
             </h2>
             <p className="text-xl text-white/90 mb-8 max-w-2xl">
-              Can you spot the AI? Join the ultimate social deduction game and win the pot!
+              Can you spot the AI? Join the ultimate social deduction game!
             </p>
           </div>
         </div>
