@@ -130,64 +130,66 @@ export default function VoteConnected() {
               </div>
             </div>
 
-            <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
-              <div className="flex items-center gap-2 mb-4">
-                <Heart className="h-5 w-5 text-chart-4" />
-                <h3 className="text-lg font-display font-semibold">
-                  {isSecondRound && otherMatchedPlayer
-                    ? `Do you still like ${otherMatchedPlayer.name}?`
-                    : "Who did you like best?"}
-                </h3>
-              </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                {isSecondRound && otherMatchedPlayer
-                  ? `You matched with ${otherMatchedPlayer.name} in the first round. Select them again if you still like them.`
-                  : "Select the player you enjoyed chatting with most (optional)"}
-              </p>
-              <div className="space-y-3">
-                <div 
-                  className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2"
-                  data-testid="meetirl-option-none"
-                >
-                  <Checkbox
-                    id="meetirl-none"
-                    checked={meetIRLSelections.length === 0}
-                    onCheckedChange={() => setMeetIRLSelections([])}
-                    data-testid="checkbox-meetirl-none"
-                  />
-                  <label
-                    htmlFor="meetirl-none"
-                    className="cursor-pointer flex-1"
-                  >
-                    <span className="font-medium text-muted-foreground">None</span>
-                  </label>
+            {game.gameType === "full" && (
+              <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
+                <div className="flex items-center gap-2 mb-4">
+                  <Heart className="h-5 w-5 text-chart-4" />
+                  <h3 className="text-lg font-display font-semibold">
+                    {isSecondRound && otherMatchedPlayer
+                      ? `Do you still like ${otherMatchedPlayer.name}?`
+                      : "Who did you like best?"}
+                  </h3>
                 </div>
-                {votablePlayers.map((player) => (
+                <p className="text-sm text-muted-foreground mb-4">
+                  {isSecondRound && otherMatchedPlayer
+                    ? `You matched with ${otherMatchedPlayer.name} in the first round. Select them again if you still like them.`
+                    : "Select the player you enjoyed chatting with most (optional)"}
+                </p>
+                <div className="space-y-3">
                   <div 
-                    key={player.id} 
                     className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2"
-                    data-testid={`meetirl-option-${player.id}`}
+                    data-testid="meetirl-option-none"
                   >
                     <Checkbox
-                      id={`meetirl-${player.id}`}
-                      checked={meetIRLSelections.includes(player.id)}
-                      onCheckedChange={() => toggleMeetIRL(player.id)}
-                      data-testid={`checkbox-meetirl-${player.id}`}
+                      id="meetirl-none"
+                      checked={meetIRLSelections.length === 0}
+                      onCheckedChange={() => setMeetIRLSelections([])}
+                      data-testid="checkbox-meetirl-none"
                     />
                     <label
-                      htmlFor={`meetirl-${player.id}`}
-                      className="flex items-center gap-2 cursor-pointer flex-1"
+                      htmlFor="meetirl-none"
+                      className="cursor-pointer flex-1"
                     >
-                      <div 
-                        className="w-6 h-6 rounded-full" 
-                        style={{ backgroundColor: player.color }}
-                      />
-                      <span className="font-medium">{player.name}</span>
+                      <span className="font-medium text-muted-foreground">None</span>
                     </label>
                   </div>
-                ))}
-              </div>
-            </Card>
+                  {votablePlayers.map((player) => (
+                    <div 
+                      key={player.id} 
+                      className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2"
+                      data-testid={`meetirl-option-${player.id}`}
+                    >
+                      <Checkbox
+                        id={`meetirl-${player.id}`}
+                        checked={meetIRLSelections.includes(player.id)}
+                        onCheckedChange={() => toggleMeetIRL(player.id)}
+                        data-testid={`checkbox-meetirl-${player.id}`}
+                      />
+                      <label
+                        htmlFor={`meetirl-${player.id}`}
+                        className="flex items-center gap-2 cursor-pointer flex-1"
+                      >
+                        <div 
+                          className="w-6 h-6 rounded-full" 
+                          style={{ backgroundColor: player.color }}
+                        />
+                        <span className="font-medium">{player.name}</span>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
 
             <div className="flex flex-col items-center gap-3">
               {selectedPlayers.length > 0 && (
