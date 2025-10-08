@@ -7,7 +7,7 @@
 - **Free Games**: Players compete for points (starting at 100 pts per player) in a risk-free environment (default during beta)
 - **Paid Games**: Players pay a buy-in to join game sessions and compete for real money (temporarily disabled during beta)
 
-Players participate in topic-based conversations, vote to identify AI players, and can indicate which players they'd like to meet in real life. Winners who correctly identify the AI players share the pot (either points or money based on game mode).
+Players participate in topic-based conversations, vote to identify AI players, and can indicate which players they liked best. Winners who correctly identify the AI players share the pot (either points or money based on game mode).
 
 The application is built as a full-stack TypeScript application with a React frontend, Express backend, and real-time WebSocket communication for live gameplay.
 
@@ -62,10 +62,10 @@ Preferred communication style: Simple, everyday language.
 - Automatic game progression with configurable timing
 
 **Storage Layer**: PostgreSQL database using Drizzle ORM with a `DbStorage` class implementing `IStorage` interface. Stores:
-- Active games with full state (players, messages, votes, meet IRL selections, phase)
+- Active games with full state (players, messages, votes, player preferences, phase)
 - Player assignments and colors
 - Real-time message history
-- Vote records and meet IRL preferences
+- Vote records and player preferences
 - Beta tester signups (email, name, timestamp)
 - User feedback submissions
 - All storage operations use async/await pattern for database interactions
@@ -87,7 +87,7 @@ Preferred communication style: Simple, everyday language.
 **Database**: PostgreSQL via Neon serverless driver
 - Configuration: Connection string via `DATABASE_URL` environment variable
 - ORM: Drizzle ORM with schema defined in `shared/schema.ts`
-- Schema: Uses JSONB columns for complex game state (players, messages, votes, meet IRL selections)
+- Schema: Uses JSONB columns for complex game state (players, messages, votes, player preferences)
 - Active Usage: All game data is persisted to PostgreSQL using async/await storage operations
 
 **Payment Processing**: Stripe (React Stripe.js and Stripe.js SDKs)
@@ -148,9 +148,9 @@ Implemented a comprehensive beta tester signup system offering equity to early u
 Players can now indicate which player they liked best during the voting phase:
 
 **Implementation Details**:
-- **Database Schema**: Added `meetIRLSelections` JSONB field to store player selections (format: `{ voterId: [selectedPlayerIds] }`)
+- **Database Schema**: Added `meetIRLSelections` JSONB field to store player preferences (format: `{ voterId: [selectedPlayerIds] }`)
 - **Storage Layer**: Added `addMeetIRLSelections()` method to both `MemStorage` and `DbStorage` classes
-- **WebSocket Protocol**: Vote message now includes optional `meetIRLSelections` array alongside `votedForId`
+- **WebSocket Protocol**: Vote message now includes optional `meetIRLSelections` array (player preferences) alongside `votedForId`
 - **Frontend UI**: Voting page (`VoteConnected.tsx`) includes two sections:
   1. AI player selection (multiple choice with checkboxes, required)
   2. Player preference selection (checkbox list, single/multiple choice, optional with "None" option)
@@ -165,7 +165,7 @@ Players can now indicate which player they liked best during the voting phase:
 - Player preferences are stored per game but not currently displayed on results page (future enhancement)
 - Selections are persisted to PostgreSQL alongside vote data
 - Frontend uses local state to track checkbox selections before submission
-- "None" checkbox is automatically checked when `meetIRLSelections.length === 0`
+- "None" checkbox is automatically checked when no player preferences are selected
 
 ### Mutual Match Notifications (October 2025)
 When two players both select each other as the player they liked best, the system automatically detects the mutual match and emails both players to connect:
