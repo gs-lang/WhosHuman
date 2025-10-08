@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WebSocketProvider } from "@/contexts/WebSocketContext";
+import ConsentDialog from "@/components/ConsentDialog";
 import HomeConnected from "@/pages/HomeConnected";
 import GameConnected from "@/pages/GameConnected";
 import VoteConnected from "@/pages/VoteConnected";
@@ -32,6 +33,7 @@ function App() {
       <TooltipProvider>
         <WebSocketProvider>
           <Toaster />
+          <ConsentDialog />
           <Router />
         </WebSocketProvider>
       </TooltipProvider>

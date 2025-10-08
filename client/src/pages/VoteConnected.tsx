@@ -33,6 +33,12 @@ export default function VoteConnected() {
   const votablePlayers = game.players.filter(p => 
     p.status === "active" && p.id !== playerId
   );
+  
+  // Check if this is a second-round match game
+  const isSecondRound = game.matchContext && game.matchContext.phase === 'second_round';
+  const otherMatchedPlayer = isSecondRound 
+    ? game.players.find(p => p.id !== playerId && !p.isAI)
+    : null;
 
   const handleVote = () => {
     if (selectedPlayers.length > 0) {
@@ -127,10 +133,16 @@ export default function VoteConnected() {
             <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
               <div className="flex items-center gap-2 mb-4">
                 <Heart className="h-5 w-5 text-chart-4" />
-                <h3 className="text-lg font-display font-semibold">Who did you like best?</h3>
+                <h3 className="text-lg font-display font-semibold">
+                  {isSecondRound && otherMatchedPlayer
+                    ? `Do you still like ${otherMatchedPlayer.name}?`
+                    : "Who did you like best?"}
+                </h3>
               </div>
               <p className="text-sm text-muted-foreground mb-4">
-                Select the player you enjoyed chatting with most (optional)
+                {isSecondRound && otherMatchedPlayer
+                  ? `You matched with ${otherMatchedPlayer.name} in the first round. Select them again if you still like them.`
+                  : "Select the player you enjoyed chatting with most (optional)"}
               </p>
               <div className="space-y-3">
                 <div 

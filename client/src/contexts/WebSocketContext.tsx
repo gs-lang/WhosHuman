@@ -6,16 +6,23 @@ interface WebSocketMessage {
   [key: string]: any;
 }
 
+interface ConsentRequest {
+  matchId: string;
+  otherPlayerName: string;
+}
+
 interface WebSocketContextType {
   isConnected: boolean;
   game: Game | null;
   playerId: string | null;
+  consentRequest: ConsentRequest | null;
   createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string) => void;
   joinGame: (gameId: string, playerName: string, city: string, email: string) => void;
   sendMessage: (content: string) => void;
   startGame: () => void;
   vote: (votedForIds: string[], meetIRLSelections?: string[]) => void;
   leaveGame: () => void;
+  sendConsentResponse: (matchId: string, consent: 'yes' | 'no') => void;
 }
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
@@ -25,6 +32,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [game, setGame] = useState<Game | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
+  const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const gameRef = useRef<Game | null>(null);
@@ -82,6 +90,12 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             break;
           case "game_results":
             setGame(message.game);
+            break;
+          case "consent_request":
+            setConsentRequest({
+              matchId: message.matchId,
+              otherPlayerName: message.otherPlayerName
+            });
             break;
           case "error":
             console.error("WebSocket error:", message.message);
@@ -187,16 +201,30 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const sendConsentResponse = (matchId: string, consent: 'yes' | 'no') => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({
+        type: "consent_response",
+        matchId,
+        consent
+      }));
+      // Clear the consent request after responding
+      setConsentRequest(null);
+    }
+  };
+
   const value: WebSocketContextType = {
     isConnected: isConnected && !isReconnecting,
     game,
     playerId,
+    consentRequest,
     createGame,
     joinGame,
     sendMessage,
     startGame,
     vote,
-    leaveGame
+    leaveGame,
+    sendConsentResponse
   };
 
   return (
