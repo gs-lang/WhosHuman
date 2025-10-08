@@ -29,14 +29,23 @@ export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
               </p>
               
               <p style="font-size: 16px;">
-                Thank you for joining the COCKTAIL PARTY beta program! We're thrilled to have you as one of our early supporters.
+                Thank you for joining the COCKTAIL PARTY Founders Beta! We're thrilled to have you as one of our earliest supporters who will help us shape the world's most unpredictable social game.
               </p>
               
               <div style="background: #f9fafb; border-left: 4px solid #8b5cf6; padding: 20px; margin: 30px 0; border-radius: 4px;">
-                <h2 style="margin: 0 0 10px 0; font-size: 20px; color: #8b5cf6;">Your Equity Grant</h2>
+                <h2 style="margin: 0 0 10px 0; font-size: 20px; color: #8b5cf6;">Your Founders Token</h2>
+                <p style="margin: 0 0 10px 0; font-size: 16px;">
+                  As a Founders Beta participant, you'll receive a <strong>Founders Token</strong> — a digital collectible that marks your place in our origin story. Founders Tokens are our way of saying thank you to the earliest voices who help us test, break, and build COCKTAIL PARTY.
+                </p>
+                <p style="margin: 0; font-size: 14px; color: #6b7280;">
+                  Note: Founders Tokens are digital acknowledgments of early participation. They are not securities, stock, cryptocurrency, or investment instruments, and carry no monetary value.
+                </p>
+              </div>
+              
+              <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 20px; margin: 30px 0; border-radius: 4px;">
+                <h3 style="margin: 0 0 10px 0; font-size: 18px; color: #3b82f6;">Future Community Equity Offering</h3>
                 <p style="margin: 0; font-size: 16px;">
-                  As one of our first 5,000 beta testers, you'll receive <strong>$100 in equity</strong> in COCKTAIL PARTY! 
-                  We'll reach out to this email address to complete the equity grant once all 5,000 spots are filled.
+                  When we open our community equity offering under U.S. Regulation Crowdfunding, <strong>Founders Token holders will receive first access</strong> and exclusive early invitations to invest and own a piece of the movement you helped start.
                 </p>
               </div>
               
@@ -44,15 +53,15 @@ export async function sendBetaTesterWelcomeEmail(email: string, name?: string) {
               <ul style="font-size: 16px; padding-left: 20px;">
                 <li style="margin-bottom: 10px;">Start playing free games at <a href="https://cocktailparty.live" style="color: #8b5cf6; text-decoration: none;">cocktailparty.live</a></li>
                 <li style="margin-bottom: 10px;">Test the AI detection gameplay and provide feedback</li>
-                <li style="margin-bottom: 10px;">Share with friends to help them get equity too!</li>
+                <li style="margin-bottom: 10px;">Share with friends so they can join the Founders Beta too!</li>
               </ul>
               
               <div style="background: #fef3c7; border: 1px solid #fde68a; padding: 20px; margin: 30px 0; border-radius: 4px; text-align: center;">
                 <p style="margin: 0 0 15px 0; font-size: 16px; font-weight: 600; color: #92400e;">
-                  Help Your Friends Get Equity
+                  Invite Your Friends to the Founders Beta
                 </p>
                 <p style="margin: 0 0 15px 0; font-size: 14px; color: #78350f;">
-                  Share <a href="https://cocktailparty.live" style="color: #8b5cf6; text-decoration: none; font-weight: 600;">cocktailparty.live</a> with your friends so they can join the beta and receive $100 in equity too!
+                  Share <a href="https://cocktailparty.live" style="color: #8b5cf6; text-decoration: none; font-weight: 600;">cocktailparty.live</a> with your friends so they can join the Founders Beta and receive their own Founders Token!
                 </p>
               </div>
               
