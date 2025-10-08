@@ -145,7 +145,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string) => {
+  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType: "full" | "anonymous" = "full") => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: "create_game",
@@ -153,7 +153,8 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
         buyIn,
         gameMode,
         city,
-        email
+        email: email || undefined,
+        gameType
       }));
     }
   };
@@ -165,7 +166,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
         gameId,
         playerName,
         city,
-        email
+        email: email || undefined
       };
       
       // If we have an original player ID from a second-round notification, include it
