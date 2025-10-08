@@ -64,8 +64,8 @@ export default function HomeConnected() {
     },
     onSuccess: () => {
       toast({
-        title: "You're on the list!",
-        description: "Thank you for joining our beta program. We'll be in touch soon about your equity allocation.",
+        title: "Welcome, Founding Player!",
+        description: "Thank you for joining the Founders Beta. You'll receive your Founders Token details soon.",
       });
       setBetaEmail("");
       setBetaName("");
@@ -145,40 +145,55 @@ export default function HomeConnected() {
             <div className="space-y-4">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <Sparkles className="w-5 h-5 text-primary" />
-                <h3 className="text-xl font-bold text-foreground text-center">
-                  Early Beta Testers Get Equity!
+                <h3 className="text-2xl font-bold text-foreground text-center">
+                  Become a Founding Player of COCKTAIL PARTY
                 </h3>
                 <Sparkles className="w-5 h-5 text-primary" />
               </div>
-              <p className="text-center text-muted-foreground max-w-2xl mx-auto">
-                Join our beta program and receive <span className="font-semibold text-foreground">$100 in equity</span> in COCKTAIL PARTY! 
-                The first 5,000 beta testers will each receive equity as a thank you for helping us build something amazing. 
-                Play free games, provide feedback, and be part of our founding community.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2">
-                <Input
-                  type="email"
-                  placeholder="Your email"
-                  value={betaEmail}
-                  onChange={(e) => setBetaEmail(e.target.value)}
-                  className="flex-1"
-                  data-testid="input-beta-email"
-                />
-                <Input
-                  placeholder="Your name (optional)"
-                  value={betaName}
-                  onChange={(e) => setBetaName(e.target.value)}
-                  className="flex-1"
-                  data-testid="input-beta-name"
-                />
-                <Button 
-                  onClick={handleBetaSignup}
-                  disabled={!betaEmail.trim() || betaTesterMutation.isPending}
-                  className="sm:w-auto"
-                  data-testid="button-beta-signup"
-                >
-                  {betaTesterMutation.isPending ? "Joining..." : "Join Beta"}
-                </Button>
+              <div className="text-center text-muted-foreground max-w-2xl mx-auto space-y-3">
+                <p>
+                  We're inviting a limited number of early testers to help us shape the world's most unpredictable social game.
+                </p>
+                <p>
+                  Join our Founders Beta and earn <span className="font-semibold text-foreground">Founders Tokens</span> — digital collectibles that mark your place in our origin story. Founders Tokens are our way of saying thank you to the earliest voices who help us test, break, and build COCKTAIL PARTY.
+                </p>
+                <p>
+                  And when we open our community equity offering under U.S. Regulation Crowdfunding, <span className="font-semibold text-foreground">Founders Token holders will get first access</span> and exclusive early invitations to invest and own a piece of the movement they helped start.
+                </p>
+                <p className="font-medium text-foreground">
+                  This is your chance to play early, influence the game, and help create the next cultural phenomenon.
+                </p>
+              </div>
+              <div className="space-y-3 max-w-lg mx-auto pt-2">
+                <h4 className="text-center font-semibold text-foreground">Join the Founders Beta</h4>
+                <div className="flex flex-col gap-3">
+                  <Input
+                    type="email"
+                    placeholder="Email"
+                    value={betaEmail}
+                    onChange={(e) => setBetaEmail(e.target.value)}
+                    className="w-full"
+                    data-testid="input-beta-email"
+                  />
+                  <Input
+                    placeholder="Name (optional)"
+                    value={betaName}
+                    onChange={(e) => setBetaName(e.target.value)}
+                    className="w-full"
+                    data-testid="input-beta-name"
+                  />
+                  <Button 
+                    onClick={handleBetaSignup}
+                    disabled={!betaEmail.trim() || betaTesterMutation.isPending}
+                    className="w-full"
+                    data-testid="button-beta-signup"
+                  >
+                    {betaTesterMutation.isPending ? "Joining..." : "Join"}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  By joining, you agree to our Founders Terms.
+                </p>
               </div>
             </div>
           </CardContent>
