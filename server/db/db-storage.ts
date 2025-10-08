@@ -37,6 +37,7 @@ export class DbStorage implements IStorage {
       currentTurnIndex: newGame.currentTurnIndex,
       startTime: newGame.startTime ? new Date(newGame.startTime) : null,
       behaviorAnalytics: newGame.behaviorAnalytics as any,
+      matchContext: newGame.matchContext as any,
     });
     
     return newGame;

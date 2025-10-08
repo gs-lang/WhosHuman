@@ -30,6 +30,12 @@ export const behaviorAnalyticsSchema = z.object({
   lastMessageTime: z.string().optional(),
 });
 
+export const matchContextSchema = z.object({
+  matchId: z.string(),
+  phase: z.enum(["second_round"]),
+  targetPlayerId: z.string(),
+}).optional();
+
 export const gameSchema = z.object({
   id: z.string(),
   topic: z.string(),
@@ -50,6 +56,7 @@ export const gameSchema = z.object({
     humanResponseTimes: [], 
     humanMessageLengths: [] 
   }),
+  matchContext: matchContextSchema,
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
@@ -135,6 +142,7 @@ export const games = pgTable("games", {
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   startTime: timestamp("start_time"),
   behaviorAnalytics: jsonb("behavior_analytics").notNull().default(sql`'{"humanResponseTimes":[],"humanMessageLengths":[]}'::jsonb`),
+  matchContext: jsonb("match_context"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
