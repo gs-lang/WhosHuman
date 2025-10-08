@@ -138,6 +138,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/send-welcome-emails-to-existing", async (req, res) => {
+    try {
+      console.log('Starting to send welcome emails to existing beta testers...');
+      const betaTesters = await storage.getAllBetaTesters();
+      console.log(`Found ${betaTesters.length} beta testers`);
+      
+      const results = {
+        total: betaTesters.length,
+        sent: 0,
+        failed: 0,
+        errors: [] as any[]
+      };
+
+      for (const tester of betaTesters) {
+        console.log(`Sending email to ${tester.email}...`);
+        try {
+          const result = await sendBetaTesterWelcomeEmail(tester.email, tester.name || undefined);
+          if (result.success) {
+            results.sent++;
+            console.log(`✓ Successfully sent email to ${tester.email}`);
+          } else {
+            results.failed++;
+            results.errors.push({ email: tester.email, error: result.error });
+            console.log(`✗ Failed to send email to ${tester.email}:`, result.error);
+          }
+        } catch (error: any) {
+          results.failed++;
+          results.errors.push({ email: tester.email, error: error.message });
+          console.log(`✗ Error sending email to ${tester.email}:`, error.message);
+        }
+        
+        // Small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+
+      console.log(`Email sending complete: ${results.sent} sent, ${results.failed} failed`);
+      res.json({
+        success: true,
+        message: `Sent ${results.sent} emails, ${results.failed} failed`,
+        results
+      });
+    } catch (error: any) {
+      console.error('Error in send-welcome-emails-to-existing:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || "Failed to send welcome emails"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
