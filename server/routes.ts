@@ -107,6 +107,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(betaTesters);
   });
 
+  app.post("/api/test-email", async (req, res) => {
+    try {
+      const { email, name } = req.body;
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      
+      const result = await sendBetaTesterWelcomeEmail(email, name);
+      
+      if (!result.success) {
+        return res.status(500).json({ 
+          success: false, 
+          error: result.error,
+          message: "Failed to send email" 
+        });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: `Test email sent to ${email}`,
+        data: result.data 
+      });
+    } catch (error: any) {
+      res.status(500).json({ 
+        success: false, 
+        error: error.message || "Failed to send test email",
+        stack: error.stack 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
