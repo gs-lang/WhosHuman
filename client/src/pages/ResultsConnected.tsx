@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star } from "lucide-react";
+import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import PotDisplay from "@/components/PotDisplay";
@@ -23,10 +23,12 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
-  const { game, playerId, leaveGame } = useWebSocketContext();
+  const { game, playerId, leaveGame, createGame } = useWebSocketContext();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [rating, setRating] = useState<number | null>(null);
+  const [autoQueueCountdown, setAutoQueueCountdown] = useState(15);
+  const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
   const { toast } = useToast();
 
   const feedbackMutation = useMutation({
@@ -63,6 +65,23 @@ export default function ResultsConnected() {
 
   const aiPlayers = game.players.filter(p => game.aiPlayerIds.includes(p.id));
   const currentPlayer = game.players.find(p => p.id === playerId);
+
+  // Auto-queue countdown timer
+  useEffect(() => {
+    if (autoQueueCancelled || !currentPlayer || !game) return;
+
+    if (autoQueueCountdown > 0) {
+      const timer = setTimeout(() => {
+        setAutoQueueCountdown(prev => prev - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else {
+      // Countdown reached 0, create a new game
+      leaveGame();
+      // Use current player's details to create a new game
+      createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "");
+    }
+  }, [autoQueueCountdown, autoQueueCancelled, currentPlayer, game, leaveGame, createGame]);
   const myVotes = playerId ? game.votes[playerId] : null;
   const votedCorrectly = myVotes && myVotes.some(votedId => game.aiPlayerIds.includes(votedId));
 
@@ -226,8 +245,37 @@ export default function ResultsConnected() {
           </Card>
         )}
 
+        {!autoQueueCancelled && (
+          <Card className="bg-primary/10 border-primary/30">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <Timer className="h-6 w-6 text-primary" />
+                  <div>
+                    <p className="font-semibold text-foreground">Joining new game in {autoQueueCountdown} seconds...</p>
+                    <p className="text-sm text-muted-foreground mt-1">You'll automatically be placed in a new game</p>
+                  </div>
+                </div>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setAutoQueueCancelled(true)}
+                  data-testid="button-cancel-autoqueue"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="flex flex-col gap-3">
-          <Button size="lg" onClick={handlePlayAgain} className="w-full" data-testid="button-play-again">
+          <Button 
+            size="lg" 
+            onClick={handlePlayAgain} 
+            className="w-full" 
+            data-testid="button-play-again"
+            disabled={!autoQueueCancelled && autoQueueCountdown <= 3}
+          >
             Play Again
           </Button>
           
