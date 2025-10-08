@@ -16,7 +16,7 @@ interface WebSocketContextType {
   game: Game | null;
   playerId: string | null;
   consentRequest: ConsentRequest | null;
-  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string) => void;
+  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType?: "full" | "anonymous") => void;
   joinGame: (gameId: string, playerName: string, city: string, email: string) => void;
   sendMessage: (content: string) => void;
   startGame: () => void;

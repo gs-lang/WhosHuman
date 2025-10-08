@@ -21,6 +21,7 @@ export default function HomeConnected() {
   const [playerEmail, setPlayerEmail] = useState("");
   const [selectedBuyIn, setSelectedBuyIn] = useState(5);
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
+  const [gameType, setGameType] = useState<"full" | "anonymous">("anonymous");
   const [betaEmail, setBetaEmail] = useState("");
   const [betaName, setBetaName] = useState("");
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
@@ -47,14 +48,18 @@ export default function HomeConnected() {
   }, [game, setLocation]);
 
   const handleCreateGame = () => {
-    if (playerName.trim() && playerCity.trim() && playerEmail.trim()) {
+    // For full games, email is required. For anonymous games, email is optional.
+    const emailRequired = gameType === "full";
+    if (playerName.trim() && playerCity.trim() && (!emailRequired || playerEmail.trim())) {
       const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
-      createGame(playerName, buyIn, gameMode, playerCity, playerEmail);
+      createGame(playerName, buyIn, gameMode, playerCity, playerEmail, gameType);
     }
   };
 
-  const handleJoinGame = (gameId: string) => {
-    if (playerName.trim() && playerCity.trim() && playerEmail.trim()) {
+  const handleJoinGame = (gameId: string, targetGameType: "full" | "anonymous") => {
+    // For full games, email is required. For anonymous games, email is optional.
+    const emailRequired = targetGameType === "full";
+    if (playerName.trim() && playerCity.trim() && (!emailRequired || playerEmail.trim())) {
       joinGame(gameId, playerName, playerCity, playerEmail);
     }
   };
@@ -219,6 +224,40 @@ export default function HomeConnected() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Game Type</label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={gameType === "anonymous" ? "default" : "outline"}
+                    onClick={() => setGameType("anonymous")}
+                    className="flex-1"
+                    data-testid="button-game-type-anonymous"
+                  >
+                    Anonymous - Just Find the AI
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={gameType === "full" ? "default" : "outline"}
+                    onClick={() => setGameType("full")}
+                    className="flex-1"
+                    data-testid="button-game-type-full"
+                  >
+                    Full - With Matching
+                  </Button>
+                </div>
+                {gameType === "anonymous" && (
+                  <p className="text-xs text-muted-foreground">
+                    No email required. Focus on detecting AI players.
+                  </p>
+                )}
+                {gameType === "full" && (
+                  <p className="text-xs text-muted-foreground">
+                    Includes favorite player voting and matching features.
+                  </p>
+                )}
+              </div>
+              
               <Input
                 placeholder="Your name"
                 value={playerName}
@@ -233,18 +272,22 @@ export default function HomeConnected() {
                 className="flex-1"
                 data-testid="input-player-city"
               />
-              <Input
-                type="email"
-                placeholder="Your email (for match notifications)"
-                value={playerEmail}
-                onChange={(e) => setPlayerEmail(e.target.value)}
-                className="flex-1"
-                data-testid="input-player-email"
-              />
+              
+              {gameType === "full" && (
+                <Input
+                  type="email"
+                  placeholder="Your email (required for matching)"
+                  value={playerEmail}
+                  onChange={(e) => setPlayerEmail(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-player-email"
+                />
+              )}
+              
               <Button 
                 size="lg" 
                 onClick={handleCreateGame}
-                disabled={!playerName.trim() || !playerCity.trim() || !playerEmail.trim() || !isConnected}
+                disabled={!playerName.trim() || !playerCity.trim() || (gameType === "full" && !playerEmail.trim()) || !isConnected}
                 data-testid="button-create-game"
                 className="w-full"
               >
@@ -290,8 +333,8 @@ export default function HomeConnected() {
                     </div>
                     <Button 
                       className="w-full" 
-                      onClick={() => handleJoinGame(activeGame.id)}
-                      disabled={!playerName.trim() || !playerCity.trim() || !playerEmail.trim() || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
+                      onClick={() => handleJoinGame(activeGame.id, activeGame.gameType)}
+                      disabled={!playerName.trim() || !playerCity.trim() || (activeGame.gameType === "full" && !playerEmail.trim()) || !isConnected || activeGame.players.length >= activeGame.maxPlayers}
                       data-testid={`button-join-${activeGame.id}`}
                     >
                       {activeGame.players.length >= activeGame.maxPlayers ? "Full" : "Join Game"}
