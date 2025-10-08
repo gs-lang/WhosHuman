@@ -347,12 +347,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   async function handleVote(ws: WSClient, message: any, wss: WebSocketServer) {
     const { gameId, votedForIds, meetIRLSelections } = message;
     
+    console.log(`Vote received from playerId: ${ws.playerId}, gameId: ${gameId}, votedForIds:`, votedForIds);
+    
     if (!ws.playerId) {
+      console.log('Vote rejected: player not authenticated');
       ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
       return;
     }
 
     let updatedGame = await storage.addVoteToGame(gameId, ws.playerId, votedForIds);
+    console.log(`Vote added to game. Updated votes:`, updatedGame?.votes);
     
     if (updatedGame && meetIRLSelections && Array.isArray(meetIRLSelections)) {
       updatedGame = await storage.addMeetIRLSelections(gameId, ws.playerId, meetIRLSelections);
@@ -366,9 +370,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         !updatedGame.aiPlayerIds.includes(voterId)
       );
       
+      console.log(`Human votes: ${humanVotes.length} / ${humanPlayers.length}`);
+      
       if (humanVotes.length === humanPlayers.length) {
         setTimeout(() => calculateResults(gameId, wss), 1000);
       }
+    } else {
+      console.log('Vote failed: updatedGame is undefined');
     }
   }
 

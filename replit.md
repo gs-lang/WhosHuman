@@ -190,3 +190,43 @@ When two players both select each other as the player they liked best, the syste
 - Match detection logs to console: "Match found: [player1] and [player2]"
 - Email errors are logged but don't block game completion
 - Players without email addresses are excluded from match notifications
+
+### Two-Round Matching System (October 2025)
+Implemented a comprehensive two-round matching system where players must match twice before being asked for consent to connect:
+
+**Implementation Details**:
+- **Database Schema**: Added `matches` table tracking match progression across rounds
+  - Fields: `player1Id`, `player2Id`, `player1SecondRoundId`, `player2SecondRoundId`, `firstGameId`, `secondGameId`
+  - Status progression: `first_match` → `second_round_pending` → `second_match` → `consent_pending` → `connected`
+  - Consent fields: `consentPlayer1`, `consentPlayer2` ("yes" | "no" | null)
+- **Match Context**: Games have optional `matchContext` field with `matchId` and `phase` to identify second-round games
+- **Match Orchestrator** (`server/match-orchestrator.ts`): Handles complete match lifecycle
+  - Detects first-round mutual matches
+  - Automatically creates second-round games with matched players + new AI players
+  - Tracks player ID changes across rounds (new IDs in second round to avoid conflicts)
+  - Detects second-round matches and requests consent
+  - Sends email only when both players consent
+- **WebSocket Integration**:
+  - `consent_request` message sent to both players when they match in second round
+  - `consent_response` message from players with yes/no decision
+  - Robust ID handling supports both original and second-round player IDs
+- **Frontend UI**:
+  - Voting page shows "Do you still like [name]?" for second-round games instead of generic text
+  - Consent dialog (`ConsentDialog.tsx`) appears globally when consent requested
+  - Clear messaging: "You and [name] both liked each other in two games! Would you like to share contact information?"
+  - Two buttons: "No thanks" and "Yes, connect us!"
+
+**User Flow**:
+1. First round: Players match mutually → system creates match record and second-round game
+2. Players notified about second-round game
+3. Second round: Same players play again with new AI players
+4. Voting shows personalized "Do you still like [name]?" text
+5. If they select each other again → consent dialog appears for both players
+6. Both must click "Yes, connect us!" → email sent with contact information
+
+**Technical Notes**:
+- Player IDs change between rounds to avoid database conflicts
+- Match record stores both first-round and second-round player IDs for robust tracking
+- Consent handling works regardless of which player ID is used (original or second-round)
+- No email sent if either player declines consent
+- All match orchestration happens server-side automatically
