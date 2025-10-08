@@ -176,12 +176,15 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
       aiPlayerIds: updatedGame.aiPlayerIds
     }, wss);
 
-    const { detectMutualMatches, sendMatchNotificationEmail } = await import('./email');
-    const matches = detectMutualMatches(updatedGame);
+    // Handle matching based on round type
+    const { handleFirstRoundMatches, handleSecondRoundResults } = await import('./match-orchestrator');
     
-    for (const [player1, player2] of matches) {
-      console.log(`Match found: ${player1.name} and ${player2.name}`);
-      await sendMatchNotificationEmail(player1, player2);
+    if (updatedGame.matchContext && updatedGame.matchContext.phase === 'second_round') {
+      // This is a second round game - check for second match and request consent
+      await handleSecondRoundResults(updatedGame, wss);
+    } else {
+      // This is a first round game - create matches and second round games
+      await handleFirstRoundMatches(updatedGame, wss);
     }
   }
 }

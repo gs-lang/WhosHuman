@@ -156,6 +156,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       case 'rejoin_game':
         handleRejoinGame(ws, message, wss);
         break;
+      case 'consent_response':
+        handleConsentResponse(ws, message, wss);
+        break;
       default:
         ws.send(JSON.stringify({ type: 'error', message: 'Unknown message type' }));
     }
@@ -367,6 +370,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         setTimeout(() => calculateResults(gameId, wss), 1000);
       }
     }
+  }
+
+  async function handleConsentResponse(ws: WSClient, message: any, wss: WebSocketServer) {
+    const { matchId, consent } = message;
+    
+    if (!ws.playerId) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+      return;
+    }
+
+    const { handleConsentResponse: processConsent } = await import('./match-orchestrator');
+    await processConsent(matchId, ws.playerId, consent);
   }
 
   async function handleLeaveGame(ws: WSClient, message: any, wss: WebSocketServer) {
