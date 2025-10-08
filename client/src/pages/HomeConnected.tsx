@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Users, DollarSign, Clock, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
@@ -22,6 +23,7 @@ export default function HomeConnected() {
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
   const [betaEmail, setBetaEmail] = useState("");
   const [betaName, setBetaName] = useState("");
+  const [termsDialogOpen, setTermsDialogOpen] = useState(false);
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
 
@@ -192,7 +194,16 @@ export default function HomeConnected() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground text-center">
-                  By joining, you agree to our Founders Terms.
+                  By joining, you agree to our{" "}
+                  <button
+                    type="button"
+                    onClick={() => setTermsDialogOpen(true)}
+                    className="text-primary underline hover:text-primary/80"
+                    data-testid="link-founders-terms"
+                  >
+                    Founders Terms
+                  </button>
+                  .
                 </p>
               </div>
             </div>
@@ -292,6 +303,82 @@ export default function HomeConnected() {
           )}
         </div>
       </main>
+
+      <Dialog open={termsDialogOpen} onOpenChange={setTermsDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">Founders Beta Terms & Disclosures</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6 text-sm">
+            <section>
+              <h3 className="font-semibold text-base mb-2">1. Founders Tokens</h3>
+              <p className="text-muted-foreground">
+                Founders Tokens are digital acknowledgments of early participation in COCKTAIL PARTY's beta program.
+                They are not securities, stock, cryptocurrency, or investment instruments, and they carry no monetary value.
+                The tokens serve as recognition for community members who contribute time, feedback, and creative energy during the beta phase.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">2. Community Equity Offering</h3>
+              <p className="text-muted-foreground">
+                COCKTAIL PARTY plans to conduct a future community equity offering in accordance with Regulation Crowdfunding (Reg CF) under the U.S. Securities Act of 1933.
+                That offering will be made only through a registered funding portal and will include all required legal disclosures, offering documents, and eligibility requirements.
+                Receiving a Founders Token does not guarantee or entitle you to receive or purchase equity in the company.
+                However, Founders Token holders will receive early notification and priority access when the Reg CF campaign becomes available.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">3. Eligibility</h3>
+              <p className="text-muted-foreground">
+                Participation in the beta program is voluntary and open only to individuals who are 18 years or older.
+                By joining, you agree that your participation is for testing and feedback purposes only.
+                You also agree that all feedback, ideas, and suggestions you provide may be used by the COCKTAIL PARTY team to improve the game and related products without additional compensation.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">4. Data & Privacy</h3>
+              <p className="text-muted-foreground">
+                We collect your name and email solely to manage beta access, communicate updates, and issue Founders Tokens.
+                We do not sell or share your information with third parties.
+                Please see our full Privacy Policy for details on how we protect your data.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">5. Liability & Disclaimer</h3>
+              <p className="text-muted-foreground">
+                The COCKTAIL PARTY beta is experimental and provided "as is."
+                You agree that participation is at your own risk.
+                COCKTAIL PARTY and its affiliates are not liable for any damages, losses, or claims arising from your participation, including technical issues, data loss, or service interruptions.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">6. Modification & Future Updates</h3>
+              <p className="text-muted-foreground">
+                We reserve the right to modify or discontinue the Founders Token program or its associated benefits at any time, in compliance with applicable laws.
+                Any future changes to the use or functionality of Founders Tokens will be publicly disclosed before implementation.
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-semibold text-base mb-2">7. Contact</h3>
+              <p className="text-muted-foreground">
+                For questions about the beta or these terms, contact us at support@cocktailparty.live.
+              </p>
+            </section>
+
+            <section className="pt-2 border-t">
+              <p className="text-xs text-muted-foreground italic">
+                Last updated October 2025
+              </p>
+            </section>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

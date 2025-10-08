@@ -2,7 +2,7 @@
 
 ## Overview
 
-"COCKTAIL PARTY" is a real-time multiplayer social deduction game where players identify AI players hidden among humans in a live chat environment. It supports free games for points and, eventually, paid games for real money. Players engage in topic-based conversations, vote to identify AI players, and can indicate preferred players. Winners share a pot based on correct AI identification. The project also features a Founders Beta program offering tokens and future community equity to early sign-ups, and an advanced two-round matching system for players who mutually like each other.
+"COCKTAIL PARTY" is a real-time multiplayer social deduction game where players identify AI players hidden among humans in a live chat environment. It supports free games for points and, eventually, paid games for real money. Players engage in topic-based conversations, vote to identify AI players, and can indicate preferred players. Winners share a pot based on correct AI identification. The project also features a Founders Beta program offering Founders Tokens (digital collectibles) and first access to future community equity offerings under U.S. Regulation Crowdfunding, complete with detailed legal terms and disclosures. It also includes an advanced two-round matching system for players who mutually like each other.
 
 ## User Preferences
 
