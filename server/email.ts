@@ -122,7 +122,7 @@ export async function sendMatchNotificationEmail(player1: Player, player2: Playe
               <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 30px 0; border-radius: 4px;">
                 <h2 style="margin: 0 0 10px 0; font-size: 20px; color: #10b981;">It's a Match!</h2>
                 <p style="margin: 0; font-size: 16px;">
-                  You and another player both selected each other to meet IRL during your recent COCKTAIL PARTY game!
+                  You both liked each other during your recent COCKTAIL PARTY game!
                 </p>
               </div>
               

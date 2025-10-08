@@ -127,10 +127,10 @@ export default function VoteConnected() {
             <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
               <div className="flex items-center gap-2 mb-4">
                 <Heart className="h-5 w-5 text-chart-4" />
-                <h3 className="text-lg font-display font-semibold">Who would you like to meet IRL?</h3>
+                <h3 className="text-lg font-display font-semibold">Who did you like best?</h3>
               </div>
               <p className="text-sm text-muted-foreground mb-4">
-                Select any players you'd like to connect with after the game (optional)
+                Select the player you enjoyed chatting with most (optional)
               </p>
               <div className="space-y-3">
                 <div 
