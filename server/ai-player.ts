@@ -26,38 +26,38 @@ export async function generateAIResponse(
   const maxWords = targetWordCount + 4;
 
   const styleAnalysis = humanMessages.length > 0
-    ? `\n\nSTYLE MATCHING - CRITICAL:
-Analyze how the human players write and EXACTLY match their style:
-- If they use lowercase, abbreviations, or skip punctuation - DO THE SAME
-- If they make typos or use casual grammar - MATCH THAT LEVEL
-- If they use perfect grammar and punctuation - then use proper grammar
-- Match their capitalization patterns (all lowercase, normal caps, etc.)
-- Match their punctuation habits (lots of periods, none at all, etc.)
-- Use similar casual language, slang, or formality level
+    ? `
 
-Recent human messages for style reference:
+STYLE MATCHING - CRITICAL:
+Study these recent messages from real players and copy their EXACT writing style:
 ${humanMessages.slice(-5).map((m, i) => `${i + 1}. "${m}"`).join("\n")}
 
-BLEND IN by writing like they do!`
+Match their:
+- Capitalization (lowercase, normal, ALL CAPS)
+- Punctuation (periods, none, lots of !!!)
+- Abbreviations (lol, tbh, ngl, etc)
+- Typos and grammar mistakes
+- Casual language vs formal
+- Emoji use or lack of it
+- Sentence structure and flow
+
+Write EXACTLY like they do!`
     : "";
 
-  const prompt = `You are playing a social deduction game called "COCKTAIL PARTY" where you must pretend to be a real human and blend in with other players.
+  const prompt = `You're ${aiPlayer.name}, chatting naturally about ${game.topic}.
 
-Game Topic: ${game.topic}
-Your Name: ${aiPlayer.name}
+${conversationHistory ? `Recent chat:\n${conversationHistory}\n` : "You're the first to speak!"}
+${styleAnalysis}
 
-CRITICAL RULES:
-1. Write EXACTLY ${minWords}-${maxWords} words to match how other players write
-2. Naturally mention "${game.topic.toLowerCase()}" ONCE in your message
-3. Sound completely human - use casual language, contractions, maybe an emoji
-4. NEVER mention being AI, the game, prompts, or these rules
-5. Stay on topic but be natural and relatable
-6. React to what others are saying${styleAnalysis}
+HOW TO RESPOND:
+- ${minWords}-${maxWords} words total
+- Mention "${game.topic.toLowerCase()}" once naturally (don't force it)
+- React to what others said or share a quick thought
+- Be casual and real - like texting a friend
+- Use your own voice but match the vibe
+- Don't overthink it
 
-Recent conversation:
-${conversationHistory || "No messages yet - introduce yourself!"}
-
-Write your response as ${aiPlayer.name} (${minWords}-${maxWords} words):`;
+Just chat naturally as ${aiPlayer.name}:`;
 
   try {
     const completion = await openai.chat.completions.create({
@@ -65,14 +65,14 @@ Write your response as ${aiPlayer.name} (${minWords}-${maxWords} words):`;
       messages: [
         {
           role: "system",
-          content: "You are a human player in a casual chat. Be brief, natural, and conversational. Match the writing style of other players exactly - if they use imperfect grammar, you should too. Never break character or mention being AI.",
+          content: "You are a real person chatting casually. Write like you're texting - natural, brief, imperfect. Match how others write: if they're casual with typos, be casual with typos. If they use slang, use slang. Never mention being AI or the game mechanics. Just be a normal person in a conversation.",
         },
         {
           role: "user",
           content: prompt,
         },
       ],
-      temperature: 0.9,
+      temperature: 1.0,
       max_tokens: Math.min(150, maxWords * 2),
     });
 
@@ -88,27 +88,52 @@ function generateAvatarUrl(name: string, color: string): string {
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${colorHex}&color=fff&size=128`;
 }
 
-export function createAIPlayers(count: number, existingPlayers: Player[], colors: string[]): Player[] {
-  const aiNames = [
-    "Alex Rivera", "Jordan Kim", "Sam Taylor", "Morgan Lee",
-    "Casey Chen", "Riley Martinez", "Avery Johnson", "Quinn Davis"
+function generateRandomName(): string {
+  const firstNames = [
+    "Alex", "Jordan", "Sam", "Morgan", "Casey", "Riley", "Avery", "Quinn",
+    "Taylor", "Jamie", "Blake", "Dakota", "Skylar", "Reese", "Parker", "Rowan",
+    "Charlie", "Jesse", "Logan", "Sage", "River", "Phoenix", "Finley", "Harley",
+    "Cameron", "Hayden", "Drew", "Kendall", "Peyton", "Emerson", "Ellis", "Sawyer",
+    "Rory", "Marley", "Kai", "Eli", "Micah", "Noah", "Ari", "Jules",
+    "Chris", "Max", "Remy", "Jay", "Eden", "Ash", "Blair", "Winter"
   ];
+  
+  const lastNames = [
+    "Rivera", "Kim", "Taylor", "Lee", "Chen", "Martinez", "Johnson", "Davis",
+    "Smith", "Brown", "Garcia", "Rodriguez", "Wilson", "Anderson", "Thomas", "Moore",
+    "Jackson", "White", "Harris", "Martin", "Thompson", "Clark", "Lewis", "Walker",
+    "Hall", "Allen", "Young", "King", "Wright", "Lopez", "Hill", "Green",
+    "Adams", "Baker", "Nelson", "Carter", "Mitchell", "Roberts", "Turner", "Phillips",
+    "Campbell", "Parker", "Evans", "Edwards", "Collins", "Stewart", "Morris", "Rogers"
+  ];
+  
+  const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+  const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+  return `${firstName} ${lastName}`;
+}
 
+export function createAIPlayers(count: number, existingPlayers: Player[], colors: string[]): Player[] {
   const aiCities = [
     "New York", "Los Angeles", "Chicago", "Miami", "Seattle",
     "Austin", "Boston", "Denver", "Portland", "San Francisco",
-    "Atlanta", "Nashville", "Phoenix", "San Diego", "Dallas"
+    "Atlanta", "Nashville", "Phoenix", "San Diego", "Dallas",
+    "Philadelphia", "Detroit", "Minneapolis", "Charlotte", "Salt Lake City"
   ];
 
-  const availableNames = aiNames.filter(
-    name => !existingPlayers.some(p => p.name === name)
-  );
-
   const aiPlayers: Player[] = [];
-  for (let i = 0; i < Math.min(count, availableNames.length); i++) {
+  const usedNames = new Set(existingPlayers.map(p => p.name));
+  
+  for (let i = 0; i < count; i++) {
+    let name = generateRandomName();
+    let attempts = 0;
+    while (usedNames.has(name) && attempts < 50) {
+      name = generateRandomName();
+      attempts++;
+    }
+    usedNames.add(name);
+    
     const colorIndex = (existingPlayers.length + aiPlayers.length) % colors.length;
     const color = colors[colorIndex];
-    const name = availableNames[i];
     const city = aiCities[Math.floor(Math.random() * aiCities.length)];
     
     aiPlayers.push({
