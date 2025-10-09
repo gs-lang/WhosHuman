@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 **API Design**: REST for read-only operations, WebSocket for real-time game interactions.
 **Game Flow Engine**: Event-driven state machine managing game phases (Lobby → Chat → Voting → Results), AI turns, vote tallying, and game progression.
 **Storage Layer**: PostgreSQL database via Drizzle ORM, storing game states, players, messages, votes, player preferences, and beta tester signups.
-**AI Player System**: OpenAI GPT-4o-mini integration for context-aware, topic-adherent AI player responses that adapt to human writing styles.
+**AI Player System**: OpenAI GPT-4o-mini integration for context-aware, topic-adherent AI player responses that adapt to human writing styles. AI players use randomly generated names (48 first × 48 last = 2,304 combinations) to ensure unique names per game. Enhanced prompting with temperature 1.0 for natural, casual, human-like conversation that matches player writing styles (slang, typos, punctuation, emoji usage).
 
 ### External Dependencies
 
