@@ -5,17 +5,20 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, LogOut } from "lucide-react";
 import ChatMessage from "@/components/ChatMessage";
+import TypingIndicator from "@/components/TypingIndicator";
 import TopicBanner from "@/components/TopicBanner";
 import PlayerListItem from "@/components/PlayerListItem";
 import PotDisplay from "@/components/PotDisplay";
 import ThemeToggle from "@/components/ThemeToggle";
+import GameProgressBar from "@/components/GameProgressBar";
+import ContextualHint from "@/components/ContextualHint";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { Badge } from "@/components/ui/badge";
 
 export default function GameConnected() {
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
-  const { game, playerId, sendMessage, leaveGame, startGame } = useWebSocketContext();
+  const { game, playerId, aiTyping, sendMessage, leaveGame, startGame } = useWebSocketContext();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +35,7 @@ export default function GameConnected() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [game?.messages]);
+  }, [game?.messages, aiTyping]);
 
   if (!game) return null;
 
@@ -84,18 +87,26 @@ export default function GameConnected() {
 
       <div className="flex-1 flex overflow-hidden">
         <div className="flex-1 flex flex-col">
-          <div className="p-4">
+          <div className="p-3 md:p-4 space-y-2 md:space-y-3">
             <TopicBanner topic={game.topic} roundNumber={game.roundNumber} />
+            {game.phase !== "lobby" && (
+              <GameProgressBar 
+                currentPhase={game.phase} 
+                messageCount={game.messages.length}
+                maxMessages={20}
+              />
+            )}
+            <ContextualHint phase={game.phase} messageCount={game.messages.length} />
           </div>
 
           {game.phase === "lobby" && (
-            <div className="p-4 border-b bg-accent/20">
-              <div className="flex items-center justify-between">
+            <div className="p-3 md:p-4 border-b bg-accent/20">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   Waiting for players... ({game.players.length}/4 minimum)
                 </p>
                 {game.players.length >= 4 && (
-                  <Button onClick={handleStart} data-testid="button-start-game">
+                  <Button onClick={handleStart} className="w-full sm:w-auto" data-testid="button-start-game">
                     Start Game
                   </Button>
                 )}
@@ -103,7 +114,7 @@ export default function GameConnected() {
             </div>
           )}
 
-          <ScrollArea className="flex-1 px-4" ref={scrollRef}>
+          <ScrollArea className="flex-1 px-3 md:px-4" ref={scrollRef}>
             <div className="space-y-3 pb-4 pt-2">
               {game.messages.map((msg) => {
                 const msgPlayer = msg.playerId 
@@ -121,27 +132,40 @@ export default function GameConnected() {
                   />
                 );
               })}
+              {aiTyping && game.phase === "chat" && (
+                <TypingIndicator playerName={aiTyping.playerName} />
+              )}
             </div>
           </ScrollArea>
 
           {game.phase === "chat" && (
-            <div className="border-t p-4">
+            <div className="border-t p-3 md:p-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-2">
+                <p className="text-xs text-muted-foreground order-2 sm:order-1">
+                  6+ words, mention "{game.topic.toLowerCase()}"
+                </p>
+                <Badge variant="outline" className="text-xs order-1 sm:order-2" data-testid="message-counter">
+                  {game.messages.length}/20
+                </Badge>
+              </div>
               <div className="flex gap-2">
                 <Input
-                  placeholder="Type your message (min 6 words)..."
+                  placeholder="Type your message..."
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-                  className="flex-1"
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                  className="flex-1 min-h-12 text-base"
                   data-testid="input-chat-message"
                 />
-                <Button onClick={handleSendMessage} size="icon" data-testid="button-send-message">
+                <Button 
+                  onClick={handleSendMessage} 
+                  size="icon" 
+                  className="min-h-12 min-w-12"
+                  data-testid="button-send-message"
+                >
                   <Send className="h-5 w-5" />
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Remember: 6+ words, mention "{game.topic.toLowerCase()}" naturally
-              </p>
             </div>
           )}
         </div>

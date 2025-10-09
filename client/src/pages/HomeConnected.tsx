@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Users, DollarSign, Clock, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -396,6 +397,8 @@ export default function HomeConnected() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <OnboardingTutorial />
     </div>
   );
 }

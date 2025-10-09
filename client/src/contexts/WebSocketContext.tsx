@@ -16,6 +16,7 @@ interface WebSocketContextType {
   game: Game | null;
   playerId: string | null;
   consentRequest: ConsentRequest | null;
+  aiTyping: { playerName: string; playerId: string } | null;
   createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType?: "full" | "anonymous") => void;
   joinGame: (gameId: string, playerName: string, city: string, email: string) => void;
   sendMessage: (content: string) => void;
@@ -33,6 +34,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const [game, setGame] = useState<Game | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
+  const [aiTyping, setAiTyping] = useState<{ playerName: string; playerId: string } | null>(null);
   const [originalPlayerIdForSecondRound, setOriginalPlayerIdForSecondRound] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
@@ -92,9 +94,17 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             break;
           case "new_message":
             setGame(message.game);
+            setAiTyping(null);
+            break;
+          case "ai_typing":
+            setAiTyping({
+              playerName: message.playerName,
+              playerId: message.playerId
+            });
             break;
           case "game_results":
             setGame(message.game);
+            setAiTyping(null);
             break;
           case "second_round_created":
             // Store the original player ID for use when joining the second-round game
@@ -237,6 +247,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     game,
     playerId,
     consentRequest,
+    aiTyping,
     createGame,
     joinGame,
     sendMessage,

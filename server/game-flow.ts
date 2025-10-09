@@ -70,6 +70,13 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
 
   const responseDelay = Math.max(4000, avgResponseTime * 1.2 + Math.random() * avgResponseTime * 0.6);
 
+  // Broadcast AI typing indicator
+  broadcastToGame(gameId, {
+    type: 'ai_typing',
+    playerName: randomAI.name,
+    playerId: randomAI.id
+  }, wss);
+
   setTimeout(async () => {
     try {
       const content = await generateAIResponse(game, randomAI, avgMessageLength);
