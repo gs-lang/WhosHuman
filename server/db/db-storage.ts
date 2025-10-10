@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import { eq, isNull } from "drizzle-orm";
@@ -364,6 +364,81 @@ export class DbStorage implements IStorage {
       gamesAnalyzed: dbLearning.gamesAnalyzed,
       createdAt: dbLearning.createdAt.toISOString(),
       updatedAt: dbLearning.updatedAt.toISOString(),
+    };
+  }
+
+  async getPlayerAccount(identifier: string): Promise<PlayerAccount | undefined> {
+    const result = await db.select().from(playerAccountsTable).where(eq(playerAccountsTable.identifier, identifier)).limit(1);
+    if (result.length === 0) return undefined;
+    return this.dbPlayerAccountToPlayerAccount(result[0]);
+  }
+
+  async createPlayerAccount(accountData: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): Promise<PlayerAccount> {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newAccount: PlayerAccount = {
+      ...accountData,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    await db.insert(playerAccountsTable).values({
+      id: newAccount.id,
+      identifier: newAccount.identifier,
+      balance: newAccount.balance,
+      gamesPlayed: newAccount.gamesPlayed,
+      gamesWon: newAccount.gamesWon,
+      createdAt: new Date(newAccount.createdAt),
+      updatedAt: new Date(newAccount.updatedAt),
+    });
+    
+    return newAccount;
+  }
+
+  async updatePlayerAccount(identifier: string, updates: Partial<PlayerAccount>): Promise<PlayerAccount | undefined> {
+    const existing = await this.getPlayerAccount(identifier);
+    if (!existing) return undefined;
+    
+    const updated: PlayerAccount = {
+      ...existing,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    await db.update(playerAccountsTable)
+      .set({
+        balance: updated.balance,
+        gamesPlayed: updated.gamesPlayed,
+        gamesWon: updated.gamesWon,
+        updatedAt: new Date(updated.updatedAt),
+      })
+      .where(eq(playerAccountsTable.identifier, identifier));
+    
+    return updated;
+  }
+
+  async getOrCreatePlayerAccount(identifier: string): Promise<PlayerAccount> {
+    const existing = await this.getPlayerAccount(identifier);
+    if (existing) return existing;
+    
+    return this.createPlayerAccount({
+      identifier,
+      balance: 300,
+      gamesPlayed: 0,
+      gamesWon: 0,
+    });
+  }
+
+  private dbPlayerAccountToPlayerAccount(dbAccount: any): PlayerAccount {
+    return {
+      id: dbAccount.id,
+      identifier: dbAccount.identifier,
+      balance: dbAccount.balance,
+      gamesPlayed: dbAccount.gamesPlayed,
+      gamesWon: dbAccount.gamesWon,
+      createdAt: dbAccount.createdAt.toISOString(),
+      updatedAt: dbAccount.updatedAt.toISOString(),
     };
   }
 }

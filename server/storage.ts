@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -23,6 +23,10 @@ export interface IStorage {
   getMatchesForPlayer(playerId: string): Match[] | Promise<Match[]>;
   getAILearning(topic?: string): AILearning | undefined | Promise<AILearning | undefined>;
   createOrUpdateAILearning(data: Omit<AILearning, "id" | "createdAt" | "updatedAt">): AILearning | Promise<AILearning>;
+  getPlayerAccount(identifier: string): PlayerAccount | undefined | Promise<PlayerAccount | undefined>;
+  createPlayerAccount(account: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): PlayerAccount | Promise<PlayerAccount>;
+  updatePlayerAccount(identifier: string, updates: Partial<PlayerAccount>): PlayerAccount | undefined | Promise<PlayerAccount | undefined>;
+  getOrCreatePlayerAccount(identifier: string): PlayerAccount | Promise<PlayerAccount>;
 }
 
 export class MemStorage implements IStorage {
@@ -31,6 +35,7 @@ export class MemStorage implements IStorage {
   private betaTesters: Map<string, BetaTester>;
   private matches: Map<string, Match>;
   private aiLearning: Map<string, AILearning>;
+  private playerAccounts: Map<string, PlayerAccount>;
 
   constructor() {
     this.games = new Map();
@@ -38,6 +43,7 @@ export class MemStorage implements IStorage {
     this.betaTesters = new Map();
     this.matches = new Map();
     this.aiLearning = new Map();
+    this.playerAccounts = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -203,6 +209,49 @@ export class MemStorage implements IStorage {
     };
     this.aiLearning.set(id, newLearning);
     return newLearning;
+  }
+
+  getPlayerAccount(identifier: string): PlayerAccount | undefined {
+    return Array.from(this.playerAccounts.values()).find(
+      account => account.identifier === identifier
+    );
+  }
+
+  createPlayerAccount(accountData: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): PlayerAccount {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newAccount: PlayerAccount = {
+      ...accountData,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.playerAccounts.set(id, newAccount);
+    return newAccount;
+  }
+
+  updatePlayerAccount(identifier: string, updates: Partial<PlayerAccount>): PlayerAccount | undefined {
+    const account = this.getPlayerAccount(identifier);
+    if (!account) return undefined;
+    const updated: PlayerAccount = {
+      ...account,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    this.playerAccounts.set(account.id, updated);
+    return updated;
+  }
+
+  getOrCreatePlayerAccount(identifier: string): PlayerAccount {
+    const existing = this.getPlayerAccount(identifier);
+    if (existing) return existing;
+    
+    return this.createPlayerAccount({
+      identifier,
+      balance: 300,
+      gamesPlayed: 0,
+      gamesWon: 0,
+    });
   }
 }
 

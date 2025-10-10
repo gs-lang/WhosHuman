@@ -135,6 +135,18 @@ export const aiLearningSchema = z.object({
 
 export const insertAILearningSchema = aiLearningSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
+export const playerAccountSchema = z.object({
+  id: z.string(),
+  identifier: z.string(),
+  balance: z.number(),
+  gamesPlayed: z.number(),
+  gamesWon: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const insertPlayerAccountSchema = playerAccountSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
@@ -150,6 +162,8 @@ export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type InsertBetaTester = z.infer<typeof insertBetaTesterSchema>;
 export type InsertMatch = z.infer<typeof insertMatchSchema>;
 export type InsertAILearning = z.infer<typeof insertAILearningSchema>;
+export type PlayerAccount = z.infer<typeof playerAccountSchema>;
+export type InsertPlayerAccount = z.infer<typeof insertPlayerAccountSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
@@ -216,6 +230,16 @@ export const aiLearning = pgTable("ai_learning", {
   messageExamples: jsonb("message_examples").notNull().default(sql`'[]'::jsonb`),
   styleCharacteristics: jsonb("style_characteristics").notNull().default(sql`'{"casualness":[],"typoRate":[],"avgLength":[],"punctuationStyle":[]}'::jsonb`),
   gamesAnalyzed: integer("games_analyzed").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const playerAccounts = pgTable("player_accounts", {
+  id: varchar("id").primaryKey(),
+  identifier: text("identifier").notNull().unique(),
+  balance: integer("balance").notNull().default(300),
+  gamesPlayed: integer("games_played").notNull().default(0),
+  gamesWon: integer("games_won").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
