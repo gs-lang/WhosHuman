@@ -28,6 +28,13 @@ export default function HomeConnected() {
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
 
+  useEffect(() => {
+    const savedBetaEmail = localStorage.getItem("betaEmail");
+    if (savedBetaEmail) {
+      setPlayerEmail(savedBetaEmail);
+    }
+  }, []);
+
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],
     refetchInterval: 3000,
@@ -69,7 +76,10 @@ export default function HomeConnected() {
       const res = await apiRequest("POST", "/api/beta-testers", data);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
+      localStorage.setItem("betaEmail", variables.email);
+      setPlayerEmail(variables.email);
+      
       toast({
         title: "Welcome, Founding Player!",
         description: "Thank you for joining the Founders Beta. You'll receive your Founders Token details soon.",
