@@ -43,18 +43,6 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
       ]
     },
     {
-      icon: <Bot className="w-12 h-12 text-destructive" />,
-      title: "Spotting AI Players",
-      description: "Look for these clues to identify AI players:",
-      tips: [
-        "Perfect grammar and punctuation (humans make typos!)",
-        "Overly formal or robotic language",
-        "Generic responses that could fit any topic",
-        "Lack of personal opinions or emotions",
-        "Too consistent writing style"
-      ]
-    },
-    {
       icon: <Vote className="w-12 h-12 text-chart-2" />,
       title: "How to Play",
       description: "Each game has three phases:",
