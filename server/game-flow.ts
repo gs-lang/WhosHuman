@@ -3,6 +3,7 @@ import type { Game, Message } from "@shared/schema";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import { generateAIResponse, createAIPlayers } from "./ai-player";
+import { handleFirstRoundMatches, handleSecondRoundResults } from "./match-orchestrator";
 
 const PLAYER_COLORS = [
   "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
@@ -184,8 +185,6 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
     }, wss);
 
     // Handle matching based on round type
-    const { handleFirstRoundMatches, handleSecondRoundResults } = await import('./match-orchestrator');
-    
     if (updatedGame.matchContext && updatedGame.matchContext.phase === 'second_round') {
       // This is a second round game - check for second match and request consent
       await handleSecondRoundResults(updatedGame, wss);

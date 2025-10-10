@@ -8,6 +8,7 @@ import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail } from "./email";
 import { createAIPlayers } from "./ai-player";
+import { handleConsentResponse as processConsent } from "./match-orchestrator";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -509,7 +510,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const { handleConsentResponse: processConsent } = await import('./match-orchestrator');
     await processConsent(matchId, ws.playerId, consent);
   }
 

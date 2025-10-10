@@ -2,6 +2,7 @@ import { storage } from './storage';
 import type { Game, Player } from '@shared/schema';
 import { randomUUID } from 'crypto';
 import { createAIPlayers } from './ai-player';
+import { sendMatchNotificationEmail } from './email';
 import type { WebSocketServer } from 'ws';
 
 const PLAYER_COLORS = [
@@ -55,6 +56,7 @@ async function createSecondRoundGame(
     pot: originalGame.pot,
     buyIn: originalGame.buyIn,
     gameMode: originalGame.gameMode,
+    gameType: originalGame.gameType,
     maxPlayers: originalGame.maxPlayers,
     players: [],
     messages: [],
@@ -250,7 +252,6 @@ export async function handleConsentResponse(
     // Both consented - send email
     await storage.updateMatch(matchId, { matchStatus: 'connected' });
     
-    const { sendMatchNotificationEmail } = await import('./email');
     const player1 = {
       id: updatedMatch.player1Id,
       name: updatedMatch.player1Name,
