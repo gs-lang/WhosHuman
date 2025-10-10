@@ -20,6 +20,7 @@ Preferred communication style: Simple, everyday language.
 **UX Features**: 
 - Beta email auto-population - when users sign up for Founders Beta, their email automatically fills the game creation form immediately and on future visits via localStorage.
 - Progressive Web App (PWA) - Users can install COCKTAIL PARTY on their iPhone/Android home screen like a native app. Features include offline caching, app icons, standalone display mode, and service worker for performance.
+- Game discovery prioritization - Homepage restructured to show available games first (with join functionality) before game creation, encouraging players to join existing games and consolidate the player pool. Single shared form reduces duplication.
 
 ### Backend Architecture
 
