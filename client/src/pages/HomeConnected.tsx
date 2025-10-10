@@ -30,10 +30,42 @@ export default function HomeConnected() {
 
   useEffect(() => {
     const savedBetaEmail = localStorage.getItem("betaEmail");
-    if (savedBetaEmail) {
+    const savedPlayerName = localStorage.getItem("playerName");
+    const savedPlayerEmail = localStorage.getItem("playerEmail");
+    const savedPlayerCity = localStorage.getItem("playerCity");
+    
+    if (savedBetaEmail && !playerEmail) {
       setPlayerEmail(savedBetaEmail);
+    } else if (savedPlayerEmail && !playerEmail) {
+      setPlayerEmail(savedPlayerEmail);
+    }
+    
+    if (savedPlayerName && !playerName) {
+      setPlayerName(savedPlayerName);
+    }
+    
+    if (savedPlayerCity && !playerCity) {
+      setPlayerCity(savedPlayerCity);
     }
   }, []);
+
+  useEffect(() => {
+    if (playerName) {
+      localStorage.setItem("playerName", playerName);
+    }
+  }, [playerName]);
+
+  useEffect(() => {
+    if (playerEmail) {
+      localStorage.setItem("playerEmail", playerEmail);
+    }
+  }, [playerEmail]);
+
+  useEffect(() => {
+    if (playerCity) {
+      localStorage.setItem("playerCity", playerCity);
+    }
+  }, [playerCity]);
 
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],

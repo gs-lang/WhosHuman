@@ -14,20 +14,21 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript and Vite.
 **Routing**: Wouter for client-side routing, including home, game room, voting, results, feedback, and beta tester dashboards.
-**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI, localStorage for beta email persistence.
+**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI, localStorage for player credentials (name, email, city) and beta email persistence.
 **UI Component Library**: Shadcn/ui (Radix UI + Tailwind CSS) with "new-york" style, dark mode, purple brand color, and custom fonts (Inter, Space Grotesk).
 **Real-time Communication**: WebSocket connection via React Context for game state, messages, and voting updates with auto-reconnection.
 **UX Features**: 
 - Beta email auto-population - when users sign up for Founders Beta, their email automatically fills the game creation form immediately and on future visits via localStorage.
 - Progressive Web App (PWA) - Users can install COCKTAIL PARTY on their iPhone/Android home screen like a native app. Features include offline caching, app icons, standalone display mode, and service worker for performance.
 - Game discovery prioritization - Homepage restructured to show available games first (with join functionality) before game creation, encouraging players to join existing games and consolidate the player pool. Single shared form reduces duplication.
+- Player balance system - Persistent point-based economy with 300 starting points, 100-point buy-in per game. Balance auto-refreshes every 5 seconds and persists across sessions via localStorage. Player credentials (name, email, city) saved to localStorage for seamless re-entry.
 
 ### Backend Architecture
 
 **Server Framework**: Express.js with TypeScript, compiled using esbuild.
 **API Design**: REST for read-only operations, WebSocket for real-time game interactions.
 **Game Flow Engine**: Event-driven state machine managing game phases (Lobby → Chat → Voting → Results), AI turns, vote tallying, and game progression.
-**Storage Layer**: PostgreSQL database via Drizzle ORM, storing game states, players, messages, votes, player preferences, and beta tester signups.
+**Storage Layer**: PostgreSQL database via Drizzle ORM, storing game states, players, messages, votes, player preferences, player accounts (balance tracking), and beta tester signups.
 **AI Player System**: OpenAI GPT-4o-mini integration for context-aware, topic-adherent AI player responses that adapt to human writing styles. AI players use randomly generated names (48 first × 48 last = 2,304 combinations) to ensure unique names per game. Enhanced prompting with temperature 1.0 for natural, casual, human-like conversation that matches player writing styles (slang, typos, punctuation, emoji usage).
 **AI Learning System**: Progressive difficulty system where AI players learn from successful human players after each game. Collects privacy-safe statistical patterns (writing styles, casualness scores, typo rates, message lengths, punctuation patterns) without storing any raw text or PII. Topic-specific learning with fallback to general patterns. Stored in `aiLearning` table with bounded arrays to prevent runaway growth.
 
