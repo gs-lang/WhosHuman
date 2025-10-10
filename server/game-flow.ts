@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import { generateAIResponse, createAIPlayers } from "./ai-player";
 import { handleFirstRoundMatches, handleSecondRoundResults } from "./match-orchestrator";
+import { analyzeAndLearnFromGame } from "./ai-learning";
 
 const PLAYER_COLORS = [
   "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
@@ -183,6 +184,11 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
       game: updatedGame,
       aiPlayerIds: updatedGame.aiPlayerIds
     }, wss);
+
+    // AI Learning: Analyze this game for patterns
+    analyzeAndLearnFromGame(updatedGame).catch(err => 
+      console.error("Error during AI learning:", err)
+    );
 
     // Handle matching based on round type
     if (updatedGame.matchContext && updatedGame.matchContext.phase === 'second_round') {

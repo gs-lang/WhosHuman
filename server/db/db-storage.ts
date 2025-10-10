@@ -1,7 +1,7 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import type { IStorage } from "../storage";
 
 export class DbStorage implements IStorage {
@@ -280,6 +280,8 @@ export class DbStorage implements IStorage {
       id: dbMatch.id,
       player1Id: dbMatch.player1Id,
       player2Id: dbMatch.player2Id,
+      player1SecondRoundId: dbMatch.player1SecondRoundId || undefined,
+      player2SecondRoundId: dbMatch.player2SecondRoundId || undefined,
       player1Name: dbMatch.player1Name,
       player2Name: dbMatch.player2Name,
       player1Email: dbMatch.player1Email || undefined,
@@ -291,6 +293,77 @@ export class DbStorage implements IStorage {
       consentPlayer2: dbMatch.consentPlayer2 || undefined,
       createdAt: dbMatch.createdAt.toISOString(),
       updatedAt: dbMatch.updatedAt.toISOString(),
+    };
+  }
+
+  async getAILearning(topic?: string): Promise<AILearning | undefined> {
+    if (topic) {
+      const result = await db.select().from(aiLearningTable).where(eq(aiLearningTable.topic, topic)).limit(1);
+      if (result.length === 0) return undefined;
+      return this.dbAILearningToAILearning(result[0]);
+    }
+    // Return general learning (null topic) if no specific topic requested
+    const result = await db.select().from(aiLearningTable).where(isNull(aiLearningTable.topic)).limit(1);
+    if (result.length === 0) return undefined;
+    return this.dbAILearningToAILearning(result[0]);
+  }
+
+  async createOrUpdateAILearning(data: Omit<AILearning, "id" | "createdAt" | "updatedAt">): Promise<AILearning> {
+    const existing = await this.getAILearning(data.topic || undefined);
+    
+    if (existing) {
+      const updated: AILearning = {
+        ...existing,
+        ...data,
+        updatedAt: new Date().toISOString(),
+      };
+      
+      await db.update(aiLearningTable)
+        .set({
+          successfulPatterns: updated.successfulPatterns as any,
+          messageExamples: updated.messageExamples as any,
+          styleCharacteristics: updated.styleCharacteristics as any,
+          gamesAnalyzed: updated.gamesAnalyzed,
+          updatedAt: new Date(updated.updatedAt),
+        })
+        .where(eq(aiLearningTable.id, existing.id));
+      
+      return updated;
+    }
+    
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newLearning: AILearning = {
+      ...data,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    await db.insert(aiLearningTable).values({
+      id: newLearning.id,
+      topic: newLearning.topic || null,
+      successfulPatterns: newLearning.successfulPatterns as any,
+      messageExamples: newLearning.messageExamples as any,
+      styleCharacteristics: newLearning.styleCharacteristics as any,
+      gamesAnalyzed: newLearning.gamesAnalyzed,
+      createdAt: new Date(newLearning.createdAt),
+      updatedAt: new Date(newLearning.updatedAt),
+    });
+    
+    return newLearning;
+  }
+
+  private dbAILearningToAILearning(dbLearning: any): AILearning {
+    return {
+      id: dbLearning.id,
+      topic: dbLearning.topic || null,
+      successfulPatterns: dbLearning.successfulPatterns,
+      messageExamples: dbLearning.messageExamples,
+      styleCharacteristics: dbLearning.styleCharacteristics,
+      gamesAnalyzed: dbLearning.gamesAnalyzed,
+      createdAt: dbLearning.createdAt.toISOString(),
+      updatedAt: dbLearning.updatedAt.toISOString(),
     };
   }
 }

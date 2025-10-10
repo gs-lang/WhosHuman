@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import type { Game, Player, Message } from "@shared/schema";
+import { storage } from "./storage";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -10,6 +11,12 @@ export async function generateAIResponse(
   aiPlayer: Player,
   targetWordCount: number = 8
 ): Promise<string> {
+  // Get learned patterns for this topic, fallback to general learning
+  let learned = await storage.getAILearning(game.topic);
+  if (!learned || learned.gamesAnalyzed === 0) {
+    learned = await storage.getAILearning(); // Get general learning (topic=null)
+  }
+  
   const recentMessages = game.messages.slice(-10);
   const conversationHistory = recentMessages
     .map((m) => `${m.playerName}: ${m.content}`)
@@ -24,6 +31,27 @@ export async function generateAIResponse(
 
   const minWords = Math.max(3, targetWordCount - 3);
   const maxWords = targetWordCount + 4;
+
+  // Build learned insights with safe array handling
+  let learnedInsights = "";
+  if (learned && learned.gamesAnalyzed > 0) {
+    const casualnessData = learned.styleCharacteristics.casualness;
+    const lengthData = learned.styleCharacteristics.avgLength;
+    
+    const avgCasualness = casualnessData.length > 0 
+      ? casualnessData.reduce((a, b) => a + b, 0) / casualnessData.length 
+      : 0.5;
+    const avgLength = lengthData.length > 0 
+      ? Math.round(lengthData.reduce((a, b) => a + b, 0) / lengthData.length)
+      : 8;
+    
+    learnedInsights = `
+
+LEARNED PATTERNS (from ${learned.gamesAnalyzed} games):
+${learned.successfulPatterns.styles.length > 0 ? `Successful writing styles: ${learned.successfulPatterns.styles.slice(0, 3).join(", ")}` : ""}
+Typical message length: ~${avgLength} words
+Casualness level: ${avgCasualness > 0.6 ? "very casual" : avgCasualness > 0.3 ? "casual" : "normal"}`;
+  }
 
   const styleAnalysis = humanMessages.length > 0
     ? `
@@ -47,6 +75,7 @@ Write EXACTLY like they do!`
   const prompt = `You're ${aiPlayer.name}, chatting naturally about ${game.topic}.
 
 ${conversationHistory ? `Recent chat:\n${conversationHistory}\n` : "You're the first to speak!"}
+${learnedInsights}
 ${styleAnalysis}
 
 HOW TO RESPOND:

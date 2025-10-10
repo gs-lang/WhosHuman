@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -21,6 +21,8 @@ export interface IStorage {
   getMatchByPlayers(player1Id: string, player2Id: string): Match | undefined | Promise<Match | undefined>;
   updateMatch(id: string, match: Partial<Match>): Match | undefined | Promise<Match | undefined>;
   getMatchesForPlayer(playerId: string): Match[] | Promise<Match[]>;
+  getAILearning(topic?: string): AILearning | undefined | Promise<AILearning | undefined>;
+  createOrUpdateAILearning(data: Omit<AILearning, "id" | "createdAt" | "updatedAt">): AILearning | Promise<AILearning>;
 }
 
 export class MemStorage implements IStorage {
@@ -28,12 +30,14 @@ export class MemStorage implements IStorage {
   private feedback: Map<string, Feedback>;
   private betaTesters: Map<string, BetaTester>;
   private matches: Map<string, Match>;
+  private aiLearning: Map<string, AILearning>;
 
   constructor() {
     this.games = new Map();
     this.feedback = new Map();
     this.betaTesters = new Map();
     this.matches = new Map();
+    this.aiLearning = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -162,6 +166,43 @@ export class MemStorage implements IStorage {
     return Array.from(this.matches.values()).filter(
       match => match.player1Id === playerId || match.player2Id === playerId
     );
+  }
+
+  getAILearning(topic?: string): AILearning | undefined {
+    if (topic) {
+      return Array.from(this.aiLearning.values()).find(
+        learning => learning.topic === topic
+      );
+    }
+    // Return general learning (null topic) if no specific topic requested
+    return Array.from(this.aiLearning.values()).find(
+      learning => learning.topic === null
+    );
+  }
+
+  createOrUpdateAILearning(data: Omit<AILearning, "id" | "createdAt" | "updatedAt">): AILearning {
+    const existing = this.getAILearning(data.topic || undefined);
+    
+    if (existing) {
+      const updated: AILearning = {
+        ...existing,
+        ...data,
+        updatedAt: new Date().toISOString(),
+      };
+      this.aiLearning.set(existing.id, updated);
+      return updated;
+    }
+    
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const newLearning: AILearning = {
+      ...data,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.aiLearning.set(id, newLearning);
+    return newLearning;
   }
 }
 

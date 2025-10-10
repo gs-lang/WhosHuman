@@ -113,6 +113,28 @@ export const matchSchema = z.object({
 
 export const insertMatchSchema = matchSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
+export const aiLearningSchema = z.object({
+  id: z.string(),
+  topic: z.string().nullable(),
+  successfulPatterns: z.object({
+    phrases: z.array(z.string()),
+    styles: z.array(z.string()),
+    commonWords: z.array(z.string()),
+  }),
+  messageExamples: z.array(z.string()),
+  styleCharacteristics: z.object({
+    casualness: z.array(z.number()),
+    typoRate: z.array(z.number()),
+    avgLength: z.array(z.number()),
+    punctuationStyle: z.array(z.string()),
+  }),
+  gamesAnalyzed: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const insertAILearningSchema = aiLearningSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
@@ -120,12 +142,14 @@ export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
 export type Feedback = z.infer<typeof feedbackSchema>;
 export type BetaTester = z.infer<typeof betaTesterSchema>;
 export type Match = z.infer<typeof matchSchema>;
+export type AILearning = z.infer<typeof aiLearningSchema>;
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type InsertGame = z.infer<typeof insertGameSchema>;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type InsertBetaTester = z.infer<typeof insertBetaTesterSchema>;
 export type InsertMatch = z.infer<typeof insertMatchSchema>;
+export type InsertAILearning = z.infer<typeof insertAILearningSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
@@ -181,6 +205,17 @@ export const matches = pgTable("matches", {
   matchStatus: varchar("match_status").notNull().$type<"first_match" | "second_round_pending" | "second_match" | "consent_pending" | "connected">(),
   consentPlayer1: varchar("consent_player1").$type<"yes" | "no" | null>(),
   consentPlayer2: varchar("consent_player2").$type<"yes" | "no" | null>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const aiLearning = pgTable("ai_learning", {
+  id: varchar("id").primaryKey(),
+  topic: text("topic"),
+  successfulPatterns: jsonb("successful_patterns").notNull().default(sql`'{"phrases":[],"styles":[],"commonWords":[]}'::jsonb`),
+  messageExamples: jsonb("message_examples").notNull().default(sql`'[]'::jsonb`),
+  styleCharacteristics: jsonb("style_characteristics").notNull().default(sql`'{"casualness":[],"typoRate":[],"avgLength":[],"punctuationStyle":[]}'::jsonb`),
+  gamesAnalyzed: integer("games_analyzed").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
