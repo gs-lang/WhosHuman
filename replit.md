@@ -14,9 +14,10 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript and Vite.
 **Routing**: Wouter for client-side routing, including home, game room, voting, results, feedback, and beta tester dashboards.
-**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI.
+**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI, localStorage for beta email persistence.
 **UI Component Library**: Shadcn/ui (Radix UI + Tailwind CSS) with "new-york" style, dark mode, purple brand color, and custom fonts (Inter, Space Grotesk).
 **Real-time Communication**: WebSocket connection via React Context for game state, messages, and voting updates with auto-reconnection.
+**UX Features**: Beta email auto-population - when users sign up for Founders Beta, their email automatically fills the game creation form immediately and on future visits via localStorage.
 
 ### Backend Architecture
 
