@@ -74,32 +74,6 @@ export async function analyzeAndLearnFromGame(game: Game): Promise<void> {
   console.log(`AI learned from ${successfulMessages.length} successful messages in game ${game.id}`);
 }
 
-function extractCommonPhrases(messages: Message[]): string[] {
-  const phrases: string[] = [];
-  messages.forEach(m => {
-    const content = m.content.toLowerCase();
-    // Extract 2-3 word phrases
-    const words = content.split(/\s+/);
-    for (let i = 0; i < words.length - 1; i++) {
-      if (words[i].length > 2) {
-        phrases.push(`${words[i]} ${words[i + 1]}`);
-      }
-    }
-  });
-  
-  // Return most common phrases
-  const phraseCount = phrases.reduce((acc, phrase) => {
-    acc[phrase] = (acc[phrase] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  
-  return Object.entries(phraseCount)
-    .filter(([_, count]) => count >= 2)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 20)
-    .map(([phrase]) => phrase);
-}
-
 function analyzeWritingStyles(messages: Message[]): string[] {
   const styles: string[] = [];
   
@@ -116,26 +90,6 @@ function analyzeWritingStyles(messages: Message[]): string[] {
   });
   
   return Array.from(new Set(styles));
-}
-
-function extractCommonWords(messages: Message[]): string[] {
-  const words: string[] = [];
-  messages.forEach(m => {
-    const content = m.content.toLowerCase();
-    const msgWords = content.split(/\s+/).filter(w => w.length > 3);
-    words.push(...msgWords);
-  });
-  
-  const wordCount = words.reduce((acc, word) => {
-    acc[word] = (acc[word] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  
-  return Object.entries(wordCount)
-    .filter(([_, count]) => count >= 3)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 30)
-    .map(([word]) => word);
 }
 
 function calculateCasualness(text: string): number {
@@ -160,21 +114,4 @@ function analyzePunctuation(text: string): string {
   if (text.includes("...")) return "ellipsis";
   if (text.endsWith(".")) return "period";
   return "normal";
-}
-
-function anonymizeMessage(text: string): string {
-  // Replace email-like patterns
-  let anonymized = text.replace(/\b[\w.%+-]+@[\w.-]+\.[A-Z|a-z]{2,}\b/g, "[email]");
-  
-  // Replace phone numbers
-  anonymized = anonymized.replace(/\b\d{3}[-.]?\d{3}[-.]?\d{4}\b/g, "[phone]");
-  
-  // Replace URLs
-  anonymized = anonymized.replace(/https?:\/\/[^\s]+/g, "[url]");
-  
-  // Replace @mentions
-  anonymized = anonymized.replace(/@\w+/g, "[mention]");
-  
-  // Keep the writing style intact
-  return anonymized;
 }
