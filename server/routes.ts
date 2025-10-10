@@ -108,6 +108,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(betaTesters);
   });
 
+  app.get("/api/player-balance/:identifier", async (req, res) => {
+    try {
+      const { identifier } = req.params;
+      const account = await storage.getOrCreatePlayerAccount(identifier);
+      res.json(account);
+    } catch (error) {
+      console.error("Error fetching player balance:", error);
+      res.status(500).json({ error: "Failed to fetch balance" });
+    }
+  });
+
   app.post("/api/test-email", async (req, res) => {
     try {
       const { email, name } = req.body;

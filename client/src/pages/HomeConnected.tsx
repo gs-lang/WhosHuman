@@ -13,7 +13,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@assets/stock_images/cocktail_party_peopl_f48f34b2.jpg";
-import type { Game } from "@shared/schema";
+import type { Game, PlayerAccount } from "@shared/schema";
 
 export default function HomeConnected() {
   const [, setLocation] = useLocation();
@@ -38,6 +38,14 @@ export default function HomeConnected() {
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],
     refetchInterval: 3000,
+  });
+
+  const rawIdentifier = playerEmail || playerName || "";
+  const identifier = rawIdentifier.trim();
+  const { data: playerBalance } = useQuery<PlayerAccount>({
+    queryKey: [`/api/player-balance/${encodeURIComponent(identifier)}`],
+    enabled: !!identifier,
+    refetchInterval: 5000,
   });
 
   useEffect(() => {
@@ -279,6 +287,15 @@ export default function HomeConnected() {
                         Add email to unlock full features: favorite player voting and matching
                       </p>
                     </div>
+                    {playerBalance && (
+                      <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
+                        <span className="text-sm font-medium">Your Balance:</span>
+                        <div className="flex items-center gap-1">
+                          <DollarSign className="w-4 h-4 text-chart-3" />
+                          <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
