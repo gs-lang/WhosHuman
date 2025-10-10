@@ -1,5 +1,5 @@
 import { WebSocketServer } from "ws";
-import type { Game, Message } from "@shared/schema";
+import type { Game, Message, Player } from "@shared/schema";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import { generateAIResponse, createAIPlayers } from "./ai-player";
@@ -179,6 +179,11 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
 
   const updatedGame = await storage.updateGame(gameId, { phase: "results" });
   if (updatedGame) {
+    // Calculate and distribute winnings for free games
+    if (updatedGame.gameMode === "free") {
+      await distributeWinnings(updatedGame);
+    }
+
     broadcastToGame(gameId, { 
       type: 'game_results',
       game: updatedGame,
@@ -199,6 +204,62 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
       await handleFirstRoundMatches(updatedGame, wss);
     }
   }
+}
+
+async function distributeWinnings(game: Game) {
+  const aiPlayerIds = game.aiPlayerIds;
+  const humanPlayers = game.players.filter(p => !p.isAI);
+  
+  // Categorize players by voting accuracy
+  const perfectVoters: Player[] = [];
+  const nearPerfectVoters: Player[] = [];
+  
+  for (const player of humanPlayers) {
+    const playerVotes = game.votes[player.id] || [];
+    const correctVotes = playerVotes.filter(votedId => aiPlayerIds.includes(votedId));
+    const incorrectVotes = playerVotes.filter(votedId => !aiPlayerIds.includes(votedId));
+    
+    // Perfect: identified ALL AIs and no humans
+    if (correctVotes.length === aiPlayerIds.length && incorrectVotes.length === 0) {
+      perfectVoters.push(player);
+    }
+    // Near-perfect: identified all but one AI
+    else if (correctVotes.length === aiPlayerIds.length - 1 && incorrectVotes.length === 0) {
+      nearPerfectVoters.push(player);
+    }
+  }
+  
+  const pot = game.pot;
+  const perfectShare = pot * 0.7;
+  const nearPerfectShare = pot * 0.3;
+  
+  // Distribute to perfect voters
+  if (perfectVoters.length > 0) {
+    const winningsPerPerfect = Math.floor(perfectShare / perfectVoters.length);
+    for (const player of perfectVoters) {
+      const identifier = player.email || player.name;
+      const account = await storage.getOrCreatePlayerAccount(identifier);
+      await storage.updatePlayerAccount(identifier, {
+        balance: account.balance + winningsPerPerfect,
+        gamesWon: account.gamesWon + 1,
+      });
+    }
+  }
+  
+  // Distribute to near-perfect voters
+  if (nearPerfectVoters.length > 0) {
+    const winningsPerNearPerfect = Math.floor(nearPerfectShare / nearPerfectVoters.length);
+    for (const player of nearPerfectVoters) {
+      const identifier = player.email || player.name;
+      const account = await storage.getOrCreatePlayerAccount(identifier);
+      await storage.updatePlayerAccount(identifier, {
+        balance: account.balance + winningsPerNearPerfect,
+        gamesWon: account.gamesWon + 1,
+      });
+    }
+  }
+  
+  console.log(`Distributed winnings: ${perfectVoters.length} perfect voters, ${nearPerfectVoters.length} near-perfect voters`);
 }
 
 function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {

@@ -255,6 +255,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
     const { buyIn, playerName, gameMode, city, email, gameType } = message;
     
+    // For free games, check player balance
+    if (gameMode === "free") {
+      const identifier = email || playerName;
+      const playerAccount = await storage.getOrCreatePlayerAccount(identifier);
+      
+      if (playerAccount.balance < buyIn) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: `Insufficient balance. You have ${playerAccount.balance} points but need ${buyIn} points to play.` 
+        }));
+        return;
+      }
+      
+      // Deduct buy-in from balance
+      await storage.updatePlayerAccount(identifier, {
+        balance: playerAccount.balance - buyIn,
+        gamesPlayed: playerAccount.gamesPlayed + 1,
+      });
+    }
+    
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
     const color = PLAYER_COLORS[0];
@@ -319,6 +339,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (game.players.length >= game.maxPlayers) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game is full' }));
       return;
+    }
+
+    // For free games, check player balance
+    if (game.gameMode === "free") {
+      const identifier = email || playerName;
+      const playerAccount = await storage.getOrCreatePlayerAccount(identifier);
+      
+      if (playerAccount.balance < game.buyIn) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: `Insufficient balance. You have ${playerAccount.balance} points but need ${game.buyIn} points to play.` 
+        }));
+        return;
+      }
+      
+      // Deduct buy-in from balance
+      await storage.updatePlayerAccount(identifier, {
+        balance: playerAccount.balance - game.buyIn,
+        gamesPlayed: playerAccount.gamesPlayed + 1,
+      });
     }
 
     const playerId = randomUUID();
