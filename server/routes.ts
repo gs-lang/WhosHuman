@@ -108,9 +108,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(betaTesters);
   });
 
+  function isValidEmailForBalance(email: string): boolean {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
   app.get("/api/player-balance/:identifier", async (req, res) => {
     try {
       const { identifier } = req.params;
+      
+      // Only valid email users can have persistent balances
+      if (!identifier || !isValidEmailForBalance(identifier)) {
+        res.status(400).json({ error: "Valid email required for persistent balance" });
+        return;
+      }
+      
       const account = await storage.getOrCreatePlayerAccount(identifier);
       res.json(account);
     } catch (error) {
@@ -263,13 +275,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${colorHex}&color=fff&size=128`;
   }
 
+  function isValidEmail(email: string): boolean {
+    // Robust email validation using regex
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { buyIn, playerName, gameMode, city, email, gameType } = message;
+    const { buyIn, playerName, gameMode, city, email: rawEmail, gameType } = message;
     
-    // For free games, check player balance
-    if (gameMode === "free") {
-      const identifier = email || playerName;
-      const playerAccount = await storage.getOrCreatePlayerAccount(identifier);
+    // Normalize and validate email
+    const trimmedEmail = rawEmail?.trim() || "";
+    const email = isValidEmail(trimmedEmail) ? trimmedEmail : "";
+    
+    // For free games, check player balance (only for email users)
+    if (gameMode === "free" && email) {
+      const playerAccount = await storage.getOrCreatePlayerAccount(email);
       
       if (playerAccount.balance < buyIn) {
         ws.send(JSON.stringify({ 
@@ -280,7 +301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Deduct buy-in from balance
-      await storage.updatePlayerAccount(identifier, {
+      await storage.updatePlayerAccount(email, {
         balance: playerAccount.balance - buyIn,
         gamesPlayed: playerAccount.gamesPlayed + 1,
       });
@@ -296,17 +317,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
-      email: email || "",
+      email: email,
       isAI: false,
       status: "active",
       socketId: playerId
     };
 
+    // Pot logic: paid games always add buyIn, free games only add if player has email
+    const initialPot = (gameMode === "paid" || email) ? buyIn : 0;
+    
     const game = await storage.createGame({
       topic,
       roundNumber: 1,
       phase: "lobby",
-      pot: buyIn,
+      pot: initialPot,
       buyIn,
       gameMode: gameMode || "paid",
       gameType: gameType || "full",
@@ -339,7 +363,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    const { gameId, playerName, city, email, originalPlayerId } = message;
+    const { gameId, playerName, city, email: rawEmail, originalPlayerId } = message;
+    
+    // Normalize and validate email
+    const trimmedEmail = rawEmail?.trim() || "";
+    const email = isValidEmail(trimmedEmail) ? trimmedEmail : "";
+    
     const game = await storage.getGame(gameId);
 
     if (!game) {
@@ -352,10 +381,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // For free games, check player balance
-    if (game.gameMode === "free") {
-      const identifier = email || playerName;
-      const playerAccount = await storage.getOrCreatePlayerAccount(identifier);
+    // For free games, check player balance (only for email users)
+    if (game.gameMode === "free" && email) {
+      const playerAccount = await storage.getOrCreatePlayerAccount(email);
       
       if (playerAccount.balance < game.buyIn) {
         ws.send(JSON.stringify({ 
@@ -366,7 +394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Deduct buy-in from balance
-      await storage.updatePlayerAccount(identifier, {
+      await storage.updatePlayerAccount(email, {
         balance: playerAccount.balance - game.buyIn,
         gamesPlayed: playerAccount.gamesPlayed + 1,
       });
@@ -381,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
-      email: email || "",
+      email: email,
       isAI: false,
       status: "active",
       socketId: playerId
@@ -393,8 +421,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
+    // Pot logic: paid games always add buyIn, free games only add if player has email
+    const potIncrease = (game.gameMode === "paid" || email) ? updatedGame.buyIn : 0;
     const updatedWithPot = await storage.updateGame(gameId, { 
-      pot: updatedGame.pot + updatedGame.buyIn 
+      pot: updatedGame.pot + potIncrease 
     });
     
     // If this is a second-round game, update the match record with the new player ID

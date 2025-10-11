@@ -233,13 +233,16 @@ async function distributeWinnings(game: Game) {
   const perfectShare = pot * 0.7;
   const nearPerfectShare = pot * 0.3;
   
+  // Filter to only email users (only they keep points)
+  const perfectVotersWithEmail = perfectVoters.filter(p => p.email);
+  const nearPerfectVotersWithEmail = nearPerfectVoters.filter(p => p.email);
+  
   // Distribute to perfect voters
-  if (perfectVoters.length > 0) {
-    const winningsPerPerfect = Math.floor(perfectShare / perfectVoters.length);
-    for (const player of perfectVoters) {
-      const identifier = player.email || player.name;
-      const account = await storage.getOrCreatePlayerAccount(identifier);
-      await storage.updatePlayerAccount(identifier, {
+  if (perfectVotersWithEmail.length > 0) {
+    const winningsPerPerfect = Math.floor(perfectShare / perfectVotersWithEmail.length);
+    for (const player of perfectVotersWithEmail) {
+      const account = await storage.getOrCreatePlayerAccount(player.email!);
+      await storage.updatePlayerAccount(player.email!, {
         balance: account.balance + winningsPerPerfect,
         gamesWon: account.gamesWon + 1,
       });
@@ -247,12 +250,11 @@ async function distributeWinnings(game: Game) {
   }
   
   // Distribute to near-perfect voters
-  if (nearPerfectVoters.length > 0) {
-    const winningsPerNearPerfect = Math.floor(nearPerfectShare / nearPerfectVoters.length);
-    for (const player of nearPerfectVoters) {
-      const identifier = player.email || player.name;
-      const account = await storage.getOrCreatePlayerAccount(identifier);
-      await storage.updatePlayerAccount(identifier, {
+  if (nearPerfectVotersWithEmail.length > 0) {
+    const winningsPerNearPerfect = Math.floor(nearPerfectShare / nearPerfectVotersWithEmail.length);
+    for (const player of nearPerfectVotersWithEmail) {
+      const account = await storage.getOrCreatePlayerAccount(player.email!);
+      await storage.updatePlayerAccount(player.email!, {
         balance: account.balance + winningsPerNearPerfect,
         gamesWon: account.gamesWon + 1,
       });

@@ -30,30 +30,14 @@ export default function HomeConnected() {
 
   useEffect(() => {
     const savedBetaEmail = localStorage.getItem("betaEmail");
-    const savedPlayerName = localStorage.getItem("playerName");
     const savedPlayerEmail = localStorage.getItem("playerEmail");
-    const savedPlayerCity = localStorage.getItem("playerCity");
     
     if (savedBetaEmail && !playerEmail) {
       setPlayerEmail(savedBetaEmail);
     } else if (savedPlayerEmail && !playerEmail) {
       setPlayerEmail(savedPlayerEmail);
     }
-    
-    if (savedPlayerName && !playerName) {
-      setPlayerName(savedPlayerName);
-    }
-    
-    if (savedPlayerCity && !playerCity) {
-      setPlayerCity(savedPlayerCity);
-    }
   }, []);
-
-  useEffect(() => {
-    if (playerName) {
-      localStorage.setItem("playerName", playerName);
-    }
-  }, [playerName]);
 
   useEffect(() => {
     if (playerEmail) {
@@ -61,19 +45,12 @@ export default function HomeConnected() {
     }
   }, [playerEmail]);
 
-  useEffect(() => {
-    if (playerCity) {
-      localStorage.setItem("playerCity", playerCity);
-    }
-  }, [playerCity]);
-
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],
     refetchInterval: 3000,
   });
 
-  const rawIdentifier = playerEmail || playerName || "";
-  const identifier = rawIdentifier.trim();
+  const identifier = playerEmail?.trim() || "";
   const { data: playerBalance } = useQuery<PlayerAccount>({
     queryKey: [`/api/player-balance/${encodeURIComponent(identifier)}`],
     enabled: !!identifier,
@@ -94,20 +71,49 @@ export default function HomeConnected() {
     }
   }, [game, setLocation]);
 
+  const isValidEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
   const handleCreateGame = () => {
     if (playerName.trim() && playerCity.trim()) {
       const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
+      const trimmedEmail = playerEmail.trim();
+      
+      // Validate email format if provided
+      if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+        toast({
+          title: "Invalid Email",
+          description: "Please enter a valid email address (e.g., user@example.com)",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       // Automatically determine game type based on whether email is provided
-      const gameType = playerEmail.trim() ? "full" : "anonymous";
-      createGame(playerName, buyIn, gameMode, playerCity, playerEmail, gameType);
+      const gameType = trimmedEmail ? "full" : "anonymous";
+      createGame(playerName, buyIn, gameMode, playerCity, trimmedEmail, gameType);
     }
   };
 
   const handleJoinGame = (gameId: string, targetGameType: "full" | "anonymous") => {
     // For full games, email is required. For anonymous games, email is optional.
     const emailRequired = targetGameType === "full";
-    if (playerName.trim() && playerCity.trim() && (!emailRequired || playerEmail.trim())) {
-      joinGame(gameId, playerName, playerCity, playerEmail);
+    const trimmedEmail = playerEmail.trim();
+    
+    // Validate email format if required or provided
+    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address (e.g., user@example.com)",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (playerName.trim() && playerCity.trim() && (!emailRequired || trimmedEmail)) {
+      joinGame(gameId, playerName, playerCity, trimmedEmail);
     }
   };
 
