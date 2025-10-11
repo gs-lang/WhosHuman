@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,10 @@ export default function HomeConnected() {
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
+  const matchmakingAttemptRef = useRef(0);
+  const maxMatchmakingAttempts = 3;
+  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const gameIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const savedBetaEmail = localStorage.getItem("betaEmail");
@@ -44,6 +48,27 @@ export default function HomeConnected() {
       localStorage.setItem("playerEmail", playerEmail);
     }
   }, [playerEmail]);
+
+  // Track game changes and cancel retry when join succeeds
+  useEffect(() => {
+    gameIdRef.current = game?.id || null;
+    
+    // If we successfully joined a game, cancel any pending retries
+    if (game?.id && retryTimeoutRef.current) {
+      clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = null;
+      matchmakingAttemptRef.current = 0;
+    }
+  }, [game]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const { data: activeGames = [] } = useQuery<Game[]>({
     queryKey: ["/api/games"],
@@ -113,6 +138,72 @@ export default function HomeConnected() {
     // Anonymous players can join any game, they just won't get persistent points
     if (playerName.trim() && playerCity.trim()) {
       joinGame(gameId, playerName, playerCity, trimmedEmail);
+    }
+  };
+
+  const handleJoinParty = () => {
+    const trimmedEmail = playerEmail.trim();
+    
+    // Validate email format if provided
+    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address (e.g., user@example.com)",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!playerName.trim() || !playerCity.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter your name and city to join a party",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Reset attempt counter on manual click
+    matchmakingAttemptRef.current = 0;
+    attemptMatchmaking();
+  };
+
+  const attemptMatchmaking = () => {
+    const trimmedEmail = playerEmail.trim();
+    matchmakingAttemptRef.current++;
+    
+    // Clear any existing retry timeout
+    if (retryTimeoutRef.current) {
+      clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = null;
+    }
+    
+    // Find an available lobby game - prefer games with fewer players to reduce collision risk
+    const availableGames = activeGames
+      .filter((g: Game) => g.phase === 'lobby' && g.players.length < g.maxPlayers)
+      .sort((a: Game, b: Game) => a.players.length - b.players.length);
+    
+    if (availableGames.length > 0) {
+      // Join the game with the fewest players
+      const targetGame = availableGames[0];
+      const currentGameId = gameIdRef.current;
+      joinGame(targetGame.id, playerName, playerCity, trimmedEmail);
+      
+      // Set up retry logic in case join fails - use ref to get latest game state
+      retryTimeoutRef.current = setTimeout(() => {
+        // If game ID hasn't changed and we haven't exceeded max attempts, retry
+        if (gameIdRef.current === currentGameId && matchmakingAttemptRef.current < maxMatchmakingAttempts) {
+          console.log(`Matchmaking attempt ${matchmakingAttemptRef.current} failed, retrying...`);
+          attemptMatchmaking();
+        } else {
+          retryTimeoutRef.current = null;
+        }
+      }, 2000);
+    } else {
+      // Create new game
+      const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
+      const gameType = trimmedEmail ? "full" : "anonymous";
+      createGame(playerName, buyIn, gameMode, playerCity, trimmedEmail, gameType);
     }
   };
 
@@ -279,9 +370,58 @@ export default function HomeConnected() {
           </div>
           {activeGames.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center space-y-3">
-                <p className="text-muted-foreground">No games are currently waiting for players.</p>
-                <p className="text-sm text-muted-foreground">Create a new game below to get started!</p>
+              <CardContent className="pt-4 pb-6">
+                <div className="flex flex-col gap-3">
+                  <Input
+                    placeholder="Your name"
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    className="flex-1"
+                    data-testid="input-player-name"
+                  />
+                  <Input
+                    placeholder="Your city"
+                    value={playerCity}
+                    onChange={(e) => setPlayerCity(e.target.value)}
+                    className="flex-1"
+                    data-testid="input-player-city"
+                  />
+                  <div className="space-y-2">
+                    <Input
+                      type="email"
+                      placeholder="Your email (optional)"
+                      value={playerEmail}
+                      onChange={(e) => setPlayerEmail(e.target.value)}
+                      className="flex-1"
+                      data-testid="input-player-email"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Add email to unlock full features: favorite player voting and matching
+                    </p>
+                  </div>
+                  {playerBalance && (
+                    <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
+                      <span className="text-sm font-medium">Your Balance:</span>
+                      <div className="flex items-center gap-1">
+                        <DollarSign className="w-4 h-4 text-chart-3" />
+                        <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
+                      </div>
+                    </div>
+                  )}
+                  <Button 
+                    size="lg"
+                    onClick={handleJoinParty}
+                    disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
+                    className="w-full mt-2"
+                    data-testid="button-join-party"
+                  >
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Join Party
+                  </Button>
+                  <p className="text-xs text-muted-foreground text-center -mt-1">
+                    Start a new party - game begins when 4 players join
+                  </p>
+                </div>
               </CardContent>
             </Card>
           ) : (
@@ -333,6 +473,19 @@ export default function HomeConnected() {
                         </div>
                       </div>
                     )}
+                    <Button 
+                      size="lg"
+                      onClick={handleJoinParty}
+                      disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
+                      className="w-full mt-2"
+                      data-testid="button-join-party"
+                    >
+                      <Sparkles className="w-5 h-5 mr-2" />
+                      Join Party
+                    </Button>
+                    <p className="text-xs text-muted-foreground text-center -mt-1">
+                      Instantly matched into a game that starts when ready
+                    </p>
                   </div>
                 </CardContent>
               </Card>

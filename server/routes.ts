@@ -58,6 +58,9 @@ const TOPICS = [
   "Celebrity couple drama on social media"
 ];
 
+// Track games that are pending auto-start to prevent duplicate starts
+const pendingAutoStarts = new Set<string>();
+
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/games", async (req, res) => {
     const games = await storage.getAllGames();
@@ -478,6 +481,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }));
 
     broadcastToGame(gameId, { type: 'game_updated', game: updatedWithPot }, wss);
+    
+    // Auto-start game when 4 players join (use atomic guard to prevent duplicate starts)
+    if (updatedWithPot && updatedWithPot.phase === 'lobby' && updatedWithPot.players.length >= 4 && !pendingAutoStarts.has(gameId)) {
+      pendingAutoStarts.add(gameId);
+      console.log(`Auto-starting game ${gameId} with ${updatedWithPot.players.length} players`);
+      setTimeout(async () => {
+        try {
+          const currentGame = await storage.getGame(gameId);
+          if (currentGame && currentGame.phase === 'lobby') {
+            await startGame(gameId, wss);
+          }
+        } finally {
+          pendingAutoStarts.delete(gameId);
+        }
+      }, 1000);
+    }
   }
 
   async function handleSendMessage(ws: WSClient, message: any, wss: WebSocketServer) {
