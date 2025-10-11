@@ -14,12 +14,16 @@ import GameProgressBar from "@/components/GameProgressBar";
 import ContextualHint from "@/components/ContextualHint";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 export default function GameConnected() {
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
+  const [countdown, setCountdown] = useState<number | null>(null);
   const { game, playerId, aiTyping, sendMessage, leaveGame, startGame } = useWebSocketContext();
+  const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const prevPlayerCountRef = useRef<number>(0);
 
   useEffect(() => {
     if (!game) {
@@ -36,6 +40,42 @@ export default function GameConnected() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [game?.messages, aiTyping]);
+
+  // Detect when 4th player joins and trigger countdown
+  useEffect(() => {
+    if (!game || game.phase !== "lobby") {
+      setCountdown(null);
+      prevPlayerCountRef.current = 0;
+      return;
+    }
+
+    const currentCount = game.players.length;
+    const prevCount = prevPlayerCountRef.current;
+    
+    // Always update the ref to prevent re-triggering
+    prevPlayerCountRef.current = currentCount;
+
+    // When we reach 4 players (from less than 4)
+    if (currentCount >= 4 && prevCount < 4) {
+      // Start 3-second countdown
+      setCountdown(3);
+      const countdownInterval = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev === null || prev <= 1) {
+            clearInterval(countdownInterval);
+            toast({
+              title: "Game starting!",
+              description: "AI players are being added...",
+            });
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      return () => clearInterval(countdownInterval);
+    }
+  }, [game, toast]);
 
   if (!game) return null;
 
@@ -102,10 +142,21 @@ export default function GameConnected() {
           {game.phase === "lobby" && (
             <div className="p-3 md:p-4 border-b bg-accent/20">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">
-                  Waiting for players... ({game.players.length}/4 minimum)
-                </p>
-                {game.players.length >= 4 && (
+                {countdown !== null ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground font-bold text-2xl animate-pulse">
+                      {countdown}
+                    </div>
+                    <p className="text-sm font-medium">Game starting...</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {game.players.length < 4 
+                      ? `Waiting for ${4 - game.players.length} more player${4 - game.players.length !== 1 ? 's' : ''} to start...`
+                      : "Ready to start! Game will begin automatically..."}
+                  </p>
+                )}
+                {game.players.length >= 4 && !countdown && (
                   <Button onClick={handleStart} className="w-full sm:w-auto" data-testid="button-start-game">
                     Start Game
                   </Button>
