@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DollarSign, Sparkles, Loader2 } from "lucide-react";
+import { DollarSign, Sparkles, Loader2, BarChart3 } from "lucide-react";
+import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
@@ -283,6 +284,12 @@ export default function HomeConnected() {
             </Badge>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/stats">
+              <Button variant="ghost" size="sm" data-testid="button-view-stats">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Stats
+              </Button>
+            </Link>
             {isConnected ? (
               <Badge variant="outline" className="bg-chart-3/20 text-chart-3 border-chart-3">
                 Connected
