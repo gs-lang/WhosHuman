@@ -24,6 +24,8 @@ Preferred communication style: Simple, everyday language.
 - Instant matchmaking ("Join Party") - One-click matchmaking button that automatically finds available lobby games or creates new ones. Games auto-start when 4 players join. Includes intelligent retry logic (up to 3 attempts) to handle race conditions and full games, with automatic timeout cancellation on success.
 - Email-only persistence - Only players with valid email addresses keep points across sessions. Anonymous players (no email) can play but points don't persist. Email validation uses regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` on both frontend and backend. Only email persists in localStorage (name/city NOT persisted).
 - Player balance system - Point-based economy with 300 starting points, 100-point buy-in per game. Balance auto-refreshes every 5 seconds for email users only. Anonymous players can join any game without balance deduction or winnings.
+- Stats dashboard - Comprehensive stats tracking system with personal metrics (games played, games won, win rate, leaderboard rank) and global leaderboard showing top 50 players. Personal stats only available for email users. Rankings based on win rate with total wins as tiebreaker. Accessible via Stats button in header navigation.
+- Mobile optimizations - Enhanced mobile experience with smart keyboard handling (viewport resize detection, auto-scroll to input), iOS-specific fixes (16px font size to prevent zoom), improved touch targets (44px minimum for coarse pointers), overscroll containment, and smooth scrolling. Viewport configured with `interactive-widget=resizes-content` for better keyboard behavior.
 
 ### Backend Architecture
 
