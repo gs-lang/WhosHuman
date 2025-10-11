@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DollarSign, Sparkles } from "lucide-react";
+import { DollarSign, Sparkles, Loader2 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
@@ -25,6 +25,7 @@ export default function HomeConnected() {
   const [betaEmail, setBetaEmail] = useState("");
   const [betaName, setBetaName] = useState("");
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
+  const [matchmakingStatus, setMatchmakingStatus] = useState<"idle" | "finding" | "joining" | "joined">("idle");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
   const matchmakingAttemptRef = useRef(0);
@@ -51,15 +52,29 @@ export default function HomeConnected() {
 
   // Track game changes and cancel retry when join succeeds
   useEffect(() => {
+    const prevGameId = gameIdRef.current;
     gameIdRef.current = game?.id || null;
     
-    // If we successfully joined a game, cancel any pending retries
-    if (game?.id && retryTimeoutRef.current) {
-      clearTimeout(retryTimeoutRef.current);
-      retryTimeoutRef.current = null;
+    // If we successfully joined/created a game
+    if (game?.id && prevGameId !== game.id) {
+      // Cancel any pending retries
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
       matchmakingAttemptRef.current = 0;
+      setMatchmakingStatus("joined");
+      
+      // Show success toast
+      const playersNeeded = game.maxPlayers - game.players.length;
+      if (playersNeeded > 0) {
+        toast({
+          title: "Joined game!",
+          description: `Waiting for ${playersNeeded} more player${playersNeeded !== 1 ? 's' : ''} to start...`,
+        });
+      }
     }
-  }, [game]);
+  }, [game, toast]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -86,12 +101,16 @@ export default function HomeConnected() {
     if (game) {
       if (game.phase === "lobby") {
         setLocation(`/game/${game.id}`);
+        setMatchmakingStatus("idle");
       } else if (game.phase === "chat") {
         setLocation(`/game/${game.id}`);
+        setMatchmakingStatus("idle");
       } else if (game.phase === "voting") {
         setLocation(`/vote/${game.id}`);
+        setMatchmakingStatus("idle");
       } else if (game.phase === "results") {
         setLocation(`/results/${game.id}`);
+        setMatchmakingStatus("idle");
       }
     }
   }, [game, setLocation]);
@@ -144,8 +163,21 @@ export default function HomeConnected() {
       return;
     }
     
-    // Reset attempt counter on manual click
+    // Check balance for paid games
+    if (gameMode === "paid" && trimmedEmail && playerBalance) {
+      if (playerBalance.balance < selectedBuyIn) {
+        toast({
+          title: "Insufficient Balance",
+          description: `You need ${selectedBuyIn} points but only have ${playerBalance.balance} points.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    
+    // Reset attempt counter on manual click and set status
     matchmakingAttemptRef.current = 0;
+    setMatchmakingStatus("finding");
     attemptMatchmaking();
   };
 
@@ -166,6 +198,7 @@ export default function HomeConnected() {
     
     if (availableGames.length > 0) {
       // Join the game with the fewest players
+      setMatchmakingStatus("joining");
       const targetGame = availableGames[0];
       const currentGameId = gameIdRef.current;
       joinGame(targetGame.id, playerName, playerCity, trimmedEmail);
@@ -175,13 +208,22 @@ export default function HomeConnected() {
         // If game ID hasn't changed and we haven't exceeded max attempts, retry
         if (gameIdRef.current === currentGameId && matchmakingAttemptRef.current < maxMatchmakingAttempts) {
           console.log(`Matchmaking attempt ${matchmakingAttemptRef.current} failed, retrying...`);
+          setMatchmakingStatus("finding");
           attemptMatchmaking();
-        } else {
+        } else if (gameIdRef.current === currentGameId) {
+          // All retries failed
+          setMatchmakingStatus("idle");
           retryTimeoutRef.current = null;
+          toast({
+            title: "Couldn't find an open game",
+            description: "All games are full. Try creating a new game instead!",
+            variant: "destructive",
+          });
         }
       }, 2000);
     } else {
       // Create new game
+      setMatchmakingStatus("joining");
       const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
       const gameType = trimmedEmail ? "full" : "anonymous";
       createGame(playerName, buyIn, gameMode, playerCity, trimmedEmail, gameType);
@@ -386,12 +428,17 @@ export default function HomeConnected() {
                 <Button 
                   size="lg"
                   onClick={handleJoinParty}
-                  disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
+                  disabled={!playerName.trim() || !playerCity.trim() || !isConnected || matchmakingStatus !== "idle"}
                   className="w-full mt-2"
                   data-testid="button-join-party"
                 >
-                  <Sparkles className="w-5 h-5 mr-2" />
-                  Join Party
+                  {matchmakingStatus === "finding" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+                  {matchmakingStatus === "joining" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+                  {matchmakingStatus === "idle" && <Sparkles className="w-5 h-5 mr-2" />}
+                  {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
+                  {matchmakingStatus === "finding" && "Finding game..."}
+                  {matchmakingStatus === "joining" && "Joining game..."}
+                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && "Join Party"}
                 </Button>
                 <p className="text-xs text-muted-foreground text-center -mt-1">
                   Instantly matched into a game - starts when 4 players join
