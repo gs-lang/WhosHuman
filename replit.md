@@ -21,6 +21,7 @@ Preferred communication style: Simple, everyday language.
 - Beta email auto-population - when users sign up for Founders Beta, their email automatically fills the game creation form immediately and on future visits via localStorage.
 - Progressive Web App (PWA) - Users can install COCKTAIL PARTY on their iPhone/Android home screen like a native app. Features include offline caching, app icons, standalone display mode, and service worker for performance.
 - Game discovery prioritization - Homepage restructured to show available games first (with join functionality) before game creation, encouraging players to join existing games and consolidate the player pool. Single shared form reduces duplication.
+- Instant matchmaking ("Join Party") - One-click matchmaking button that automatically finds available lobby games or creates new ones. Games auto-start when 4 players join. Includes intelligent retry logic (up to 3 attempts) to handle race conditions and full games, with automatic timeout cancellation on success.
 - Email-only persistence - Only players with valid email addresses keep points across sessions. Anonymous players (no email) can play but points don't persist. Email validation uses regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` on both frontend and backend. Only email persists in localStorage (name/city NOT persisted).
 - Player balance system - Point-based economy with 300 starting points, 100-point buy-in per game. Balance auto-refreshes every 5 seconds for email users only. Anonymous players can join any game without balance deduction or winnings.
 
