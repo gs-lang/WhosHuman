@@ -121,27 +121,6 @@ export default function HomeConnected() {
     return emailRegex.test(email);
   };
 
-  const handleCreateGame = () => {
-    if (playerName.trim() && playerCity.trim()) {
-      const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
-      const trimmedEmail = playerEmail.trim();
-      
-      // Validate email format if provided
-      if (trimmedEmail && !isValidEmail(trimmedEmail)) {
-        toast({
-          title: "Invalid Email",
-          description: "Please enter a valid email address (e.g., user@example.com)",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      // Automatically determine game type based on whether email is provided
-      const gameType = trimmedEmail ? "full" : "anonymous";
-      createGame(playerName, buyIn, gameMode, playerCity, trimmedEmail, gameType);
-    }
-  };
-
   const handleJoinParty = () => {
     const trimmedEmail = playerEmail.trim();
     
@@ -216,8 +195,8 @@ export default function HomeConnected() {
           setMatchmakingStatus("idle");
           retryTimeoutRef.current = null;
           toast({
-            title: "Couldn't find an open game",
-            description: "All games are full. Try creating a new game instead!",
+            title: "Couldn't join a game",
+            description: "All games are full right now. Please try again in a moment!",
             variant: "destructive",
           });
         }
@@ -454,27 +433,6 @@ export default function HomeConnected() {
             </CardContent>
           </Card>
         </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display">Or Create a New Game</CardTitle>
-            <CardDescription>
-              Want a custom game instead? Start your own!
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button 
-              size="lg" 
-              onClick={handleCreateGame}
-              disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
-              data-testid="button-create-game"
-              className="w-full"
-              variant="outline"
-            >
-              Create New Game
-            </Button>
-          </CardContent>
-        </Card>
       </main>
 
       <Dialog open={termsDialogOpen} onOpenChange={setTermsDialogOpen}>
