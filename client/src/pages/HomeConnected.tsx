@@ -98,11 +98,9 @@ export default function HomeConnected() {
   };
 
   const handleJoinGame = (gameId: string, targetGameType: "full" | "anonymous") => {
-    // For full games, email is required. For anonymous games, email is optional.
-    const emailRequired = targetGameType === "full";
     const trimmedEmail = playerEmail.trim();
     
-    // Validate email format if required or provided
+    // Validate email format if provided
     if (trimmedEmail && !isValidEmail(trimmedEmail)) {
       toast({
         title: "Invalid Email",
@@ -112,7 +110,8 @@ export default function HomeConnected() {
       return;
     }
     
-    if (playerName.trim() && playerCity.trim() && (!emailRequired || trimmedEmail)) {
+    // Anonymous players can join any game, they just won't get persistent points
+    if (playerName.trim() && playerCity.trim()) {
       joinGame(gameId, playerName, playerCity, trimmedEmail);
     }
   };
@@ -369,7 +368,6 @@ export default function HomeConnected() {
                         disabled={
                           !playerName.trim() || 
                           !playerCity.trim() || 
-                          (activeGame.gameType === "full" && !playerEmail.trim()) || 
                           !isConnected || 
                           activeGame.players.length >= activeGame.maxPlayers
                         }
