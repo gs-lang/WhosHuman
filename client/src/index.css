@@ -351,4 +351,33 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Mobile-specific optimizations */
+  @supports (-webkit-touch-callout: none) {
+    /* iOS Safari specific fixes */
+    input, textarea {
+      font-size: 16px !important; /* Prevents zoom on focus */
+    }
+  }
+
+  /* Prevent pull-to-refresh on mobile when at the top of a scroll area */
+  @media (max-width: 768px) {
+    body {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  /* Better touch targets for mobile */
+  @media (pointer: coarse) {
+    button, a, input, select, textarea {
+      min-height: 44px; /* iOS minimum touch target */
+    }
+  }
+
+  /* Smooth scrolling for better mobile experience */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }

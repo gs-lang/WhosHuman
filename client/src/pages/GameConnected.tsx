@@ -20,10 +20,12 @@ export default function GameConnected() {
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const { game, playerId, aiTyping, sendMessage, leaveGame, startGame } = useWebSocketContext();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevPlayerCountRef = useRef<number>(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!game) {
@@ -40,6 +42,48 @@ export default function GameConnected() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [game?.messages, aiTyping]);
+
+  // Mobile keyboard detection
+  useEffect(() => {
+    const handleResize = () => {
+      // Detect if keyboard is open on mobile by checking if viewport height changed significantly
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
+      const fullHeight = window.screen.height;
+      
+      // If viewport is less than 70% of screen height, keyboard is likely open
+      const keyboardOpen = viewportHeight < fullHeight * 0.7;
+      setIsKeyboardOpen(keyboardOpen);
+
+      // Scroll to bottom when keyboard opens
+      if (keyboardOpen && scrollRef.current) {
+        setTimeout(() => {
+          scrollRef.current?.scrollTo({
+            top: scrollRef.current.scrollHeight,
+            behavior: 'smooth'
+          });
+        }, 100);
+      }
+    };
+
+    // Listen to both visualViewport resize and window resize
+    window.visualViewport?.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.visualViewport?.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  // Handle input focus on mobile - scroll to ensure input is visible
+  const handleInputFocus = () => {
+    if (scrollRef.current && inputRef.current) {
+      // Small delay to allow keyboard to appear
+      setTimeout(() => {
+        inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 300);
+    }
+  };
 
   // Detect when 4th player joins and trigger countdown
   useEffect(() => {
@@ -201,10 +245,12 @@ export default function GameConnected() {
               </div>
               <div className="flex gap-2">
                 <Input
+                  ref={inputRef}
                   placeholder="Type your message..."
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                  onFocus={handleInputFocus}
                   className="flex-1 min-h-12 text-base"
                   data-testid="input-chat-message"
                 />
