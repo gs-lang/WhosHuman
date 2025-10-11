@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Users, DollarSign, Clock, Sparkles } from "lucide-react";
+import { DollarSign, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
@@ -119,25 +119,6 @@ export default function HomeConnected() {
       // Automatically determine game type based on whether email is provided
       const gameType = trimmedEmail ? "full" : "anonymous";
       createGame(playerName, buyIn, gameMode, playerCity, trimmedEmail, gameType);
-    }
-  };
-
-  const handleJoinGame = (gameId: string, targetGameType: "full" | "anonymous") => {
-    const trimmedEmail = playerEmail.trim();
-    
-    // Validate email format if provided
-    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
-      toast({
-        title: "Invalid Email",
-        description: "Please enter a valid email address (e.g., user@example.com)",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // Anonymous players can join any game, they just won't get persistent points
-    if (playerName.trim() && playerCity.trim()) {
-      joinGame(gameId, playerName, playerCity, trimmedEmail);
     }
   };
 
@@ -362,190 +343,10 @@ export default function HomeConnected() {
         </Card>
 
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-2xl font-display font-bold">Join a Game</h3>
-            <Badge variant="outline" className="bg-primary/20 text-primary border-primary">
-              {activeGames.length} Game{activeGames.length !== 1 ? 's' : ''} Available
-            </Badge>
-          </div>
-          {activeGames.length === 0 ? (
-            <Card>
-              <CardContent className="pt-4 pb-6">
-                <div className="flex flex-col gap-3">
-                  <Input
-                    placeholder="Your name"
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value)}
-                    className="flex-1"
-                    data-testid="input-player-name"
-                  />
-                  <Input
-                    placeholder="Your city"
-                    value={playerCity}
-                    onChange={(e) => setPlayerCity(e.target.value)}
-                    className="flex-1"
-                    data-testid="input-player-city"
-                  />
-                  <div className="space-y-2">
-                    <Input
-                      type="email"
-                      placeholder="Your email (optional)"
-                      value={playerEmail}
-                      onChange={(e) => setPlayerEmail(e.target.value)}
-                      className="flex-1"
-                      data-testid="input-player-email"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Add email to unlock full features: favorite player voting and matching
-                    </p>
-                  </div>
-                  {playerBalance && (
-                    <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
-                      <span className="text-sm font-medium">Your Balance:</span>
-                      <div className="flex items-center gap-1">
-                        <DollarSign className="w-4 h-4 text-chart-3" />
-                        <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
-                      </div>
-                    </div>
-                  )}
-                  <Button 
-                    size="lg"
-                    onClick={handleJoinParty}
-                    disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
-                    className="w-full mt-2"
-                    data-testid="button-join-party"
-                  >
-                    <Sparkles className="w-5 h-5 mr-2" />
-                    Join Party
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center -mt-1">
-                    Start a new party - game begins when 4 players join
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <>
-              <Card className="mb-4 bg-primary/10 border-primary/30">
-                <CardContent className="py-3">
-                  <p className="text-sm text-center text-muted-foreground">
-                    Join an existing game to start playing faster! Fill in your details below, then click a game to join.
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card className="mb-4">
-                <CardContent className="pt-4">
-                  <div className="flex flex-col gap-3">
-                    <Input
-                      placeholder="Your name"
-                      value={playerName}
-                      onChange={(e) => setPlayerName(e.target.value)}
-                      className="flex-1"
-                      data-testid="input-player-name"
-                    />
-                    <Input
-                      placeholder="Your city"
-                      value={playerCity}
-                      onChange={(e) => setPlayerCity(e.target.value)}
-                      className="flex-1"
-                      data-testid="input-player-city"
-                    />
-                    <div className="space-y-2">
-                      <Input
-                        type="email"
-                        placeholder="Your email (optional)"
-                        value={playerEmail}
-                        onChange={(e) => setPlayerEmail(e.target.value)}
-                        className="flex-1"
-                        data-testid="input-player-email"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Add email to unlock full features: favorite player voting and matching
-                      </p>
-                    </div>
-                    {playerBalance && (
-                      <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
-                        <span className="text-sm font-medium">Your Balance:</span>
-                        <div className="flex items-center gap-1">
-                          <DollarSign className="w-4 h-4 text-chart-3" />
-                          <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
-                        </div>
-                      </div>
-                    )}
-                    <Button 
-                      size="lg"
-                      onClick={handleJoinParty}
-                      disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
-                      className="w-full mt-2"
-                      data-testid="button-join-party"
-                    >
-                      <Sparkles className="w-5 h-5 mr-2" />
-                      Join Party
-                    </Button>
-                    <p className="text-xs text-muted-foreground text-center -mt-1">
-                      Instantly matched into a game that starts when ready
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                {activeGames.map((activeGame) => (
-                  <Card key={activeGame.id} className="hover-elevate" data-testid={`card-game-${activeGame.id}`}>
-                    <CardHeader className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <CardTitle className="text-lg leading-tight">{activeGame.topic}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-foreground font-medium">
-                            {activeGame.players.length}/{activeGame.maxPlayers}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <DollarSign className="w-4 h-4 text-chart-3" />
-                          <span className="font-bold text-foreground">
-                            {activeGame.gameMode === "free" 
-                              ? `${Math.round(activeGame.pot)} pts` 
-                              : `$${activeGame.pot.toFixed(2)}`}
-                          </span>
-                        </div>
-                      </div>
-                      <Button 
-                        className="w-full" 
-                        onClick={() => handleJoinGame(activeGame.id, activeGame.gameType)}
-                        disabled={
-                          !playerName.trim() || 
-                          !playerCity.trim() || 
-                          !isConnected || 
-                          activeGame.players.length >= activeGame.maxPlayers
-                        }
-                        data-testid={`button-join-${activeGame.id}`}
-                      >
-                        {activeGame.players.length >= activeGame.maxPlayers ? "Full" : "Join Game"}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display">Or Create a New Game</CardTitle>
-            <CardDescription>
-              {activeGames.length > 0 ? "Can't find the right game? Start your own!" : "Play for free with 100 points - no money required!"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {activeGames.length === 0 && (
-              <div className="flex flex-col gap-4">
+          <h3 className="text-2xl font-display font-bold mb-4">Join a Game</h3>
+          <Card>
+            <CardContent className="pt-4 pb-6">
+              <div className="flex flex-col gap-3">
                 <Input
                   placeholder="Your name"
                   value={playerName}
@@ -573,15 +374,48 @@ export default function HomeConnected() {
                     Add email to unlock full features: favorite player voting and matching
                   </p>
                 </div>
+                {playerBalance && (
+                  <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
+                    <span className="text-sm font-medium">Your Balance:</span>
+                    <div className="flex items-center gap-1">
+                      <DollarSign className="w-4 h-4 text-chart-3" />
+                      <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
+                    </div>
+                  </div>
+                )}
+                <Button 
+                  size="lg"
+                  onClick={handleJoinParty}
+                  disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
+                  className="w-full mt-2"
+                  data-testid="button-join-party"
+                >
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  Join Party
+                </Button>
+                <p className="text-xs text-muted-foreground text-center -mt-1">
+                  Instantly matched into a game - starts when 4 players join
+                </p>
               </div>
-            )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-display">Or Create a New Game</CardTitle>
+            <CardDescription>
+              Want a custom game instead? Start your own!
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <Button 
               size="lg" 
               onClick={handleCreateGame}
               disabled={!playerName.trim() || !playerCity.trim() || !isConnected}
               data-testid="button-create-game"
-              className="w-full mt-4"
-              variant={activeGames.length > 0 ? "outline" : "default"}
+              className="w-full"
+              variant="outline"
             >
               Create New Game
             </Button>
