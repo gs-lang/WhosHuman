@@ -24,6 +24,7 @@ export interface IStorage {
   getAILearning(topic?: string): AILearning | undefined | Promise<AILearning | undefined>;
   createOrUpdateAILearning(data: Omit<AILearning, "id" | "createdAt" | "updatedAt">): AILearning | Promise<AILearning>;
   getPlayerAccount(identifier: string): PlayerAccount | undefined | Promise<PlayerAccount | undefined>;
+  getAllPlayerAccounts(): PlayerAccount[] | Promise<PlayerAccount[]>;
   createPlayerAccount(account: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): PlayerAccount | Promise<PlayerAccount>;
   updatePlayerAccount(identifier: string, updates: Partial<PlayerAccount>): PlayerAccount | undefined | Promise<PlayerAccount | undefined>;
   getOrCreatePlayerAccount(identifier: string): PlayerAccount | Promise<PlayerAccount>;
@@ -215,6 +216,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.playerAccounts.values()).find(
       account => account.identifier === identifier
     );
+  }
+
+  getAllPlayerAccounts(): PlayerAccount[] {
+    return Array.from(this.playerAccounts.values());
   }
 
   createPlayerAccount(accountData: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): PlayerAccount {

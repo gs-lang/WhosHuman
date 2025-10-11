@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
-import type { Game, Player, Message } from "@shared/schema";
+import type { Game, Player, Message, PlayerAccount } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail } from "./email";
@@ -131,6 +131,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching player balance:", error);
       res.status(500).json({ error: "Failed to fetch balance" });
+    }
+  });
+
+  app.get("/api/leaderboard", async (req, res) => {
+    try {
+      const allAccounts = await storage.getAllPlayerAccounts();
+      
+      // Calculate win rate and filter players with at least 1 game
+      const leaderboard = allAccounts
+        .filter((account: PlayerAccount) => account.gamesPlayed > 0)
+        .map((account: PlayerAccount) => ({
+          identifier: account.identifier,
+          gamesPlayed: account.gamesPlayed,
+          gamesWon: account.gamesWon,
+          winRate: account.gamesPlayed > 0 ? (account.gamesWon / account.gamesPlayed) * 100 : 0,
+          balance: account.balance
+        }))
+        .sort((a: any, b: any) => {
+          // Sort by win rate first, then by games won as tiebreaker
+          if (b.winRate !== a.winRate) {
+            return b.winRate - a.winRate;
+          }
+          return b.gamesWon - a.gamesWon;
+        })
+        .slice(0, 50); // Top 50 players
+      
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ error: "Failed to fetch leaderboard" });
+    }
+  });
+
+  app.get("/api/player-stats/:identifier", async (req, res) => {
+    try {
+      const { identifier } = req.params;
+      
+      if (!identifier || !isValidEmailForBalance(identifier)) {
+        res.status(400).json({ error: "Valid email required" });
+        return;
+      }
+      
+      const account = await storage.getOrCreatePlayerAccount(identifier);
+      const winRate = account.gamesPlayed > 0 ? (account.gamesWon / account.gamesPlayed) * 100 : 0;
+      
+      res.json({
+        identifier: account.identifier,
+        gamesPlayed: account.gamesPlayed,
+        gamesWon: account.gamesWon,
+        gamesLost: account.gamesPlayed - account.gamesWon,
+        winRate: Math.round(winRate * 10) / 10, // Round to 1 decimal
+        balance: account.balance
+      });
+    } catch (error) {
+      console.error("Error fetching player stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
     }
   });
 

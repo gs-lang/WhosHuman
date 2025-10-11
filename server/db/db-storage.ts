@@ -373,6 +373,11 @@ export class DbStorage implements IStorage {
     return this.dbPlayerAccountToPlayerAccount(result[0]);
   }
 
+  async getAllPlayerAccounts(): Promise<PlayerAccount[]> {
+    const result = await db.select().from(playerAccountsTable);
+    return result.map(dbAccount => this.dbPlayerAccountToPlayerAccount(dbAccount));
+  }
+
   async createPlayerAccount(accountData: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): Promise<PlayerAccount> {
     const id = randomUUID();
     const now = new Date().toISOString();
