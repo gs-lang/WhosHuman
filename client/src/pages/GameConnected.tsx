@@ -26,6 +26,8 @@ export default function GameConnected() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevPlayerCountRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const lobbyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const waitMessageShownRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!game) {
@@ -85,6 +87,38 @@ export default function GameConnected() {
     }
   };
 
+  // Detect long wait times in lobby and show invitation message
+  useEffect(() => {
+    const isInLobby = game?.phase === "lobby";
+    
+    if (!isInLobby) {
+      // Clear timeout when leaving lobby
+      if (lobbyTimeoutRef.current) {
+        clearTimeout(lobbyTimeoutRef.current);
+        lobbyTimeoutRef.current = null;
+      }
+      waitMessageShownRef.current = false;
+      return;
+    }
+
+    // Set timeout for 2 minutes if not already set and message not shown
+    if (!lobbyTimeoutRef.current && !waitMessageShownRef.current) {
+      lobbyTimeoutRef.current = setTimeout(() => {
+        if (!waitMessageShownRef.current) {
+          toast({
+            title: "Sorry for the wait!",
+            description: "Not enough players right now. Come back at 7pm sharp when the app is most popular!",
+            duration: 8000,
+          });
+          waitMessageShownRef.current = true;
+          lobbyTimeoutRef.current = null;
+        }
+      }, 120000); // 2 minutes
+    }
+
+    // Don't clean up on every render - only when leaving lobby
+  }, [game?.phase, toast]);
+
   // Detect when 4th player joins and trigger countdown
   useEffect(() => {
     if (!game || game.phase !== "lobby") {
@@ -101,6 +135,12 @@ export default function GameConnected() {
 
     // When we reach 4 players (from less than 4)
     if (currentCount >= 4 && prevCount < 4) {
+      // Clear the long wait timeout since game is starting
+      if (lobbyTimeoutRef.current) {
+        clearTimeout(lobbyTimeoutRef.current);
+        lobbyTimeoutRef.current = null;
+      }
+      
       // Start 3-second countdown
       setCountdown(3);
       const countdownInterval = setInterval(() => {
