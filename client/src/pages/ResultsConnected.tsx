@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer } from "lucide-react";
+import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer, Loader2 } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import PotDisplay from "@/components/PotDisplay";
@@ -18,8 +18,9 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import type { Game } from "@shared/schema";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
@@ -29,7 +30,8 @@ export default function ResultsConnected() {
   const [rating, setRating] = useState<number | null>(null);
   const [autoQueueCountdown, setAutoQueueCountdown] = useState(15);
   const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
-  const { toast } = useToast();
+  const { toast} = useToast();
+  const isCreatingGameRef = useRef(false);
 
   const feedbackMutation = useMutation({
     mutationFn: async (data: { gameId: string; playerName?: string; content: string; rating?: number }) => {
@@ -54,14 +56,31 @@ export default function ResultsConnected() {
   });
 
   useEffect(() => {
-    if (!game) {
+    // Don't redirect if we're in the process of creating a new game
+    if (!game && !isCreatingGameRef.current) {
       setLocation("/");
-    } else if (game.phase !== "results") {
+    } else if (game && game.phase !== "results") {
       setLocation(`/game/${game.id}`);
+      // Reset the flag once we've joined a new game
+      isCreatingGameRef.current = false;
     }
   }, [game, setLocation]);
 
-  if (!game) return null;
+  if (!game) {
+    // Show loading state if we're creating a new game
+    if (isCreatingGameRef.current) {
+      return (
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <Loader2 className="w-12 h-12 animate-spin mx-auto text-primary" />
+            <p className="text-lg font-medium">Creating new game...</p>
+            <p className="text-sm text-muted-foreground">You'll be in a new game in just a moment</p>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  }
 
   const aiPlayers = game.players.filter(p => game.aiPlayerIds.includes(p.id));
   const currentPlayer = game.players.find(p => p.id === playerId);
@@ -77,6 +96,7 @@ export default function ResultsConnected() {
       return () => clearTimeout(timer);
     } else {
       // Countdown reached 0, create a new game
+      isCreatingGameRef.current = true;
       leaveGame();
       // Use current player's details to create a new game
       createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "", game.gameType);
@@ -104,8 +124,17 @@ export default function ResultsConnected() {
   };
 
   const handlePlayAgain = () => {
+    if (!currentPlayer) return;
+    
+    // Cancel auto-queue if it's running
+    setAutoQueueCancelled(true);
+    
+    // Set flag to prevent redirect during game creation
+    isCreatingGameRef.current = true;
+    
+    // Create a new game with same parameters
     leaveGame();
-    setLocation("/");
+    createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "", game.gameType);
   };
 
   const handleSubmitFeedback = () => {
