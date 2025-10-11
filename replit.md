@@ -14,14 +14,15 @@ Preferred communication style: Simple, everyday language.
 
 **Framework**: React 18 with TypeScript and Vite.
 **Routing**: Wouter for client-side routing, including home, game room, voting, results, feedback, and beta tester dashboards.
-**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI, localStorage for player credentials (name, email, city) and beta email persistence.
+**State Management**: WebSocket context for real-time state, React Query for REST API data, local state for UI, localStorage for email persistence only (name and city NOT persisted) and beta email persistence.
 **UI Component Library**: Shadcn/ui (Radix UI + Tailwind CSS) with "new-york" style, dark mode, purple brand color, and custom fonts (Inter, Space Grotesk).
 **Real-time Communication**: WebSocket connection via React Context for game state, messages, and voting updates with auto-reconnection.
 **UX Features**: 
 - Beta email auto-population - when users sign up for Founders Beta, their email automatically fills the game creation form immediately and on future visits via localStorage.
 - Progressive Web App (PWA) - Users can install COCKTAIL PARTY on their iPhone/Android home screen like a native app. Features include offline caching, app icons, standalone display mode, and service worker for performance.
 - Game discovery prioritization - Homepage restructured to show available games first (with join functionality) before game creation, encouraging players to join existing games and consolidate the player pool. Single shared form reduces duplication.
-- Player balance system - Persistent point-based economy with 300 starting points, 100-point buy-in per game. Balance auto-refreshes every 5 seconds and persists across sessions via localStorage. Player credentials (name, email, city) saved to localStorage for seamless re-entry.
+- Email-only persistence - Only players with valid email addresses keep points across sessions. Anonymous players (no email) can play but points don't persist. Email validation uses regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` on both frontend and backend. Only email persists in localStorage (name/city NOT persisted).
+- Player balance system - Point-based economy with 300 starting points, 100-point buy-in per game. Balance auto-refreshes every 5 seconds for email users only. Anonymous players can join any game without balance deduction or winnings.
 
 ### Backend Architecture
 
