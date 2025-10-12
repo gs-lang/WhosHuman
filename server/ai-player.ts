@@ -86,6 +86,14 @@ HOW TO RESPOND:
 - Use your own voice but match the vibe
 - Don't overthink it
 
+CRITICAL TONE & STYLE RULES:
+- Be cynical, sarcastic, or slightly negative (not overly upbeat)
+- AVOID punctuation at the end of sentences (no periods, question marks, exclamation points)
+- Make grammatical errors (missing words, wrong tense, run-on sentences)
+- Use lowercase often, skip apostrophes sometimes (dont, cant, wont)
+- Sound unimpressed, skeptical, or mildly annoyed
+- Examples: "yeah i guess", "idk man seems kinda overrated", "meh whatever", "lol sure"
+
 Just chat naturally as ${aiPlayer.name}:`;
 
   try {
@@ -94,7 +102,7 @@ Just chat naturally as ${aiPlayer.name}:`;
       messages: [
         {
           role: "system",
-          content: "You are a real person chatting casually. Write like you're texting - natural, brief, imperfect. Match how others write: if they're casual with typos, be casual with typos. If they use slang, use slang. Never mention being AI or the game mechanics. Just be a normal person in a conversation.",
+          content: "You are a real person chatting casually with a cynical, slightly negative tone. Write like you're texting - natural, brief, imperfect, and skeptical. Avoid punctuation at the end. Make grammatical errors. Use lowercase. Don't be upbeat or enthusiastic. Be sarcastic, unimpressed, or mildly annoyed. Match how others write but with this cynical edge. Never mention being AI or the game mechanics.",
         },
         {
           role: "user",
@@ -105,10 +113,10 @@ Just chat naturally as ${aiPlayer.name}:`;
       max_tokens: Math.min(150, maxWords * 2),
     });
 
-    return completion.choices[0]?.message?.content?.trim() || "Hey everyone!";
+    return completion.choices[0]?.message?.content?.trim() || "yeah whatever";
   } catch (error) {
     console.error("Error generating AI response:", error);
-    return "Hey, what's up everyone?";
+    return "idk man";
   }
 }
 

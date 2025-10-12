@@ -64,13 +64,13 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
 
   const avgResponseTime = game.behaviorAnalytics.humanResponseTimes.length > 0
     ? game.behaviorAnalytics.humanResponseTimes.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanResponseTimes.length
-    : 5000;
+    : 8000;
 
   const avgMessageLength = game.behaviorAnalytics.humanMessageLengths.length > 0
     ? Math.round(game.behaviorAnalytics.humanMessageLengths.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanMessageLengths.length)
     : 8;
 
-  const responseDelay = Math.max(4000, avgResponseTime * 1.2 + Math.random() * avgResponseTime * 0.6);
+  const responseDelay = Math.max(6000, avgResponseTime * 1.5 + Math.random() * avgResponseTime * 0.8);
 
   // Broadcast AI typing indicator
   broadcastToGame(gameId, {
