@@ -464,10 +464,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const playerId = randomUUID();
     const color = PLAYER_COLORS[game.players.length % PLAYER_COLORS.length];
+    const playerNumber = game.players.length + 1; // Assign player number based on join order
 
     const player: Player = {
       id: playerId,
       name: playerName,
+      playerNumber,
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",

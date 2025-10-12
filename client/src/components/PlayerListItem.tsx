@@ -4,6 +4,7 @@ import { MapPin } from "lucide-react";
 
 interface PlayerListItemProps {
   name: string;
+  displayName?: string; // Display name like "Player 1"
   color: string;
   picture?: string;
   city?: string;
@@ -11,17 +12,19 @@ interface PlayerListItemProps {
   isCurrentPlayer?: boolean;
 }
 
-export default function PlayerListItem({ name, color, picture, city, status, isCurrentPlayer = false }: PlayerListItemProps) {
+export default function PlayerListItem({ name, displayName, color, picture, city, status, isCurrentPlayer = false }: PlayerListItemProps) {
+  const nameToShow = displayName || name;
+  
   return (
     <div
       className={`flex items-center gap-3 p-3 rounded-lg hover-elevate ${
         isCurrentPlayer ? "bg-accent/50" : ""
       }`}
-      data-testid={`player-item-${name.toLowerCase().replace(/\s+/g, '-')}`}
+      data-testid={`player-item-${nameToShow.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <PlayerAvatar name={name} color={color} picture={picture} size="md" isEliminated={status === "eliminated"} />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground truncate">{name}</p>
+        <p className="text-sm font-semibold text-foreground truncate">{nameToShow}</p>
         {city && (
           <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
             <MapPin className="w-3 h-3" />

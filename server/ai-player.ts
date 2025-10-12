@@ -159,6 +159,7 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
 
   const aiPlayers: Player[] = [];
   const usedNames = new Set(existingPlayers.map(p => p.name));
+  const startingPlayerNumber = existingPlayers.length + 1; // Start numbering after existing players
   
   for (let i = 0; i < count; i++) {
     let name = generateRandomName();
@@ -176,6 +177,7 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
     aiPlayers.push({
       id: `ai-${Date.now()}-${i}`,
       name,
+      playerNumber: startingPlayerNumber + i,
       color,
       picture: generateAvatarUrl(name, color),
       city,

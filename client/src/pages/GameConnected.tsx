@@ -15,6 +15,7 @@ import ContextualHint from "@/components/ContextualHint";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { getPlayerDisplayName } from "@/lib/playerUtils";
 
 export default function GameConnected() {
   const [, setLocation] = useLocation();
@@ -327,10 +328,12 @@ export default function GameConnected() {
                 const msgPlayer = msg.playerId 
                   ? game.players.find(p => p.id === msg.playerId)
                   : undefined;
+                const displayName = msgPlayer ? getPlayerDisplayName(msgPlayer) : msg.playerName;
                 return (
                   <ChatMessage
                     key={msg.id}
                     playerName={msg.playerName}
+                    displayName={displayName}
                     playerColor={msg.playerColor}
                     playerPicture={msgPlayer?.picture}
                     message={msg.content}
@@ -340,7 +343,10 @@ export default function GameConnected() {
                 );
               })}
               {aiTyping && game.phase === "chat" && (
-                <TypingIndicator playerName={aiTyping.playerName} />
+                <TypingIndicator 
+                  playerName={aiTyping.playerName}
+                  displayName={getPlayerDisplayName(game.players.find(p => p.id === aiTyping.playerId)!)}
+                />
               )}
             </div>
           </ScrollArea>
@@ -388,6 +394,7 @@ export default function GameConnected() {
               <PlayerListItem
                 key={player.id}
                 name={player.name}
+                displayName={getPlayerDisplayName(player)}
                 color={player.color}
                 picture={player.picture}
                 city={player.city}

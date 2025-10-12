@@ -2,6 +2,7 @@ import PlayerAvatar from "./PlayerAvatar";
 
 interface ChatMessageProps {
   playerName: string;
+  displayName?: string; // Display name like "Player 1" (defaults to playerName)
   playerColor: string;
   playerPicture?: string;
   message: string;
@@ -9,7 +10,9 @@ interface ChatMessageProps {
   isHost?: boolean;
 }
 
-export default function ChatMessage({ playerName, playerColor, playerPicture, message, timestamp, isHost = false }: ChatMessageProps) {
+export default function ChatMessage({ playerName, displayName, playerColor, playerPicture, message, timestamp, isHost = false }: ChatMessageProps) {
+  const nameToShow = displayName || playerName;
+  
   if (isHost) {
     return (
       <div className="w-full py-3 px-4 bg-primary/10 border border-primary/20 rounded-lg text-center" data-testid={`message-host`}>
@@ -19,11 +22,11 @@ export default function ChatMessage({ playerName, playerColor, playerPicture, me
   }
 
   return (
-    <div className="flex gap-3" data-testid={`message-${playerName.toLowerCase().replace(/\s+/g, '-')}`}>
+    <div className="flex gap-3" data-testid={`message-${nameToShow.toLowerCase().replace(/\s+/g, '-')}`}>
       <PlayerAvatar name={playerName} color={playerColor} picture={playerPicture} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
-          <span className="text-sm font-semibold text-foreground">{playerName}</span>
+          <span className="text-sm font-semibold text-foreground">{nameToShow}</span>
           <span className="text-xs text-muted-foreground">{timestamp}</span>
         </div>
         <div

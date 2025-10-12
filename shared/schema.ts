@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 export const playerSchema = z.object({
   id: z.string(),
   name: z.string(),
+  playerNumber: z.number().optional(),
   color: z.string(),
   picture: z.string().optional(),
   city: z.string().optional(),
