@@ -12,6 +12,9 @@ export const playerSchema = z.object({
   isAI: z.boolean(),
   status: z.enum(["active", "eliminated", "voted"]),
   socketId: z.string().optional(),
+  messageCount: z.number().default(0),
+  lastActivityTime: z.string().optional(),
+  inactivityWarningGiven: z.boolean().default(false),
 });
 
 export const messageSchema = z.object({

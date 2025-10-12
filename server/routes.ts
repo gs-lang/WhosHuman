@@ -379,7 +379,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       email: email,
       isAI: false,
       status: "active",
-      socketId: playerId
+      socketId: playerId,
+      messageCount: 0,
+      lastActivityTime: new Date().toISOString(),
+      inactivityWarningGiven: false,
     };
 
     // Pot logic: paid games always add buyIn, free games only add if player has email
@@ -471,7 +474,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       email: email,
       isAI: false,
       status: "active",
-      socketId: playerId
+      socketId: playerId,
+      messageCount: 0,
+      lastActivityTime: new Date().toISOString(),
+      inactivityWarningGiven: false,
     };
 
     const updatedGame = await storage.addPlayerToGame(gameId, player);
@@ -612,7 +618,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       isHost: false
     };
 
-    const updatedGame = await storage.addMessageToGame(gameId, chatMessage);
+    let updatedGame = await storage.addMessageToGame(gameId, chatMessage);
+    
+    // Update player activity tracking
+    if (updatedGame && !player.isAI) {
+      const updatedPlayers = updatedGame.players.map(p => 
+        p.id === player.id 
+          ? { ...p, messageCount: (p.messageCount || 0) + 1, lastActivityTime: new Date().toISOString(), inactivityWarningGiven: false } 
+          : p
+      );
+      updatedGame = await storage.updateGame(gameId, { players: updatedPlayers }) || updatedGame;
+    }
+    
     if (updatedGame) {
       broadcastToGame(gameId, { 
         type: 'new_message', 

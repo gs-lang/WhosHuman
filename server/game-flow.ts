@@ -30,10 +30,21 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   }
 
   const aiPlayerIds = aiPlayers.map(p => p.id);
+  
+  // Reset activity tracking for all players when chat starts
+  const chatStartTime = new Date().toISOString();
+  const resetPlayers = updatedGame.players.map(p => ({
+    ...p,
+    lastActivityTime: chatStartTime,
+    messageCount: 0,
+    inactivityWarningGiven: false,
+  }));
+  
   const gameWithPhase = await storage.updateGame(gameId, {
     phase: "chat",
     aiPlayerIds,
-    startTime: new Date().toISOString()
+    startTime: chatStartTime,
+    players: resetPlayers,
   });
   
   if (gameWithPhase) updatedGame = gameWithPhase;
@@ -51,6 +62,76 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
 
   setTimeout(() => runAITurn(gameId, wss), 3000);
+  
+  // Start monitoring player activity
+  monitorPlayerActivity(gameId, wss);
+}
+
+const INACTIVITY_WARNING_THRESHOLD = 45000; // 45 seconds
+const INACTIVITY_PENALTY_THRESHOLD = 75000; // 75 seconds
+const INACTIVITY_PENALTY_AMOUNT = 50; // points
+
+export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer) {
+  let game = await storage.getGame(gameId);
+  if (!game || game.phase !== "chat") return;
+
+  const now = new Date().getTime();
+  const humanPlayers = game.players.filter(p => !p.isAI && p.email); // Only monitor email players
+
+  for (const player of humanPlayers) {
+    if (!player.lastActivityTime) continue;
+    
+    const lastActivity = new Date(player.lastActivityTime).getTime();
+    const inactiveTime = now - lastActivity;
+
+    // Send warning if inactive for 45+ seconds and no warning sent yet
+    if (inactiveTime >= INACTIVITY_WARNING_THRESHOLD && !player.inactivityWarningGiven) {
+      broadcastToPlayer(player.id, {
+        type: 'inactivity_warning',
+        message: 'You haven\'t chatted in a while! Send a message or you\'ll lose 50 points.',
+      }, wss);
+
+      // Mark warning as given - refetch to avoid race condition
+      game = await storage.getGame(gameId);
+      if (game) {
+        const updatedPlayers = game.players.map(p => 
+          p.id === player.id ? { ...p, inactivityWarningGiven: true } : p
+        );
+        await storage.updateGame(gameId, { players: updatedPlayers });
+      }
+    }
+
+    // Deduct points if inactive for 75+ seconds
+    if (inactiveTime >= INACTIVITY_PENALTY_THRESHOLD && player.email) {
+      const playerAccount = await storage.getOrCreatePlayerAccount(player.email);
+      const newBalance = Math.max(0, playerAccount.balance - INACTIVITY_PENALTY_AMOUNT);
+      
+      await storage.updatePlayerAccount(player.email, {
+        balance: newBalance,
+      });
+
+      broadcastToPlayer(player.id, {
+        type: 'inactivity_penalty',
+        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (New balance: ${newBalance} pts)`,
+        newBalance,
+      }, wss);
+
+      // Reset warning flag after penalty - refetch to avoid race condition
+      game = await storage.getGame(gameId);
+      if (game) {
+        const updatedPlayers = game.players.map(p => 
+          p.id === player.id ? { ...p, inactivityWarningGiven: false, lastActivityTime: new Date().toISOString() } : p
+        );
+        await storage.updateGame(gameId, { players: updatedPlayers });
+      }
+    }
+  }
+
+  // Continue monitoring during chat phase - refetch to check current phase
+  const currentGame = await storage.getGame(gameId);
+  if (currentGame && currentGame.phase === "chat") {
+    setTimeout(() => monitorPlayerActivity(gameId, wss), 10000); // Check every 10 seconds
+  }
 }
 
 export async function runAITurn(gameId: string, wss: WebSocketServer) {
@@ -267,6 +348,14 @@ async function distributeWinnings(game: Game) {
 function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
   wss.clients.forEach((client: any) => {
     if (client.gameId === gameId && client.readyState === 1) {
+      client.send(JSON.stringify(message));
+    }
+  });
+}
+
+function broadcastToPlayer(playerId: string, message: any, wss: WebSocketServer) {
+  wss.clients.forEach((client: any) => {
+    if (client.playerId === playerId && client.readyState === 1) {
       client.send(JSON.stringify(message));
     }
   });

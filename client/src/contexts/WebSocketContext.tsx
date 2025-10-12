@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import type { Game } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 interface WebSocketMessage {
   type: string;
@@ -40,6 +41,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const gameRef = useRef<Game | null>(null);
   const playerIdRef = useRef<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     gameRef.current = game;
@@ -115,6 +117,22 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             setConsentRequest({
               matchId: message.matchId,
               otherPlayerName: message.otherPlayerName
+            });
+            break;
+          case "inactivity_warning":
+            toast({
+              title: "Activity Warning",
+              description: message.message,
+              variant: "destructive",
+              duration: 8000,
+            });
+            break;
+          case "inactivity_penalty":
+            toast({
+              title: "Points Deducted",
+              description: message.message,
+              variant: "destructive",
+              duration: 10000,
             });
             break;
           case "error":

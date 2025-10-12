@@ -181,6 +181,8 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
       city,
       isAI: true,
       status: "active",
+      messageCount: 0,
+      inactivityWarningGiven: false,
     });
   }
 
