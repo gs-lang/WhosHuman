@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -28,6 +28,10 @@ export interface IStorage {
   createPlayerAccount(account: Omit<PlayerAccount, "id" | "createdAt" | "updatedAt">): PlayerAccount | Promise<PlayerAccount>;
   updatePlayerAccount(identifier: string, updates: Partial<PlayerAccount>): PlayerAccount | undefined | Promise<PlayerAccount | undefined>;
   getOrCreatePlayerAccount(identifier: string): PlayerAccount | Promise<PlayerAccount>;
+  addToWaitlist(email: string, name?: string): Waitlist | Promise<Waitlist>;
+  getUnnotifiedWaitlist(): Waitlist[] | Promise<Waitlist[]>;
+  markWaitlistNotified(emails: string[]): void | Promise<void>;
+  clearWaitlist(): void | Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -37,6 +41,7 @@ export class MemStorage implements IStorage {
   private matches: Map<string, Match>;
   private aiLearning: Map<string, AILearning>;
   private playerAccounts: Map<string, PlayerAccount>;
+  private waitlist: Map<string, Waitlist>;
 
   constructor() {
     this.games = new Map();
@@ -45,6 +50,7 @@ export class MemStorage implements IStorage {
     this.matches = new Map();
     this.aiLearning = new Map();
     this.playerAccounts = new Map();
+    this.waitlist = new Map();
   }
 
   getGame(id: string): Game | undefined {
@@ -257,6 +263,39 @@ export class MemStorage implements IStorage {
       gamesPlayed: 0,
       gamesWon: 0,
     });
+  }
+
+  addToWaitlist(email: string, name?: string): Waitlist {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const waitlistEntry: Waitlist = {
+      id,
+      email,
+      name,
+      notified: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.waitlist.set(email, waitlistEntry);
+    return waitlistEntry;
+  }
+
+  getUnnotifiedWaitlist(): Waitlist[] {
+    return Array.from(this.waitlist.values()).filter(entry => !entry.notified);
+  }
+
+  markWaitlistNotified(emails: string[]): void {
+    emails.forEach(email => {
+      const entry = this.waitlist.get(email);
+      if (entry) {
+        const updated = { ...entry, notified: true, updatedAt: new Date().toISOString() };
+        this.waitlist.set(email, updated);
+      }
+    });
+  }
+
+  clearWaitlist(): void {
+    this.waitlist.clear();
   }
 }
 

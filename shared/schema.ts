@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pgTable, text, jsonb, integer, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, jsonb, integer, timestamp, varchar, boolean } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const playerSchema = z.object({
@@ -151,6 +151,17 @@ export const playerAccountSchema = z.object({
 
 export const insertPlayerAccountSchema = playerAccountSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
+export const waitlistSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  name: z.string().optional(),
+  notified: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const insertWaitlistSchema = waitlistSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
@@ -168,6 +179,8 @@ export type InsertMatch = z.infer<typeof insertMatchSchema>;
 export type InsertAILearning = z.infer<typeof insertAILearningSchema>;
 export type PlayerAccount = z.infer<typeof playerAccountSchema>;
 export type InsertPlayerAccount = z.infer<typeof insertPlayerAccountSchema>;
+export type Waitlist = z.infer<typeof waitlistSchema>;
+export type InsertWaitlist = z.infer<typeof insertWaitlistSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
@@ -244,6 +257,15 @@ export const playerAccounts = pgTable("player_accounts", {
   balance: integer("balance").notNull().default(300),
   gamesPlayed: integer("games_played").notNull().default(0),
   gamesWon: integer("games_won").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const waitlist = pgTable("waitlist", {
+  id: varchar("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  notified: boolean("notified").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

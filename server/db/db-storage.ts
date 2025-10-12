@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable, waitlist as waitlistTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import { eq, isNull } from "drizzle-orm";
@@ -444,6 +444,61 @@ export class DbStorage implements IStorage {
       gamesWon: dbAccount.gamesWon,
       createdAt: dbAccount.createdAt.toISOString(),
       updatedAt: dbAccount.updatedAt.toISOString(),
+    };
+  }
+
+  async addToWaitlist(email: string, name?: string): Promise<Waitlist> {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const waitlistEntry: Waitlist = {
+      id,
+      email,
+      name,
+      notified: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    await db.insert(waitlistTable).values({
+      id: waitlistEntry.id,
+      email: waitlistEntry.email,
+      name: waitlistEntry.name,
+      notified: waitlistEntry.notified,
+      createdAt: new Date(waitlistEntry.createdAt),
+      updatedAt: new Date(waitlistEntry.updatedAt),
+    }).onConflictDoNothing();
+    
+    return waitlistEntry;
+  }
+
+  async getUnnotifiedWaitlist(): Promise<Waitlist[]> {
+    const result = await db.select().from(waitlistTable).where(eq(waitlistTable.notified, false));
+    return result.map(dbWaitlist => this.dbWaitlistToWaitlist(dbWaitlist));
+  }
+
+  async markWaitlistNotified(emails: string[]): Promise<void> {
+    for (const email of emails) {
+      await db.update(waitlistTable)
+        .set({ 
+          notified: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(waitlistTable.email, email));
+    }
+  }
+
+  async clearWaitlist(): Promise<void> {
+    await db.delete(waitlistTable);
+  }
+
+  private dbWaitlistToWaitlist(dbWaitlist: any): Waitlist {
+    return {
+      id: dbWaitlist.id,
+      email: dbWaitlist.email,
+      name: dbWaitlist.name,
+      notified: dbWaitlist.notified,
+      createdAt: dbWaitlist.createdAt.toISOString(),
+      updatedAt: dbWaitlist.updatedAt.toISOString(),
     };
   }
 }
