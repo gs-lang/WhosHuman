@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import type { Game } from "@shared/schema";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 interface WebSocketMessage {
   type: string;
@@ -41,7 +41,6 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const gameRef = useRef<Game | null>(null);
   const playerIdRef = useRef<string | null>(null);
-  const { toast } = useToast();
 
   useEffect(() => {
     gameRef.current = game;
@@ -120,20 +119,24 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             });
             break;
           case "inactivity_warning":
+            console.log("[TOAST] Rendering inactivity warning toast:", message.message);
             toast({
               title: "Activity Warning",
               description: message.message,
               variant: "destructive",
               duration: 8000,
             });
+            console.log("[TOAST] Toast function called for warning");
             break;
           case "inactivity_penalty":
+            console.log("[TOAST] Rendering inactivity penalty toast:", message.message);
             toast({
               title: "Points Deducted",
               description: message.message,
               variant: "destructive",
               duration: 10000,
             });
+            console.log("[TOAST] Toast function called for penalty");
             break;
           case "error":
             console.error("WebSocket error:", message.message);

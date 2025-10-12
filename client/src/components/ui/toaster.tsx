@@ -14,12 +14,17 @@ export function Toaster() {
   return (
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
+        // Generate test ID from title
+        const testId = title 
+          ? `toast-${title.toLowerCase().replace(/\s+/g, '-')}` 
+          : `toast-${id}`;
+        
         return (
-          <Toast key={id} {...props}>
+          <Toast key={id} {...props} data-testid={testId}>
             <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
+              {title && <ToastTitle data-testid={`${testId}-title`}>{title}</ToastTitle>}
               {description && (
-                <ToastDescription>{description}</ToastDescription>
+                <ToastDescription data-testid={`${testId}-description`}>{description}</ToastDescription>
               )}
             </div>
             {action}
