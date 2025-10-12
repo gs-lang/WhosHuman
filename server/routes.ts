@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import type { Game, Player, Message, PlayerAccount } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
-import { insertFeedbackSchema, insertBetaTesterSchema } from "@shared/schema";
+import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail } from "./email";
 import { createAIPlayers } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
@@ -109,6 +109,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/beta-testers", async (req, res) => {
     const betaTesters = await storage.getAllBetaTesters();
     res.json(betaTesters);
+  });
+
+  app.post("/api/waitlist", async (req, res) => {
+    try {
+      const validatedData = insertWaitlistSchema.parse(req.body);
+      const waitlistEntry = await storage.addToWaitlist(validatedData.email, validatedData.name);
+      res.status(201).json(waitlistEntry);
+    } catch (error: any) {
+      console.error("Error adding to waitlist:", error);
+      if (error.code === '23505' || error.message?.toLowerCase().includes('unique') || error.message?.toLowerCase().includes('duplicate')) {
+        res.status(409).json({ error: "This email is already on the waitlist" });
+      } else if (error.name === 'ZodError') {
+        res.status(400).json({ error: "Invalid email format" });
+      } else {
+        res.status(400).json({ error: "Unable to join waitlist. Please try again." });
+      }
+    }
+  });
+
+  app.get("/api/waitlist", async (req, res) => {
+    const waitlist = await storage.getUnnotifiedWaitlist();
+    res.json(waitlist);
   });
 
   function isValidEmailForBalance(email: string): boolean {

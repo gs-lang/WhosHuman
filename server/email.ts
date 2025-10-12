@@ -203,3 +203,74 @@ export function detectMutualMatches(game: Game): Array<[Player, Player]> {
 
   return matches;
 }
+
+export async function sendWaitlistNotification(email: string, name: string | undefined, gameUrl: string) {
+  try {
+    const { data, error } = await resend.emails.send({
+      from: 'COCKTAIL PARTY <onboarding@cocktailparty.live>',
+      to: [email],
+      bcc: ['gregsilverman1@me.com'],
+      subject: 'A game is waiting for you on COCKTAIL PARTY!',
+      html: `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 32px;">COCKTAIL PARTY</h1>
+              <p style="color: rgba(255, 255, 255, 0.9); margin: 10px 0 0 0; font-size: 18px;">A game needs players!</p>
+            </div>
+            
+            <div style="background: #ffffff; padding: 40px 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              <p style="font-size: 16px; margin-top: 0;">
+                ${name ? `Hi ${name},` : 'Hi there,'}
+              </p>
+              
+              <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 30px 0; border-radius: 4px;">
+                <h2 style="margin: 0 0 10px 0; font-size: 20px; color: #10b981;">Game Available Now!</h2>
+                <p style="margin: 0; font-size: 16px;">
+                  A new COCKTAIL PARTY game is waiting for players. Join now to start playing!
+                </p>
+              </div>
+              
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${gameUrl}" style="display: inline-block; background: #8b5cf6; color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">
+                  Join Game Now
+                </a>
+              </div>
+              
+              <p style="font-size: 14px; color: #6b7280; text-align: center;">
+                Or copy this link: <a href="${gameUrl}" style="color: #8b5cf6; text-decoration: none;">${gameUrl}</a>
+              </p>
+              
+              <p style="font-size: 16px; margin-top: 30px; margin-bottom: 0;">
+                See you in the game!<br>
+                <strong>The COCKTAIL PARTY Team</strong>
+              </p>
+            </div>
+            
+            <div style="text-align: center; padding: 20px; color: #6b7280; font-size: 14px;">
+              <p style="margin: 0;">
+                © ${new Date().getFullYear()} COCKTAIL PARTY. All rights reserved.
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+    });
+
+    if (error) {
+      console.error('Error sending waitlist notification:', error);
+      return { success: false, error };
+    }
+
+    console.log('Waitlist notification sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send waitlist notification:', error);
+    return { success: false, error };
+  }
+}
