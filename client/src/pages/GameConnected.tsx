@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, LogOut, Share2, Copy } from "lucide-react";
+import { Send, LogOut, Share2, Copy, Bell } from "lucide-react";
 import ChatMessage from "@/components/ChatMessage";
 import TypingIndicator from "@/components/TypingIndicator";
 import TopicBanner from "@/components/TopicBanner";
@@ -16,12 +16,17 @@ import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { getPlayerDisplayName } from "@/lib/playerUtils";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function GameConnected() {
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistName, setWaitlistName] = useState("");
+  const [showWaitlistForm, setShowWaitlistForm] = useState(false);
   const { game, playerId, aiTyping, sendMessage, leaveGame, startGame } = useWebSocketContext();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -236,6 +241,50 @@ export default function GameConnected() {
     }
   };
 
+  const joinWaitlistMutation = useMutation({
+    mutationFn: async (data: { email: string; name?: string }) => {
+      return await apiRequest("POST", "/api/waitlist", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "You're on the waitlist!",
+        description: "We'll email you when games are available.",
+        duration: 5000,
+      });
+      setWaitlistEmail("");
+      setWaitlistName("");
+      setShowWaitlistForm(false);
+    },
+    onError: (error: any) => {
+      const errorMessage = error?.error || "Unable to join waitlist. Please try again.";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+        duration: 4000,
+      });
+    },
+  });
+
+  const handleJoinWaitlist = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!waitlistEmail) {
+      toast({
+        title: "Email required",
+        description: "Please enter your email to join the waitlist.",
+        variant: "destructive",
+        duration: 3000,
+      });
+      return;
+    }
+
+    joinWaitlistMutation.mutate({
+      email: waitlistEmail,
+      name: waitlistName || undefined,
+    });
+  };
+
   const formatTime = (timestamp: string) => {
     const date = new Date(timestamp);
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -300,24 +349,93 @@ export default function GameConnected() {
               </div>
               
               {game.phase === "lobby" && game.players.length < 4 && countdown === null && (
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-3 bg-primary/10 border border-primary/20 rounded-md">
-                  <div className="flex items-center gap-2 flex-1">
-                    <Share2 className="h-4 w-4 text-primary flex-shrink-0" />
-                    <p className="text-sm font-medium" data-testid="text-invite-message">
-                      Need {4 - game.players.length} more {4 - game.players.length === 1 ? 'player' : 'players'}? Share this link with friends to start now!
-                    </p>
+                <>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-3 bg-primary/10 border border-primary/20 rounded-md">
+                    <div className="flex items-center gap-2 flex-1">
+                      <Share2 className="h-4 w-4 text-primary flex-shrink-0" />
+                      <p className="text-sm font-medium" data-testid="text-invite-message">
+                        Need {4 - game.players.length} more {4 - game.players.length === 1 ? 'player' : 'players'}? Share this link with friends to start now!
+                      </p>
+                    </div>
+                    <Button 
+                      onClick={handleCopyLink} 
+                      variant="outline" 
+                      size="sm"
+                      className="w-full sm:w-auto gap-2"
+                      data-testid="button-copy-link"
+                    >
+                      <Copy className="h-4 w-4" />
+                      Copy Link
+                    </Button>
                   </div>
-                  <Button 
-                    onClick={handleCopyLink} 
-                    variant="outline" 
-                    size="sm"
-                    className="w-full sm:w-auto gap-2"
-                    data-testid="button-copy-link"
-                  >
-                    <Copy className="h-4 w-4" />
-                    Copy Link
-                  </Button>
-                </div>
+                  
+                  {!showWaitlistForm ? (
+                    <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                      <span>or</span>
+                      <Button
+                        variant="link"
+                        size="sm"
+                        onClick={() => setShowWaitlistForm(true)}
+                        className="p-0 h-auto font-normal underline"
+                        data-testid="button-show-waitlist"
+                      >
+                        get notified when games are available
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleJoinWaitlist} className="p-3 bg-accent/30 border border-border rounded-md space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Bell className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                        <p className="text-sm font-medium">Join the waitlist for email notifications</p>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Input
+                          type="email"
+                          placeholder="Your email"
+                          value={waitlistEmail}
+                          onChange={(e) => setWaitlistEmail(e.target.value)}
+                          required
+                          data-testid="input-waitlist-email"
+                          className="text-base"
+                        />
+                        <Input
+                          type="text"
+                          placeholder="Your name (optional)"
+                          value={waitlistName}
+                          onChange={(e) => setWaitlistName(e.target.value)}
+                          data-testid="input-waitlist-name"
+                          className="text-base"
+                        />
+                      </div>
+                      <div className="flex flex-col-reverse sm:flex-row gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setShowWaitlistForm(false);
+                            setWaitlistEmail("");
+                            setWaitlistName("");
+                          }}
+                          data-testid="button-cancel-waitlist"
+                          className="w-full sm:w-auto"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={joinWaitlistMutation.isPending}
+                          data-testid="button-join-waitlist"
+                          className="w-full sm:flex-1 gap-2"
+                        >
+                          <Bell className="h-4 w-4" />
+                          {joinWaitlistMutation.isPending ? "Joining..." : "Notify Me"}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </>
               )}
             </div>
           )}
