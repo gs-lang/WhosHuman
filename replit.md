@@ -28,6 +28,7 @@ Preferred communication style: Simple, everyday language.
 - Mobile optimizations - Enhanced mobile experience with smart keyboard handling (viewport resize detection, auto-scroll to input), iOS-specific fixes (16px font size to prevent zoom), improved touch targets (44px minimum for coarse pointers), overscroll containment, and smooth scrolling. Viewport configured with `interactive-widget=resizes-content` for better keyboard behavior.
 - Player engagement system - Inactivity tracking monitors email players during chat phase. Warning toast appears after 45 seconds of inactivity, penalty of 50 points deducted after 75 seconds. Activity tracked via messageCount and lastActivityTime, reset when chat starts. Anonymous players exempt from tracking. Toast notifications use Shadcn toast system with destructive variant styling.
 - Invite friends feature - When lobbies have fewer than 4 players, a prominent invite section appears with "Need X more players? Share this link with friends to start now!" message. One-click "Copy Link" button copies game URL to clipboard with fallback support for older browsers. Toast notifications confirm successful copy or provide manual guidance. Section automatically disappears when 4 players join or countdown starts.
+- Email waitlist system - Players waiting in lobbies with <4 players can join an email waitlist to receive notifications when new games are created. Form collects email (required) and name (optional). When new games are created, system automatically sends notification emails to all unnotified waitlist users with direct game join links, then marks them as notified to prevent duplicates. Uses Resend API for email delivery with styled HTML templates.
 
 ### Backend Architecture
 
@@ -49,10 +50,13 @@ Preferred communication style: Simple, everyday language.
 **Session Management**: `connect-pg-simple` (configured but not actively used).
 **UI Dependencies**: Radix UI, Tailwind CSS, React Hook Form, Zod, Lucide React, date-fns.
 
-## Pending Features
+## Recent Changes (October 2025)
 
-**SMS Notifications for Waiting Players** (requires Twilio setup):
-- When lobbies don't fill, offer players option to receive SMS when games are available
-- Store phone numbers in waitlist table with consent
-- Send SMS with game link when new games need players
-- Implementation pending Twilio integration authorization
+**Email Waitlist System (Completed)**:
+- Implemented email notification system for players waiting in empty lobbies
+- Database table stores email, optional name, and notification status
+- API endpoints for joining waitlist and retrieving unnotified users
+- Automated email notifications sent via Resend when new games are created
+- UI form in lobby with email/name inputs, success/error toast feedback
+- Duplicate email handling with conflict detection
+- Async notification dispatch to avoid blocking game creation
