@@ -6,7 +6,7 @@ import { randomUUID } from "crypto";
 import type { Game, Player, Message, PlayerAccount } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
-import { sendBetaTesterWelcomeEmail } from "./email";
+import { sendBetaTesterWelcomeEmail, sendWaitlistNotification } from "./email";
 import { createAIPlayers } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 
@@ -444,6 +444,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }));
 
     broadcastToGame(game.id, { type: 'game_updated', game }, wss);
+
+    // Notify waitlist users about the new game (async, don't block)
+    (async () => {
+      try {
+        const waitlistEntries = await storage.getUnnotifiedWaitlist();
+        if (waitlistEntries.length > 0) {
+          const gameUrl = `${process.env.REPLIT_DOMAINS?.split(',')[0] || 'https://cocktailparty.live'}/game/${game.id}`;
+          const emailsToNotify: string[] = [];
+          
+          for (const entry of waitlistEntries) {
+            await sendWaitlistNotification(entry.email, entry.name, gameUrl);
+            emailsToNotify.push(entry.email);
+          }
+          
+          if (emailsToNotify.length > 0) {
+            await storage.markWaitlistNotified(emailsToNotify);
+            console.log(`Notified ${emailsToNotify.length} waitlist users about game ${game.id}`);
+          }
+        }
+      } catch (error) {
+        console.error('Error notifying waitlist users:', error);
+      }
+    })();
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {

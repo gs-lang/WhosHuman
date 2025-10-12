@@ -373,7 +373,7 @@ export default function GameConnected() {
                     <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                       <span>or</span>
                       <Button
-                        variant="link"
+                        variant="ghost"
                         size="sm"
                         onClick={() => setShowWaitlistForm(true)}
                         className="p-0 h-auto font-normal underline"

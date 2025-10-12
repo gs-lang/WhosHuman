@@ -160,7 +160,7 @@ export const waitlistSchema = z.object({
   updatedAt: z.string(),
 });
 
-export const insertWaitlistSchema = waitlistSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertWaitlistSchema = waitlistSchema.omit({ id: true, createdAt: true, updatedAt: true, notified: true });
 
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
