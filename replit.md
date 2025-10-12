@@ -48,3 +48,11 @@ Preferred communication style: Simple, everyday language.
 **Development Tools**: Vite plugins, TypeScript, ESBuild.
 **Session Management**: `connect-pg-simple` (configured but not actively used).
 **UI Dependencies**: Radix UI, Tailwind CSS, React Hook Form, Zod, Lucide React, date-fns.
+
+## Pending Features
+
+**SMS Notifications for Waiting Players** (requires Twilio setup):
+- When lobbies don't fill, offer players option to receive SMS when games are available
+- Store phone numbers in waitlist table with consent
+- Send SMS with game link when new games need players
+- Implementation pending Twilio integration authorization
