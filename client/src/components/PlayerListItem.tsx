@@ -22,7 +22,7 @@ export default function PlayerListItem({ name, displayName, color, picture, city
       }`}
       data-testid={`player-item-${nameToShow.toLowerCase().replace(/\s+/g, '-')}`}
     >
-      <PlayerAvatar name={name} color={color} picture={picture} size="md" isEliminated={status === "eliminated"} />
+      <PlayerAvatar name={name} displayName={nameToShow} color={color} picture={picture} size="md" isEliminated={status === "eliminated"} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground truncate">{nameToShow}</p>
         {city && (

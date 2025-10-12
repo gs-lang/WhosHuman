@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Game } from "@shared/schema";
+import { getPlayerDisplayName } from "@/lib/playerUtils";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
@@ -202,9 +203,9 @@ export default function ResultsConnected() {
             <div className="flex flex-wrap gap-4">
               {aiPlayers.map((player) => (
                 <div key={player.id} className="flex items-center gap-2">
-                  <PlayerAvatar name={player.name} color={player.color} size="md" />
+                  <PlayerAvatar name={player.name} displayName={getPlayerDisplayName(player)} color={player.color} size="md" />
                   <div>
-                    <p className="font-semibold text-sm">{player.name}</p>
+                    <p className="font-semibold text-sm">{getPlayerDisplayName(player)}</p>
                     <Badge variant="destructive" className="text-xs">AI</Badge>
                   </div>
                 </div>
@@ -226,11 +227,11 @@ export default function ResultsConnected() {
                 <div
                   key={player.id}
                   className="flex items-center justify-between p-3 bg-chart-3/10 rounded-lg"
-                  data-testid={`winner-${player.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  data-testid={`winner-${getPlayerDisplayName(player).toLowerCase().replace(/\s+/g, '-')}`}
                 >
                   <div className="flex items-center gap-3">
-                    <PlayerAvatar name={player.name} color={player.color} size="md" />
-                    <span className="font-semibold">{player.name}</span>
+                    <PlayerAvatar name={player.name} displayName={getPlayerDisplayName(player)} color={player.color} size="md" />
+                    <span className="font-semibold">{getPlayerDisplayName(player)}</span>
                     {player.id === playerId && (
                       <Badge variant="outline" className="text-xs">You</Badge>
                     )}
@@ -262,8 +263,8 @@ export default function ResultsConnected() {
               <div className="flex flex-wrap gap-4">
                 {losers.map((player) => (
                   <div key={player.id} className="flex items-center gap-2 opacity-60">
-                    <PlayerAvatar name={player.name} color={player.color} size="sm" />
-                    <span className="text-sm">{player.name}</span>
+                    <PlayerAvatar name={player.name} displayName={getPlayerDisplayName(player)} color={player.color} size="sm" />
+                    <span className="text-sm">{getPlayerDisplayName(player)}</span>
                     {player.id === playerId && (
                       <Badge variant="outline" className="text-xs">You</Badge>
                     )}

@@ -23,7 +23,7 @@ export default function ChatMessage({ playerName, displayName, playerColor, play
 
   return (
     <div className="flex gap-3" data-testid={`message-${nameToShow.toLowerCase().replace(/\s+/g, '-')}`}>
-      <PlayerAvatar name={playerName} color={playerColor} picture={playerPicture} size="sm" />
+      <PlayerAvatar name={playerName} displayName={nameToShow} color={playerColor} picture={playerPicture} size="sm" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-semibold text-foreground">{nameToShow}</span>

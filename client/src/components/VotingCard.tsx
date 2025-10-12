@@ -26,7 +26,7 @@ export default function VotingCard({ name, displayName, color, picture, city, on
       data-testid={`vote-card-${nameToShow.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <div className="flex flex-col items-center gap-3">
-        <PlayerAvatar name={name} color={color} picture={picture} size="lg" />
+        <PlayerAvatar name={name} displayName={nameToShow} color={color} picture={picture} size="lg" />
         <p className="text-sm font-semibold text-center">{nameToShow}</p>
         {city && (
           <p className="text-xs text-muted-foreground text-center">{city}</p>
