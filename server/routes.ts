@@ -502,6 +502,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }));
 
     broadcastToGame(game.id, { type: 'game_updated', game }, wss);
+    
+    // Broadcast activity update
+    broadcastActivityUpdate(wss);
 
     // Notify waitlist users about the new game (async, don't block)
     (async () => {
@@ -660,6 +663,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     broadcastToGame(gameId, { type: 'game_updated', game: updatedWithPot }, wss);
     
+    // Broadcast activity update to all clients
+    broadcastActivityUpdate(wss);
+    
     // Auto-start game when 4 players join (use atomic guard to prevent duplicate starts)
     if (updatedWithPot && updatedWithPot.phase === 'lobby' && updatedWithPot.players.length >= 4 && !pendingAutoStarts.has(gameId)) {
       pendingAutoStarts.add(gameId);
@@ -815,6 +821,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           } else {
             broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
           }
+          // Broadcast activity update
+          broadcastActivityUpdate(wss);
         }
       }
     }
@@ -839,6 +847,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else {
           broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
         }
+        // Broadcast activity update
+        broadcastActivityUpdate(wss);
       }
     }
   }
@@ -899,6 +909,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
         wsClient.send(JSON.stringify(message));
       }
     });
+  }
+
+  async function broadcastActivityUpdate(wss: WebSocketServer) {
+    try {
+      const allGames = await storage.getAllGames();
+      
+      const playersByPhase = {
+        lobby: 0,
+        chat: 0,
+        voting: 0,
+        results: 0,
+      };
+      
+      let totalActivePlayers = 0;
+      
+      for (const game of allGames) {
+        const playerCount = game.players.length;
+        totalActivePlayers += playerCount;
+        
+        if (game.phase === "lobby") {
+          playersByPhase.lobby += playerCount;
+        } else if (game.phase === "chat") {
+          playersByPhase.chat += playerCount;
+        } else if (game.phase === "voting") {
+          playersByPhase.voting += playerCount;
+        } else if (game.phase === "results") {
+          playersByPhase.results += playerCount;
+        }
+      }
+      
+      const activeConnections = wss.clients.size;
+      
+      const activityData = {
+        totalActivePlayers,
+        activeGames: allGames.length,
+        activeConnections,
+        playersByPhase,
+      };
+      
+      // Broadcast to all connected clients
+      wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify({
+            type: 'activity:update',
+            data: activityData
+          }));
+        }
+      });
+    } catch (error) {
+      console.error('Error broadcasting activity update:', error);
+    }
   }
 
   return httpServer;

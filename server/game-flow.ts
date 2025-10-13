@@ -60,6 +60,9 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
 
   await storage.addMessageToGame(gameId, welcomeMessage);
   broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+  
+  // Broadcast activity update (phase changed to chat)
+  broadcastActivityUpdate(wss);
 
   setTimeout(() => runAITurn(gameId, wss), 3000);
   
@@ -219,6 +222,8 @@ export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
   
   if (updatedGame) {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
+    // Broadcast activity update (phase changed to voting)
+    broadcastActivityUpdate(wss);
     
     setTimeout(() => generateAIVotes(gameId, wss), 3000);
   }
@@ -270,6 +275,9 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
       game: updatedGame,
       aiPlayerIds: updatedGame.aiPlayerIds
     }, wss);
+    
+    // Broadcast activity update (phase changed to results)
+    broadcastActivityUpdate(wss);
 
     // AI Learning: Analyze this game for patterns
     analyzeAndLearnFromGame(updatedGame).catch(err => 
@@ -359,4 +367,55 @@ function broadcastToPlayer(playerId: string, message: any, wss: WebSocketServer)
       client.send(JSON.stringify(message));
     }
   });
+}
+
+async function broadcastActivityUpdate(wss: WebSocketServer) {
+  try {
+    const allGames = await storage.getAllGames();
+    
+    const playersByPhase = {
+      lobby: 0,
+      chat: 0,
+      voting: 0,
+      results: 0,
+    };
+    
+    let totalActivePlayers = 0;
+    
+    for (const game of allGames) {
+      const playerCount = game.players.length;
+      totalActivePlayers += playerCount;
+      
+      if (game.phase === "lobby") {
+        playersByPhase.lobby += playerCount;
+      } else if (game.phase === "chat") {
+        playersByPhase.chat += playerCount;
+      } else if (game.phase === "voting") {
+        playersByPhase.voting += playerCount;
+      } else if (game.phase === "results") {
+        playersByPhase.results += playerCount;
+      }
+    }
+    
+    const activeConnections = wss.clients.size;
+    
+    const activityData = {
+      totalActivePlayers,
+      activeGames: allGames.length,
+      activeConnections,
+      playersByPhase,
+    };
+    
+    // Broadcast to all connected clients
+    wss.clients.forEach((client: any) => {
+      if (client.readyState === 1) {
+        client.send(JSON.stringify({
+          type: 'activity:update',
+          data: activityData
+        }));
+      }
+    });
+  } catch (error) {
+    console.error('Error broadcasting activity update:', error);
+  }
 }
