@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
-import type { Game, Player, Message, PlayerAccount } from "@shared/schema";
+import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@shared/schema";
 import { startGame, runAITurn, calculateResults } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification } from "./email";
@@ -137,6 +137,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/waitlist", async (req, res) => {
     const waitlist = await storage.getUnnotifiedWaitlist();
     res.json(waitlist);
+  });
+
+  app.get("/api/activity", async (req, res) => {
+    try {
+      const allGames = await storage.getAllGames();
+      
+      // Count players by phase (all phases are considered "active")
+      const playersByPhase = {
+        lobby: 0,
+        chat: 0,
+        voting: 0,
+        results: 0,
+      };
+      
+      let totalActivePlayers = 0;
+      
+      for (const game of allGames) {
+        const playerCount = game.players.length;
+        totalActivePlayers += playerCount;
+        
+        if (game.phase === "lobby") {
+          playersByPhase.lobby += playerCount;
+        } else if (game.phase === "chat") {
+          playersByPhase.chat += playerCount;
+        } else if (game.phase === "voting") {
+          playersByPhase.voting += playerCount;
+        } else if (game.phase === "results") {
+          playersByPhase.results += playerCount;
+        }
+      }
+      
+      res.json({
+        totalActivePlayers,
+        activeGames: allGames.length,
+        activeConnections: 0, // Will be updated via WebSocket
+        playersByPhase,
+      });
+    } catch (error) {
+      console.error("Error fetching activity snapshot:", error);
+      res.status(500).json({ error: "Failed to fetch activity data" });
+    }
   });
 
   function isValidEmailForBalance(email: string): boolean {
