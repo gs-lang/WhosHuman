@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DollarSign, Sparkles, Loader2, BarChart3 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DollarSign, Sparkles, Loader2, BarChart3, Clock, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
@@ -15,6 +16,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@assets/stock_images/cocktail_party_peopl_f48f34b2.jpg";
 import type { Game, PlayerAccount } from "@shared/schema";
+import type { PlayWindowInfo } from "@shared/timeUtils";
 
 export default function HomeConnected() {
   const [, setLocation] = useLocation();
@@ -91,6 +93,11 @@ export default function HomeConnected() {
     refetchInterval: 3000,
   });
 
+  const { data: playWindow } = useQuery<PlayWindowInfo>({
+    queryKey: ["/api/play-window"],
+    refetchInterval: 10000,
+  });
+
   const identifier = playerEmail?.trim() || "";
   const { data: playerBalance } = useQuery<PlayerAccount>({
     queryKey: [`/api/player-balance/${encodeURIComponent(identifier)}`],
@@ -122,6 +129,31 @@ export default function HomeConnected() {
   };
 
   const handleJoinParty = () => {
+    // Check play window first
+    if (playWindow && !playWindow.isWithinWindow) {
+      const now = new Date();
+      const hoursUntil = Math.floor((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) / (1000 * 60 * 60));
+      const minutesUntil = Math.floor(((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
+      
+      let timeMessage = "";
+      if (hoursUntil < 1) {
+        timeMessage = `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
+      } else if (hoursUntil < 24) {
+        timeMessage = `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
+      } else {
+        const days = Math.floor(hoursUntil / 24);
+        const remainingHours = hoursUntil % 24;
+        timeMessage = `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
+      }
+      
+      toast({
+        title: "Games Are Closed",
+        description: `Games are only available 7pm-8pm PST daily. ${timeMessage}`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     const trimmedEmail = playerEmail.trim();
     
     // Validate email format if provided
@@ -301,6 +333,44 @@ export default function HomeConnected() {
             </p>
           </div>
         </div>
+
+        {playWindow && !playWindow.isWithinWindow && (
+          <Alert className="mb-8 border-primary bg-primary/10" data-testid="alert-play-window">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle className="font-bold">Games Available 7pm-8pm PST Daily</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>COCKTAIL PARTY games are only available during our daily play window: 7pm-8pm PST.</p>
+              <p className="flex items-center gap-2 text-foreground font-medium">
+                <Clock className="h-4 w-4" />
+                {(() => {
+                  const now = new Date();
+                  const hoursUntil = Math.floor((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) / (1000 * 60 * 60));
+                  const minutesUntil = Math.floor(((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
+                  
+                  if (hoursUntil < 1) {
+                    return `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
+                  } else if (hoursUntil < 24) {
+                    return `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
+                  } else {
+                    const days = Math.floor(hoursUntil / 24);
+                    const remainingHours = hoursUntil % 24;
+                    return `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
+                  }
+                })()}
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {playWindow && playWindow.isWithinWindow && (
+          <Alert className="mb-8 border-chart-3 bg-chart-3/10" data-testid="alert-games-open">
+            <Clock className="h-4 w-4" />
+            <AlertTitle className="font-bold text-chart-3">Games Are Open Now!</AlertTitle>
+            <AlertDescription className="text-foreground">
+              Play until 8pm PST. Join a game below!
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Card className="mb-8 bg-gradient-to-br from-primary/10 to-chart-3/10 border-primary/30">
           <CardContent className="pt-6">
