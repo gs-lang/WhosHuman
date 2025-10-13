@@ -162,6 +162,18 @@ export const waitlistSchema = z.object({
 
 export const insertWaitlistSchema = waitlistSchema.omit({ id: true, createdAt: true, updatedAt: true, notified: true });
 
+export const activitySnapshotSchema = z.object({
+  totalActivePlayers: z.number(),
+  activeGames: z.number(),
+  activeConnections: z.number(),
+  playersByPhase: z.object({
+    lobby: z.number(),
+    chat: z.number(),
+    voting: z.number(),
+    results: z.number(),
+  }),
+});
+
 export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
@@ -181,6 +193,7 @@ export type PlayerAccount = z.infer<typeof playerAccountSchema>;
 export type InsertPlayerAccount = z.infer<typeof insertPlayerAccountSchema>;
 export type Waitlist = z.infer<typeof waitlistSchema>;
 export type InsertWaitlist = z.infer<typeof insertWaitlistSchema>;
+export type ActivitySnapshot = z.infer<typeof activitySnapshotSchema>;
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey(),
