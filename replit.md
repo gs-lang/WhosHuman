@@ -52,6 +52,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
+**Daily Play Window Restriction (Completed)**:
+- Games now only available 7pm-8pm PST daily
+- Backend enforcement blocks game creation/joining outside window
+- Frontend shows prominent alerts with countdown to next window
+- Join Party button disabled with clear messaging when outside hours
+- Time calculation uses Intl.DateTimeFormat for accurate Pacific time with DST support
+- Countdown displays in days/hours/minutes format with rounding for readability
+
 **Email Waitlist System (Completed)**:
 - Implemented email notification system for players waiting in empty lobbies
 - Database table stores email, optional name, and notification status

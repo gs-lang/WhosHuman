@@ -8,62 +8,63 @@ export interface PlayWindowInfo {
 export function checkPlayWindow(): PlayWindowInfo {
   const now = new Date();
   
-  // Convert to PST/PDT (Pacific Time is UTC-8 in winter, UTC-7 in summer)
-  const pstOffset = -8 * 60; // PST is UTC-8
-  const pdtOffset = -7 * 60; // PDT is UTC-7
+  // Get current Pacific time components
+  const pacificFormatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
   
-  // Determine if we're in DST (rough approximation - second Sunday in March to first Sunday in November)
-  const year = now.getUTCFullYear();
-  const dstStart = new Date(Date.UTC(year, 2, 1)); // March 1
-  dstStart.setUTCDate(1 + (7 - dstStart.getUTCDay() + 7) % 7 + 7); // Second Sunday
-  dstStart.setUTCHours(2, 0, 0, 0);
+  const pacificParts = pacificFormatter.formatToParts(now);
+  const getPart = (type: string) => pacificParts.find(p => p.type === type)?.value || '';
   
-  const dstEnd = new Date(Date.UTC(year, 10, 1)); // November 1
-  dstEnd.setUTCDate(1 + (7 - dstEnd.getUTCDay()) % 7); // First Sunday
-  dstEnd.setUTCHours(2, 0, 0, 0);
-  
-  const isDST = now >= dstStart && now < dstEnd;
-  const pacificOffset = isDST ? pdtOffset : pstOffset;
-  
-  // Get current Pacific time
-  const utcTime = now.getTime();
-  const pacificTime = new Date(utcTime + pacificOffset * 60 * 1000);
-  
-  // Get current hour in Pacific time
-  const pacificHour = pacificTime.getUTCHours();
+  const hour = parseInt(getPart('hour'));
   
   // Play window is 7pm-8pm (19:00-20:00)
-  const isWithinWindow = pacificHour === 19;
+  const isWithinWindow = hour === 19;
   
-  // Calculate next window start/end
+  // Helper to convert Pacific time to UTC using direct iteration
+  const getPacificTimeAsUTC = (targetHourPacific: number, daysFromNow: number = 0): Date => {
+    // Start from current time and add days offset
+    const candidateDate = new Date(now);
+    candidateDate.setDate(candidateDate.getDate() + daysFromNow);
+    candidateDate.setHours(targetHourPacific, 0, 0, 0);
+    
+    // Check what hour this represents in Pacific time
+    const checkParts = pacificFormatter.formatToParts(candidateDate);
+    const checkHour = parseInt(checkParts.find(p => p.type === 'hour')?.value || '0');
+    
+    // If the hours don't match, adjust
+    const hourOffset = targetHourPacific - checkHour;
+    candidateDate.setHours(candidateDate.getHours() + hourOffset);
+    
+    return candidateDate;
+  };
+  
+  // Calculate next window times
   let nextWindowStart: Date;
   let nextWindowEnd: Date;
   
-  if (pacificHour < 19) {
-    // Today's window hasn't started yet
-    nextWindowStart = new Date(pacificTime);
-    nextWindowStart.setUTCHours(19, 0, 0, 0);
-    nextWindowEnd = new Date(pacificTime);
-    nextWindowEnd.setUTCHours(20, 0, 0, 0);
+  if (hour < 19) {
+    // Today's window hasn't started yet - use today at 7pm
+    nextWindowStart = getPacificTimeAsUTC(19, 0);
+    nextWindowEnd = getPacificTimeAsUTC(20, 0);
   } else {
-    // Today's window has passed, next is tomorrow
-    nextWindowStart = new Date(pacificTime);
-    nextWindowStart.setUTCDate(nextWindowStart.getUTCDate() + 1);
-    nextWindowStart.setUTCHours(19, 0, 0, 0);
-    nextWindowEnd = new Date(pacificTime);
-    nextWindowEnd.setUTCDate(nextWindowEnd.getUTCDate() + 1);
-    nextWindowEnd.setUTCHours(20, 0, 0, 0);
+    // Today's window has passed - use tomorrow at 7pm
+    nextWindowStart = getPacificTimeAsUTC(19, 1);
+    nextWindowEnd = getPacificTimeAsUTC(20, 1);
   }
-  
-  // Convert back to local/UTC time
-  nextWindowStart = new Date(nextWindowStart.getTime() - pacificOffset * 60 * 1000);
-  nextWindowEnd = new Date(nextWindowEnd.getTime() - pacificOffset * 60 * 1000);
   
   return {
     isWithinWindow,
     nextWindowStart,
     nextWindowEnd,
-    currentPSTTime: pacificTime,
+    currentPSTTime: now,
   };
 }
 
