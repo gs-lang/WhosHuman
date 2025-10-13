@@ -372,6 +372,70 @@ export default function HomeConnected() {
           </Alert>
         )}
 
+        <div className="mb-8">
+          <h3 className="text-2xl font-display font-bold mb-4">Join a Game</h3>
+          <Card>
+            <CardContent className="pt-4 pb-6">
+              <div className="flex flex-col gap-3">
+                <Input
+                  placeholder="Your name"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-player-name"
+                />
+                <Input
+                  placeholder="Your city"
+                  value={playerCity}
+                  onChange={(e) => setPlayerCity(e.target.value)}
+                  className="flex-1"
+                  data-testid="input-player-city"
+                />
+                <div className="space-y-2">
+                  <Input
+                    type="email"
+                    placeholder="Your email (optional)"
+                    value={playerEmail}
+                    onChange={(e) => setPlayerEmail(e.target.value)}
+                    className="flex-1"
+                    data-testid="input-player-email"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Add email to unlock full features: favorite player voting and matching
+                  </p>
+                </div>
+                {playerBalance && (
+                  <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
+                    <span className="text-sm font-medium">Your Balance:</span>
+                    <div className="flex items-center gap-1">
+                      <DollarSign className="w-4 h-4 text-chart-3" />
+                      <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
+                    </div>
+                  </div>
+                )}
+                <Button 
+                  size="lg"
+                  onClick={handleJoinParty}
+                  disabled={!playerName.trim() || !playerCity.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
+                  className="w-full mt-2"
+                  data-testid="button-join-party"
+                >
+                  {matchmakingStatus === "finding" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+                  {matchmakingStatus === "joining" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+                  {matchmakingStatus === "idle" && <Sparkles className="w-5 h-5 mr-2" />}
+                  {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
+                  {matchmakingStatus === "finding" && "Finding game..."}
+                  {matchmakingStatus === "joining" && "Joining game..."}
+                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "games open 7pm PST until 8pm" : "Join Party")}
+                </Button>
+                <p className="text-xs text-muted-foreground text-center -mt-1">
+                  Instantly matched into a game - starts when 4 players join
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         <Card className="mb-8 bg-gradient-to-br from-primary/10 to-chart-3/10 border-primary/30">
           <CardContent className="pt-6">
             <div className="space-y-4">
@@ -439,70 +503,6 @@ export default function HomeConnected() {
             </div>
           </CardContent>
         </Card>
-
-        <div className="mb-8">
-          <h3 className="text-2xl font-display font-bold mb-4">Join a Game</h3>
-          <Card>
-            <CardContent className="pt-4 pb-6">
-              <div className="flex flex-col gap-3">
-                <Input
-                  placeholder="Your name"
-                  value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  className="flex-1"
-                  data-testid="input-player-name"
-                />
-                <Input
-                  placeholder="Your city"
-                  value={playerCity}
-                  onChange={(e) => setPlayerCity(e.target.value)}
-                  className="flex-1"
-                  data-testid="input-player-city"
-                />
-                <div className="space-y-2">
-                  <Input
-                    type="email"
-                    placeholder="Your email (optional)"
-                    value={playerEmail}
-                    onChange={(e) => setPlayerEmail(e.target.value)}
-                    className="flex-1"
-                    data-testid="input-player-email"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Add email to unlock full features: favorite player voting and matching
-                  </p>
-                </div>
-                {playerBalance && (
-                  <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
-                    <span className="text-sm font-medium">Your Balance:</span>
-                    <div className="flex items-center gap-1">
-                      <DollarSign className="w-4 h-4 text-chart-3" />
-                      <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
-                    </div>
-                  </div>
-                )}
-                <Button 
-                  size="lg"
-                  onClick={handleJoinParty}
-                  disabled={!playerName.trim() || !playerCity.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
-                  className="w-full mt-2"
-                  data-testid="button-join-party"
-                >
-                  {matchmakingStatus === "finding" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-                  {matchmakingStatus === "joining" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-                  {matchmakingStatus === "idle" && <Sparkles className="w-5 h-5 mr-2" />}
-                  {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
-                  {matchmakingStatus === "finding" && "Finding game..."}
-                  {matchmakingStatus === "joining" && "Joining game..."}
-                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "games open 7pm PST until 8pm" : "Join Party")}
-                </Button>
-                <p className="text-xs text-muted-foreground text-center -mt-1">
-                  Instantly matched into a game - starts when 4 players join
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       </main>
 
       <Dialog open={termsDialogOpen} onOpenChange={setTermsDialogOpen}>
