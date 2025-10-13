@@ -68,3 +68,12 @@ Preferred communication style: Simple, everyday language.
 - UI form in lobby with email/name inputs, success/error toast feedback
 - Duplicate email handling with conflict detection
 - Async notification dispatch to avoid blocking game creation
+
+**Live Activity Dashboard (Completed)**:
+- Real-time activity metrics displayed on Stats page showing current platform usage
+- Displays total active players currently in games (all phases combined)
+- Shows number of active games in progress
+- Breakdown of players by game phase (lobby, chat, voting, results)
+- Auto-refresh every 5 seconds using React Query polling for near real-time updates
+- WebSocket broadcasts emit activity updates on state changes (player joins/leaves, phase transitions)
+- Backend endpoint /api/activity provides activity snapshots with player counts and phase breakdown

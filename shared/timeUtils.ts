@@ -28,22 +28,34 @@ export function checkPlayWindow(): PlayWindowInfo {
   // Play window is 7pm-8pm (19:00-20:00)
   const isWithinWindow = hour === 19;
   
-  // Helper to convert Pacific time to UTC using direct iteration
+  // Helper to create a Date for a specific hour in Pacific time
   const getPacificTimeAsUTC = (targetHourPacific: number, daysFromNow: number = 0): Date => {
-    // Start from current time and add days offset
-    const candidateDate = new Date(now);
-    candidateDate.setDate(candidateDate.getDate() + daysFromNow);
-    candidateDate.setHours(targetHourPacific, 0, 0, 0);
+    // Get current Pacific date components
+    const year = parseInt(getPart('year'));
+    const month = parseInt(getPart('month'));
+    const day = parseInt(getPart('day'));
     
-    // Check what hour this represents in Pacific time
-    const checkParts = pacificFormatter.formatToParts(candidateDate);
-    const checkHour = parseInt(checkParts.find(p => p.type === 'hour')?.value || '0');
+    // Build ISO date string for target time (YYYY-MM-DDTHH:00:00)
+    const baseDate = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
+    baseDate.setUTCDate(baseDate.getUTCDate() + daysFromNow);
     
-    // If the hours don't match, adjust
-    const hourOffset = targetHourPacific - checkHour;
-    candidateDate.setHours(candidateDate.getHours() + hourOffset);
+    // Try both PST (-08:00) and PDT (-07:00) offsets
+    const pstDate = new Date(`${baseDate.getUTCFullYear()}-${String(baseDate.getUTCMonth() + 1).padStart(2, '0')}-${String(baseDate.getUTCDate()).padStart(2, '0')}T${String(targetHourPacific).padStart(2, '0')}:00:00-08:00`);
+    const pdtDate = new Date(`${baseDate.getUTCFullYear()}-${String(baseDate.getUTCMonth() + 1).padStart(2, '0')}-${String(baseDate.getUTCDate()).padStart(2, '0')}T${String(targetHourPacific).padStart(2, '0')}:00:00-07:00`);
     
-    return candidateDate;
+    // Check which one gives us the correct Pacific hour
+    const checkFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles",
+      hour12: false,
+      hour: '2-digit'
+    });
+    
+    const pstHour = parseInt(checkFormatter.format(pstDate));
+    if (pstHour === targetHourPacific) {
+      return pstDate;
+    }
+    
+    return pdtDate;
   };
   
   // Calculate next window times
