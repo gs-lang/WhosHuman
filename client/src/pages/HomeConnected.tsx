@@ -494,7 +494,7 @@ export default function HomeConnected() {
                   {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
                   {matchmakingStatus === "finding" && "Finding game..."}
                   {matchmakingStatus === "joining" && "Joining game..."}
-                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "Games Closed (7pm-8pm PST)" : "Join Party")}
+                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "games open 7pm PST until 8pm" : "Join Party")}
                 </Button>
                 <p className="text-xs text-muted-foreground text-center -mt-1">
                   Instantly matched into a game - starts when 4 players join
