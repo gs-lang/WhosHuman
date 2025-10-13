@@ -3,9 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Trophy, TrendingUp, Target, Award, Home } from "lucide-react";
+import { Trophy, TrendingUp, Target, Award, Home, Users, GamepadIcon, Activity } from "lucide-react";
 import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
+import type { ActivitySnapshot } from "@shared/schema";
 
 interface LeaderboardEntry {
   identifier: string;
@@ -26,6 +27,12 @@ interface PlayerStats {
 
 export default function Stats() {
   const savedEmail = localStorage.getItem("playerEmail");
+
+  // Fetch activity snapshot with auto-refresh every 5 seconds
+  const { data: activityData, isLoading: activityLoading } = useQuery<ActivitySnapshot>({
+    queryKey: ["/api/activity"],
+    refetchInterval: 5000,
+  });
 
   // Fetch leaderboard
   const { data: leaderboard, isLoading: leaderboardLoading } = useQuery<LeaderboardEntry[]>({
@@ -59,6 +66,92 @@ export default function Stats() {
         <div className="text-center space-y-2">
           <h2 className="text-4xl font-bold tracking-tight">Stats Dashboard</h2>
           <p className="text-muted-foreground">Track your performance and compete with others</p>
+        </div>
+
+        {/* Live Activity Section */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-semibold flex items-center gap-2">
+            <Activity className="w-6 h-6" />
+            Live Activity
+          </h2>
+          {activityLoading ? (
+            <div className="grid gap-4 md:grid-cols-3">
+              {[...Array(3)].map((_, i) => (
+                <Card key={i} className="animate-pulse">
+                  <CardHeader className="pb-2">
+                    <div className="h-4 bg-muted rounded w-24" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-8 bg-muted rounded w-16" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : activityData ? (
+            <div className="grid gap-4 md:grid-cols-3">
+              <Card data-testid="card-active-players">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Players</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold" data-testid="text-active-players">
+                    {activityData.totalActivePlayers}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Currently in games
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card data-testid="card-active-games">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Games</CardTitle>
+                  <GamepadIcon className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold" data-testid="text-active-games">
+                    {activityData.activeGames}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Games in progress
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card data-testid="card-players-by-phase">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Players by Phase</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Lobby:</span>
+                      <span className="font-medium" data-testid="text-lobby-players">{activityData.playersByPhase.lobby}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Chat:</span>
+                      <span className="font-medium" data-testid="text-chat-players">{activityData.playersByPhase.chat}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Voting:</span>
+                      <span className="font-medium" data-testid="text-voting-players">{activityData.playersByPhase.voting}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Results:</span>
+                      <span className="font-medium" data-testid="text-results-players">{activityData.playersByPhase.results}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="pt-6">
+                <p className="text-center text-muted-foreground">No activity data available</p>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Personal Stats Section */}
