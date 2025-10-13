@@ -9,6 +9,7 @@ import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } fr
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification } from "./email";
 import { createAIPlayers } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
+import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -62,6 +63,11 @@ const TOPICS = [
 const pendingAutoStarts = new Set<string>();
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/play-window", async (req, res) => {
+    const windowInfo = checkPlayWindow();
+    res.json(windowInfo);
+  });
+
   app.get("/api/games", async (req, res) => {
     const games = await storage.getAllGames();
     const lobbyGames = games.filter(g => g.phase === "lobby");
@@ -363,6 +369,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    // Check if we're within the play window
+    const { isWithinWindow } = checkPlayWindow();
+    if (!isWithinWindow) {
+      const windowMessage = formatPlayWindowMessage();
+      ws.send(JSON.stringify({ 
+        type: 'error', 
+        message: `Games are only available 7pm-8pm PST daily. ${windowMessage}` 
+      }));
+      return;
+    }
+
     const { buyIn, playerName, gameMode, city, email: rawEmail, gameType } = message;
     
     // Normalize and validate email
@@ -470,6 +487,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+    // Check if we're within the play window
+    const { isWithinWindow } = checkPlayWindow();
+    if (!isWithinWindow) {
+      const windowMessage = formatPlayWindowMessage();
+      ws.send(JSON.stringify({ 
+        type: 'error', 
+        message: `Games are only available 7pm-8pm PST daily. ${windowMessage}` 
+      }));
+      return;
+    }
+
     const { gameId, playerName, city, email: rawEmail, originalPlayerId } = message;
     
     // Normalize and validate email
