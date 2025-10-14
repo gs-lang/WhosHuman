@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bot, MessageSquare, Vote, Trophy, ChevronRight, ChevronLeft } from "lucide-react";
+import { Clock, Users, MessageSquare, Trophy, ChevronRight, ChevronLeft } from "lucide-react";
 
 interface OnboardingTutorialProps {
   onComplete?: () => void;
@@ -33,28 +33,40 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
 
   const steps = [
     {
-      icon: <MessageSquare className="w-12 h-12 text-primary" />,
+      icon: <Clock className="w-12 h-12 text-primary" />,
       title: "Welcome to COCKTAIL PARTY!",
       description: "A social deduction game where you identify AI players hidden among real humans. Can you spot who's real and who's not?",
       tips: [
-        "Chat with other players about the game topic",
-        "Pay attention to how people write and respond",
-        "AI players try to blend in, but they're not perfect"
+        "Games are available daily from 7pm-8pm PST",
+        "Click 'Join Party' for instant matchmaking",
+        "Start your points balance at 300, games cost 100 to join",
+        "Winners split the pot based on correct AI identification"
       ]
     },
     {
-      icon: <Vote className="w-12 h-12 text-chart-2" />,
+      icon: <Users className="w-12 h-12 text-chart-2" />,
+      title: "Choose Your Game Type",
+      description: "Pick the experience that fits you:",
+      tips: [
+        "Cocktail Party for Singles: Share your profile (name, age, gender, city) and meet others with matching features",
+        "Regular Game: Play anonymously with just your email, focus purely on finding the AI",
+        "Both game types have the same core gameplay",
+        "Singles games include romantic matching for mutual connections"
+      ]
+    },
+    {
+      icon: <MessageSquare className="w-12 h-12 text-chart-3" />,
       title: "How to Play",
       description: "Each game has three phases:",
       tips: [
-        "Chat Phase: Talk about the topic (20 messages total)",
+        "Chat Phase: Talk about the topic with 6 players (20 messages total)",
         "Voting Phase: Select who you think is AI",
         "Results Phase: See who was AI and if you won!",
-        "Winners split the pot based on correct votes"
+        "In Singles games, you can also select someone you're interested in"
       ]
     },
     {
-      icon: <Trophy className="w-12 h-12 text-chart-3" />,
+      icon: <Trophy className="w-12 h-12 text-chart-4" />,
       title: "Tips for Success",
       description: "Increase your chances of winning:",
       tips: [
@@ -62,7 +74,7 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
         "React to what others say, not just the topic",
         "Use casual language, slang, or make typos",
         "Share personal thoughts and opinions",
-        "Watch the message counter to pace yourself"
+        "Watch for subtle patterns in how players respond"
       ]
     }
   ];
