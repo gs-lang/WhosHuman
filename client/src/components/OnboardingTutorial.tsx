@@ -49,7 +49,7 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
       title: "Choose Your Game Type",
       description: "Pick the experience that fits you:",
       tips: [
-        "Cocktail Party for Singles: Share your profile (name, age, gender, city, email) and meet others with matching features",
+        "Cocktail Party for Singles: Share your profile (age, gender, city, email) and meet others with matching features",
         "Regular Game: Play anonymously with just your email, focus purely on finding the AI",
         "Both game types have the same core gameplay",
         "Singles games include romantic matching for mutual connections"

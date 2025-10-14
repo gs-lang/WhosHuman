@@ -171,15 +171,6 @@ export default function HomeConnected() {
     
     // Additional validation for singles game
     if (gameType === "singles") {
-      if (!playerName.trim()) {
-        toast({
-          title: "Missing Information",
-          description: "Please enter your name",
-          variant: "destructive",
-        });
-        return;
-      }
-      
       const ageNum = parseInt(playerAge);
       if (!playerAge.trim() || isNaN(ageNum) || ageNum < 18) {
         toast({
@@ -240,7 +231,10 @@ export default function HomeConnected() {
     // Prepare player data
     const age = playerAge ? parseInt(playerAge) : undefined;
     const gender = playerGender || undefined;
-    const name = gameType === "singles" ? playerName : "Anonymous";
+    // For singles games, generate name from email; for regular games, use "Anonymous"
+    const name = gameType === "singles" 
+      ? (trimmedEmail.split('@')[0] || "Player")
+      : "Anonymous";
     const city = gameType === "singles" ? playerCity : "";
     
     // Find an available lobby game - prefer games with fewer players to reduce collision risk
@@ -422,12 +416,6 @@ export default function HomeConnected() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <Input
-                  placeholder="Your name *"
-                  value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  data-testid="input-singles-name"
-                />
-                <Input
                   type="number"
                   placeholder="Your age *"
                   min="18"
@@ -474,7 +462,7 @@ export default function HomeConnected() {
                 <Button 
                   size="lg"
                   onClick={() => handleJoinParty("singles")}
-                  disabled={!playerName.trim() || !playerAge.trim() || !playerGender || !playerCity.trim() || !playerEmail.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
+                  disabled={!playerAge.trim() || !playerGender || !playerCity.trim() || !playerEmail.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
                   className="w-full"
                   data-testid="button-join-singles"
                 >
