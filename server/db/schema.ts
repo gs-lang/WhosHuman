@@ -9,6 +9,7 @@ export const games = pgTable("games", {
   pot: integer("pot").notNull(),
   buyIn: integer("buy_in").notNull(),
   gameMode: varchar("game_mode").notNull().$type<"free" | "paid">(),
+  gameType: varchar("game_type").notNull().default("full").$type<"full" | "anonymous" | "singles">(),
   maxPlayers: integer("max_players").notNull(),
   players: jsonb("players").notNull().default(sql`'[]'::jsonb`),
   messages: jsonb("messages").notNull().default(sql`'[]'::jsonb`),
