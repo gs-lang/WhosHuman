@@ -310,9 +310,14 @@ export default function HomeConnected() {
   });
 
   const handleBetaSignup = () => {
-    if (betaEmail.trim()) {
+    // Use playerEmail if available and valid, otherwise use betaEmail
+    const emailToUse = (playerEmail.trim() && isValidEmail(playerEmail.trim())) 
+      ? playerEmail.trim() 
+      : betaEmail.trim();
+    
+    if (emailToUse) {
       betaTesterMutation.mutate({
-        email: betaEmail.trim(),
+        email: emailToUse,
         name: betaName.trim() || undefined,
       });
     }
@@ -551,31 +556,55 @@ export default function HomeConnected() {
               </div>
               <div className="space-y-3 max-w-lg mx-auto pt-2">
                 <h4 className="text-center font-semibold text-foreground">Join the Founders Beta</h4>
-                <div className="flex flex-col gap-3">
-                  <Input
-                    type="email"
-                    placeholder="Email"
-                    value={betaEmail}
-                    onChange={(e) => setBetaEmail(e.target.value)}
-                    className="w-full"
-                    data-testid="input-beta-email"
-                  />
-                  <Input
-                    placeholder="Name (optional)"
-                    value={betaName}
-                    onChange={(e) => setBetaName(e.target.value)}
-                    className="w-full"
-                    data-testid="input-beta-name"
-                  />
-                  <Button 
-                    onClick={handleBetaSignup}
-                    disabled={!betaEmail.trim() || betaTesterMutation.isPending}
-                    className="w-full"
-                    data-testid="button-beta-signup"
-                  >
-                    {betaTesterMutation.isPending ? "Joining..." : "Join"}
-                  </Button>
-                </div>
+                {playerEmail.trim() && isValidEmail(playerEmail.trim()) ? (
+                  <div className="flex flex-col gap-3">
+                    <div className="p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg text-center">
+                      <span className="text-sm text-muted-foreground">Using your email: </span>
+                      <span className="text-sm font-medium text-foreground">{playerEmail}</span>
+                    </div>
+                    <Input
+                      placeholder="Name (optional)"
+                      value={betaName}
+                      onChange={(e) => setBetaName(e.target.value)}
+                      className="w-full"
+                      data-testid="input-beta-name"
+                    />
+                    <Button 
+                      onClick={handleBetaSignup}
+                      disabled={betaTesterMutation.isPending}
+                      className="w-full"
+                      data-testid="button-beta-signup"
+                    >
+                      {betaTesterMutation.isPending ? "Joining..." : "Join Now"}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <Input
+                      type="email"
+                      placeholder="Email"
+                      value={betaEmail}
+                      onChange={(e) => setBetaEmail(e.target.value)}
+                      className="w-full"
+                      data-testid="input-beta-email"
+                    />
+                    <Input
+                      placeholder="Name (optional)"
+                      value={betaName}
+                      onChange={(e) => setBetaName(e.target.value)}
+                      className="w-full"
+                      data-testid="input-beta-name"
+                    />
+                    <Button 
+                      onClick={handleBetaSignup}
+                      disabled={!betaEmail.trim() || betaTesterMutation.isPending}
+                      className="w-full"
+                      data-testid="button-beta-signup"
+                    >
+                      {betaTesterMutation.isPending ? "Joining..." : "Join"}
+                    </Button>
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground text-center">
                   By joining, you agree to our{" "}
                   <button
