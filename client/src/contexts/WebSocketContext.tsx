@@ -18,8 +18,8 @@ interface WebSocketContextType {
   playerId: string | null;
   consentRequest: ConsentRequest | null;
   aiTyping: { playerName: string; playerId: string } | null;
-  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType?: "full" | "anonymous") => void;
-  joinGame: (gameId: string, playerName: string, city: string, email: string) => void;
+  createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType?: "full" | "anonymous" | "singles", age?: number, gender?: string) => void;
+  joinGame: (gameId: string, playerName: string, city: string, email: string, age?: number, gender?: string) => void;
   sendMessage: (content: string) => void;
   startGame: () => void;
   vote: (votedForIds: string[], meetIRLSelections?: string[]) => void;
@@ -176,7 +176,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType: "full" | "anonymous" = "full") => {
+  const createGame = (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType: "full" | "anonymous" | "singles" = "full", age?: number, gender?: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: "create_game",
@@ -185,19 +185,23 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
         gameMode,
         city,
         email: email || undefined,
-        gameType
+        gameType,
+        age,
+        gender
       }));
     }
   };
 
-  const joinGame = (gameId: string, playerName: string, city: string, email: string) => {
+  const joinGame = (gameId: string, playerName: string, city: string, email: string, age?: number, gender?: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       const joinMessage: any = {
         type: "join_game",
         gameId,
         playerName,
         city,
-        email: email || undefined
+        email: email || undefined,
+        age,
+        gender
       };
       
       // If we have an original player ID from a second-round notification, include it
