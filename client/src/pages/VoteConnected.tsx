@@ -140,14 +140,14 @@ export default function VoteConnected() {
                   <Heart className="h-5 w-5 text-chart-4" />
                   <h3 className="text-lg font-display font-semibold">
                     {isSecondRound && otherMatchedPlayer
-                      ? `Do you still like ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)}?`
-                      : "Who did you like best?"}
+                      ? `Still interested in ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)}?`
+                      : "Romantically interested in anyone?"}
                   </h3>
                 </div>
                 <p className="text-sm text-muted-foreground mb-4">
                   {isSecondRound && otherMatchedPlayer
-                    ? `You matched with ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)} in the first round. Select them again if you still like them.`
-                    : "Select the player you enjoyed chatting with most (optional)"}
+                    ? `You matched with ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)} in the first round. Select them again if you're still interested.`
+                    : "Based on their conversation contribution, select anyone you might be romantically interested in (optional)"}
                 </p>
                 <div className="space-y-3">
                   <div 
