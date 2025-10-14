@@ -6,7 +6,7 @@ import { randomUUID } from "crypto";
 import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@shared/schema";
 import { startGame, runAITurn, calculateResults, checkVotingCompletion } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
-import { sendBetaTesterWelcomeEmail, sendWaitlistNotification } from "./email";
+import { sendBetaTesterWelcomeEmail, sendWaitlistNotification, sendFeedbackEmail } from "./email";
 import { createAIPlayers } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
@@ -130,6 +130,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/beta-testers", async (req, res) => {
     const betaTesters = await storage.getAllBetaTesters();
     res.json(betaTesters);
+  });
+
+  app.post("/api/beta-feedback", async (req, res) => {
+    try {
+      const { feedback, email, name } = req.body;
+      
+      if (!feedback || typeof feedback !== 'string' || feedback.trim().length === 0) {
+        return res.status(400).json({ error: "Feedback is required" });
+      }
+
+      if (feedback.length > 5000) {
+        return res.status(400).json({ error: "Feedback is too long (max 5000 characters)" });
+      }
+
+      const result = await sendFeedbackEmail(
+        feedback.trim(),
+        email && typeof email === 'string' ? email.trim() : undefined,
+        name && typeof name === 'string' ? name.trim() : undefined
+      );
+
+      if (result.success) {
+        res.status(200).json({ message: "Feedback sent successfully" });
+      } else {
+        res.status(500).json({ error: "Failed to send feedback" });
+      }
+    } catch (error) {
+      console.error("Error sending beta feedback:", error);
+      res.status(500).json({ error: "Failed to send feedback" });
+    }
   });
 
   app.post("/api/waitlist", async (req, res) => {

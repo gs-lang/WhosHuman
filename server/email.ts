@@ -204,6 +204,62 @@ export function detectMutualMatches(game: Game): Array<[Player, Player]> {
   return matches;
 }
 
+export async function sendFeedbackEmail(feedback: string, userEmail?: string, userName?: string) {
+  try {
+    const { data, error } = await resend.emails.send({
+      from: 'COCKTAIL PARTY <feedback@cocktailparty.live>',
+      to: ['gregsilverman1@me.com'],
+      replyTo: userEmail || undefined,
+      subject: 'COCKTAIL PARTY Beta Feedback',
+      html: `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); padding: 40px 20px; text-align: center; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 32px;">COCKTAIL PARTY</h1>
+              <p style="color: rgba(255, 255, 255, 0.9); margin: 10px 0 0 0; font-size: 18px;">Beta Feedback</p>
+            </div>
+            
+            <div style="background: #ffffff; padding: 40px 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              ${userName || userEmail ? `
+                <div style="background: #f9fafb; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+                  <p style="margin: 0; font-size: 14px; color: #6b7280;"><strong>From:</strong></p>
+                  ${userName ? `<p style="margin: 5px 0 0 0; font-size: 16px;">${userName}</p>` : ''}
+                  ${userEmail ? `<p style="margin: 5px 0 0 0; font-size: 16px;"><a href="mailto:${userEmail}" style="color: #8b5cf6; text-decoration: none;">${userEmail}</a></p>` : ''}
+                </div>
+              ` : ''}
+              
+              <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 20px 0; border-radius: 4px;">
+                <h2 style="margin: 0 0 15px 0; font-size: 18px; color: #10b981;">Feedback</h2>
+                <p style="margin: 0; font-size: 16px; white-space: pre-wrap;">${feedback}</p>
+              </div>
+              
+              <p style="font-size: 14px; color: #6b7280; margin-top: 30px;">
+                Submitted: ${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'full', timeStyle: 'short' })}
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+    });
+
+    if (error) {
+      console.error('Error sending feedback email:', error);
+      return { success: false, error };
+    }
+
+    console.log('Feedback email sent successfully:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to send feedback email:', error);
+    return { success: false, error };
+  }
+}
+
 export async function sendWaitlistNotification(email: string, name: string | undefined, gameUrl: string) {
   try {
     const { data, error } = await resend.emails.send({

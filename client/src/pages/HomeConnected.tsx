@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { DollarSign, Sparkles, Loader2, BarChart3, Clock, AlertTriangle, HelpCircle } from "lucide-react";
+import { DollarSign, Sparkles, Loader2, BarChart3, Clock, AlertTriangle, HelpCircle, MessageSquare } from "lucide-react";
 import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
+import BetaFeedbackDialog from "@/components/BetaFeedbackDialog";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -34,6 +35,7 @@ export default function HomeConnected() {
   const [waitlistName, setWaitlistName] = useState("");
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const [matchmakingStatus, setMatchmakingStatus] = useState<"idle" | "finding" | "joining" | "joined">("idle");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
@@ -375,6 +377,16 @@ export default function HomeConnected() {
             </Badge>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+              variant="default" 
+              size="default" 
+              onClick={() => setFeedbackDialogOpen(true)}
+              className="bg-chart-3 hover:bg-chart-3/90 text-white font-semibold shadow-lg"
+              data-testid="button-beta-feedback"
+            >
+              <MessageSquare className="w-5 h-5 mr-2" />
+              Share Feedback
+            </Button>
             <Link href="/stats">
               <Button variant="ghost" size="sm" data-testid="button-view-stats">
                 <BarChart3 className="w-4 h-4 mr-2" />
@@ -790,6 +802,13 @@ export default function HomeConnected() {
       <OnboardingTutorial 
         externalOpen={tutorialOpen}
         onExternalOpenChange={setTutorialOpen}
+      />
+
+      <BetaFeedbackDialog
+        open={feedbackDialogOpen}
+        onOpenChange={setFeedbackDialogOpen}
+        defaultEmail={playerEmail}
+        defaultName={playerName}
       />
     </div>
   );
