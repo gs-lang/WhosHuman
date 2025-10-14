@@ -93,3 +93,18 @@ Preferred communication style: Simple, everyday language.
 - Auto-refresh every 5 seconds using React Query polling for near real-time updates
 - WebSocket broadcasts emit activity updates on state changes (player joins/leaves, phase transitions)
 - Backend endpoint /api/activity provides activity snapshots with player counts and phase breakdown
+
+**Daily Email Broadcast System (Completed)**:
+- Automated daily email invitations sent to all users at 6:57pm PST (3 minutes before games start)
+- Template rotation system with 4 engaging email templates that change every 2 days
+- Email collection from all database tables (games, betaTesters, waitlist) with case-insensitive deduplication
+- Batch sending via Resend API (configurable batch size, default 50 emails per batch)
+- Configurable inter-batch delays (default 1000ms) to prevent API rate limiting
+- Retry logic with exponential backoff (3 attempts with 2-second initial delay)
+- Campaign state tracking in database for template rotation and last-sent timestamps
+- Scheduler using node-cron with America/Los_Angeles timezone ("57 18 * * *" cron expression)
+- Manual trigger endpoint (POST /api/broadcast/trigger) for testing and emergency sends
+- Status check endpoint (GET /api/broadcast/status) for monitoring scheduler health
+- Environment configuration: BROADCAST_ENABLED (gate), BROADCAST_BATCH_SIZE, BROADCAST_INTER_BATCH_DELAY_MS
+- Comprehensive logging with batch progress, template rotation, and delivery status
+- Auto-starts on server boot, runs silently in background
