@@ -180,10 +180,11 @@ export default function HomeConnected() {
         return;
       }
       
-      if (!playerAge.trim() || parseInt(playerAge) < 18) {
+      const ageNum = parseInt(playerAge);
+      if (!playerAge.trim() || isNaN(ageNum) || ageNum < 18) {
         toast({
-          title: "Missing Information",
-          description: "Please enter your age (18+)",
+          title: "Invalid Age",
+          description: "Please enter a valid age (18 or older)",
           variant: "destructive",
         });
         return;
