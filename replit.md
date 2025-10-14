@@ -108,3 +108,12 @@ Preferred communication style: Simple, everyday language.
 - Environment configuration: BROADCAST_ENABLED (gate), BROADCAST_BATCH_SIZE, BROADCAST_INTER_BATCH_DELAY_MS
 - Comprehensive logging with batch progress, template rotation, and delivery status
 - Auto-starts on server boot, runs silently in background
+
+**Beta Signup Simplification (Completed)**:
+- One-click beta signup when email is already provided in game forms (Singles or Regular)
+- Two UI states: (1) Pre-filled email shows "Using your email: [email]" with "Join Now" button, (2) No email shows email input field with "Join" button
+- Email validation enforced in both states: regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` prevents invalid submissions
+- Pre-filled state only requires optional name input, streamlining signup flow
+- Backend validates email in mutation to ensure data integrity
+- Duplicate email detection returns 409 conflict with "Already registered" toast message
+- Test coverage verifies both UI states and validation across signup flows
