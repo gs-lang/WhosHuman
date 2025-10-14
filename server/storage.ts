@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist, type CampaignState } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -32,6 +32,10 @@ export interface IStorage {
   getUnnotifiedWaitlist(): Waitlist[] | Promise<Waitlist[]>;
   markWaitlistNotified(emails: string[]): void | Promise<void>;
   clearWaitlist(): void | Promise<void>;
+  getAllEmails(): string[] | Promise<string[]>;
+  getCampaignState(): CampaignState | undefined | Promise<CampaignState | undefined>;
+  updateCampaignState(updates: Partial<CampaignState>): CampaignState | undefined | Promise<CampaignState | undefined>;
+  getOrCreateCampaignState(): CampaignState | Promise<CampaignState>;
 }
 
 export class MemStorage implements IStorage {
@@ -296,6 +300,50 @@ export class MemStorage implements IStorage {
 
   clearWaitlist(): void {
     this.waitlist.clear();
+  }
+
+  getAllEmails(): string[] {
+    const emailSet = new Set<string>();
+    
+    // Collect from games (player emails)
+    this.games.forEach(game => {
+      game.players.forEach(player => {
+        if (player.email) {
+          emailSet.add(player.email.toLowerCase());
+        }
+      });
+    });
+    
+    // Collect from beta testers
+    this.betaTesters.forEach(tester => {
+      emailSet.add(tester.email.toLowerCase());
+    });
+    
+    // Collect from waitlist
+    this.waitlist.forEach(entry => {
+      emailSet.add(entry.email.toLowerCase());
+    });
+    
+    return Array.from(emailSet);
+  }
+
+  getCampaignState(): CampaignState | undefined {
+    return undefined;
+  }
+
+  updateCampaignState(updates: Partial<CampaignState>): CampaignState | undefined {
+    return undefined;
+  }
+
+  getOrCreateCampaignState(): CampaignState {
+    return {
+      id: "default",
+      currentTemplateKey: "template1",
+      lastTemplateChangeAt: new Date().toISOString(),
+      enabled: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
   }
 }
 

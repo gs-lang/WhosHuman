@@ -1,4 +1,4 @@
-import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable, waitlist as waitlistTable } from "@shared/schema";
+import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist, type CampaignState, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable, waitlist as waitlistTable, campaignState as campaignStateTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
 import { eq, isNull } from "drizzle-orm";
@@ -499,6 +499,100 @@ export class DbStorage implements IStorage {
       notified: dbWaitlist.notified,
       createdAt: dbWaitlist.createdAt.toISOString(),
       updatedAt: dbWaitlist.updatedAt.toISOString(),
+    };
+  }
+
+  async getAllEmails(): Promise<string[]> {
+    const emailSet = new Set<string>();
+    
+    // Collect from games (player emails in JSONB)
+    const allGames = await db.select().from(games);
+    allGames.forEach(game => {
+      const players = game.players as any[];
+      players.forEach((player: any) => {
+        if (player.email) {
+          emailSet.add(player.email.toLowerCase());
+        }
+      });
+    });
+    
+    // Collect from beta testers
+    const betaTesters = await db.select().from(betaTestersTable);
+    betaTesters.forEach(tester => {
+      emailSet.add(tester.email.toLowerCase());
+    });
+    
+    // Collect from waitlist
+    const waitlist = await db.select().from(waitlistTable);
+    waitlist.forEach(entry => {
+      emailSet.add(entry.email.toLowerCase());
+    });
+    
+    return Array.from(emailSet);
+  }
+
+  async getCampaignState(): Promise<CampaignState | undefined> {
+    const result = await db.select().from(campaignStateTable).limit(1);
+    if (result.length === 0) return undefined;
+    return this.dbCampaignStateToCampaignState(result[0]);
+  }
+
+  async updateCampaignState(updates: Partial<CampaignState>): Promise<CampaignState | undefined> {
+    const existing = await this.getCampaignState();
+    if (!existing) return undefined;
+    
+    const updated = { ...existing, ...updates, updatedAt: new Date().toISOString() };
+    
+    await db.update(campaignStateTable)
+      .set({
+        currentTemplateKey: updated.currentTemplateKey,
+        lastSentAt: updated.lastSentAt ? new Date(updated.lastSentAt) : null,
+        lastTemplateChangeAt: new Date(updated.lastTemplateChangeAt),
+        enabled: updated.enabled,
+        updatedAt: new Date(),
+      })
+      .where(eq(campaignStateTable.id, existing.id));
+    
+    return updated;
+  }
+
+  async getOrCreateCampaignState(): Promise<CampaignState> {
+    const existing = await this.getCampaignState();
+    if (existing) return existing;
+    
+    // Create default campaign state
+    const id = "default";
+    const now = new Date();
+    const nowISO = now.toISOString();
+    
+    await db.insert(campaignStateTable).values({
+      id,
+      currentTemplateKey: "template1",
+      lastTemplateChangeAt: now,
+      enabled: true,
+      createdAt: now,
+      updatedAt: now,
+    }).onConflictDoNothing();
+    
+    return {
+      id,
+      currentTemplateKey: "template1",
+      lastTemplateChangeAt: nowISO,
+      enabled: true,
+      createdAt: nowISO,
+      updatedAt: nowISO,
+    };
+  }
+
+  private dbCampaignStateToCampaignState(dbState: any): CampaignState {
+    return {
+      id: dbState.id,
+      currentTemplateKey: dbState.currentTemplateKey,
+      lastSentAt: dbState.lastSentAt?.toISOString(),
+      lastTemplateChangeAt: dbState.lastTemplateChangeAt.toISOString(),
+      enabled: dbState.enabled,
+      createdAt: dbState.createdAt.toISOString(),
+      updatedAt: dbState.updatedAt.toISOString(),
     };
   }
 }
