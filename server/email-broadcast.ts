@@ -4,9 +4,10 @@ import { emailTemplates, getTemplateByKey, getNextTemplateKey, shouldRotateTempl
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const BATCH_SIZE = 50; // Resend allows up to 100, but we'll use 50 for safety
+const BATCH_SIZE = parseInt(process.env.BROADCAST_BATCH_SIZE || "50"); // Resend allows up to 100, but we'll use 50 for safety
 const RETRY_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 2000;
+const INTER_BATCH_DELAY_MS = parseInt(process.env.BROADCAST_INTER_BATCH_DELAY_MS || "1000"); // Delay between batches
 
 interface BroadcastResult {
   success: boolean;
@@ -154,9 +155,10 @@ export async function broadcastDailyEmail(joinUrl: string = "https://cocktailpar
       totalFailed += result.failed;
       allErrors.push(...result.errors);
 
-      // Small delay between batches to avoid rate limiting
+      // Delay between batches to avoid rate limiting
       if (i < batches.length - 1) {
-        await sleep(500);
+        console.log(`⏳ Waiting ${INTER_BATCH_DELAY_MS}ms before next batch...`);
+        await sleep(INTER_BATCH_DELAY_MS);
       }
     }
 
