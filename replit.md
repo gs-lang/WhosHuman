@@ -68,14 +68,13 @@ Preferred communication style: Simple, everyday language.
 - **Matching system enabled**: Singles games include two-round matching flow identical to Full games - mutual selections create second-round games, second mutual match offers email connection
 - Tested end-to-end with successful validation and gameplay flows
 
-**18+ Age Requirement Enforcement (Completed)**:
-- Comprehensive age validation for Singles games to ensure players are 18 or older
-- Frontend validation: Age input placeholder shows "(18+)" requirement explicitly, HTML min="18" attribute, validation in handleJoinParty blocks age < 18 with toast error
-- Backend validation: Both handleCreateGame and handleJoinGame validate age (must be number, finite, >= 18) and gender (must be "male" or "female") before allowing Singles game participation
-- Type-safe validation using Number.isFinite to block Infinity/-Infinity payloads
-- Consistent error messages across frontend and backend: "You must be 18 or older to play Singles games"
-- Security: No bypass vectors - both game creation and joining paths enforce 18+ requirement server-side
-- AI players for Singles games assigned random ages 18-60 to maintain consistency
+**18+ Age Announcement for Singles (Completed)**:
+- Singles games display 18+ age requirement announcement in the UI
+- Age input placeholder shows "(18+)" to inform players of the age requirement
+- HTML min="18" attribute on age input field
+- Frontend validates that age field is filled but does not enforce minimum age
+- No backend age validation - system announces requirement but does not verify
+- AI players for Singles games assigned random ages 18-60
 
 **Daily Play Window Restriction (Completed)**:
 - Games now only available 7pm-8pm PST daily

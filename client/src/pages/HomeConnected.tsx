@@ -171,11 +171,10 @@ export default function HomeConnected() {
     
     // Additional validation for singles game
     if (gameType === "singles") {
-      const ageNum = parseInt(playerAge);
-      if (!playerAge.trim() || isNaN(ageNum) || ageNum < 18) {
+      if (!playerAge.trim()) {
         toast({
-          title: "Invalid Age",
-          description: "Please enter a valid age (18 or older)",
+          title: "Missing Information",
+          description: "Please enter your age",
           variant: "destructive",
         });
         return;
