@@ -56,6 +56,7 @@ export const gameSchema = z.object({
   aiPlayerIds: z.array(z.string()),
   currentTurnIndex: z.number(),
   startTime: z.string().optional(),
+  votingDeadline: z.string().optional(),
   behaviorAnalytics: behaviorAnalyticsSchema.default({ 
     humanResponseTimes: [], 
     humanMessageLengths: [] 
