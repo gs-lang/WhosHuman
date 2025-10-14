@@ -73,6 +73,13 @@ app.use((req, res, next) => {
       reusePort: true,
     }, () => {
       log(`serving on port ${port}`);
+      
+      // Start the email broadcast scheduler
+      import("./scheduler").then(({ startScheduler }) => {
+        startScheduler();
+      }).catch((error) => {
+        log(`Failed to start email scheduler: ${error.message}`, 'error');
+      });
     });
 
     // Handle server errors

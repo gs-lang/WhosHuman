@@ -314,6 +314,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email broadcast endpoints
+  app.post("/api/broadcast/trigger", async (req, res) => {
+    try {
+      const { triggerBroadcastNow } = await import("./scheduler");
+      console.log("📧 Manual broadcast triggered via API");
+      const result = await triggerBroadcastNow();
+      res.json(result);
+    } catch (error: any) {
+      console.error("Error triggering broadcast:", error);
+      res.status(500).json({ 
+        success: false, 
+        error: error.message || "Failed to trigger broadcast" 
+      });
+    }
+  });
+
+  app.get("/api/broadcast/status", async (req, res) => {
+    try {
+      const { getSchedulerStatus } = await import("./scheduler");
+      const status = getSchedulerStatus();
+      res.json(status);
+    } catch (error: any) {
+      console.error("Error getting scheduler status:", error);
+      res.status(500).json({ 
+        error: error.message || "Failed to get scheduler status" 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
