@@ -810,6 +810,21 @@ export default function HomeConnected() {
         defaultEmail={playerEmail}
         defaultName={playerName}
       />
+
+      <footer className="py-6 text-center border-t mt-8">
+        <p className="text-sm text-muted-foreground">
+          Brought to you by{" "}
+          <a
+            href="https://ellmanwine.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline font-medium"
+            data-testid="link-sponsor"
+          >
+            Ellman Wines
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }
