@@ -47,21 +47,10 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
       description: "A social deduction game where you identify AI players hidden among real humans. Can you spot who's real and who's not?",
       tips: [
         "Games are available daily from 7pm-8pm PST",
-        "Click 'Join Party' for instant matchmaking",
+        "Click 'join party' to join a game",
         "Games auto-start when 4 players join (6 total with AI)",
         "Start your points balance at 300, games cost 100 to join",
         "Winners split the pot based on correct AI identification"
-      ]
-    },
-    {
-      icon: <Users className="w-12 h-12 text-chart-2" />,
-      title: "Choose Your Game Type",
-      description: "Pick the experience that fits you:",
-      tips: [
-        "Cocktail Party for Singles: Share your profile (age, gender, city, email) and meet others with matching features",
-        "Regular Game: Play anonymously with just your email, focus purely on finding the AI",
-        "Both game types have the same core gameplay",
-        "Singles games include romantic matching for mutual connections"
       ]
     },
     {
@@ -73,6 +62,19 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
         "Voting Phase: Select who you think is AI",
         "Results Phase: See who was AI and if you won!",
         "In Singles games, you can also select someone you're interested in"
+      ]
+    },
+    {
+      icon: <Users className="w-12 h-12 text-chart-2" />,
+      title: "Choose Your Game Type",
+      description: "Pick the experience that fits you:",
+      tips: [
+        "Cocktail Party for Singles: Share your profile (age, gender, city, email) and meet others with matching features",
+        "Both game types have the same core gameplay",
+        "Singles games add the element of connection",
+        "At the end of the game, after voting for the AI, players select the other players they felt a connection with",
+        "Players who match (both identified the other as a connection) are added into a new game",
+        "At the end of the second game, if the connection remains, players are offered to be connected by email"
       ]
     },
     {
