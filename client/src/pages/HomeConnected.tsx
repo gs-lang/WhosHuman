@@ -315,7 +315,8 @@ export default function HomeConnected() {
       ? playerEmail.trim() 
       : betaEmail.trim();
     
-    if (emailToUse) {
+    // Validate email before submitting
+    if (emailToUse && isValidEmail(emailToUse)) {
       betaTesterMutation.mutate({
         email: emailToUse,
         name: betaName.trim() || undefined,
@@ -597,7 +598,7 @@ export default function HomeConnected() {
                     />
                     <Button 
                       onClick={handleBetaSignup}
-                      disabled={!betaEmail.trim() || betaTesterMutation.isPending}
+                      disabled={!betaEmail.trim() || !isValidEmail(betaEmail.trim()) || betaTesterMutation.isPending}
                       className="w-full"
                       data-testid="button-beta-signup"
                     >
