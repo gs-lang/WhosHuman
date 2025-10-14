@@ -4,7 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@shared/schema";
-import { startGame, runAITurn, calculateResults } from "./game-flow";
+import { startGame, runAITurn, calculateResults, checkVotingCompletion } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification } from "./email";
 import { createAIPlayers } from "./ai-player";
@@ -790,9 +790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Human votes: ${humanVotes.length} / ${humanPlayers.length}`);
       
-      if (humanVotes.length === humanPlayers.length) {
-        setTimeout(() => calculateResults(gameId, wss), 1000);
-      }
+      await checkVotingCompletion(gameId, wss);
     } else {
       console.log('Vote failed: updatedGame is undefined');
     }

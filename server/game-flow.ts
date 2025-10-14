@@ -260,7 +260,7 @@ async function generateAIVotes(gameId: string, wss: WebSocketServer) {
   }
 }
 
-async function checkVotingCompletion(gameId: string, wss: WebSocketServer) {
+export async function checkVotingCompletion(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);
   if (!game || game.phase !== "voting") return;
   
