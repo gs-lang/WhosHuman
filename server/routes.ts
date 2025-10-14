@@ -688,7 +688,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (currentGame) {
             const humanPlayers = currentGame.players.filter(p => !p.isAI);
             const numAIPlayers = Math.max(2, currentGame.maxPlayers - 2);
-            const aiPlayers = createAIPlayers(numAIPlayers, humanPlayers, PLAYER_COLORS);
+            const aiPlayers = createAIPlayers(numAIPlayers, humanPlayers, PLAYER_COLORS, currentGame.gameType);
             
             for (const aiPlayer of aiPlayers) {
               await storage.addPlayerToGame(gameId, aiPlayer);

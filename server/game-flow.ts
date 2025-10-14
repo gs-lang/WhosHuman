@@ -21,7 +21,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   // If 4 humans: add 2 AI (4+2=6), if 5 humans: add 1 AI (5+1=6)
   const aiCount = 6 - humanPlayerCount;
   
-  const aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS);
+  const aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS, game.gameType);
   
   let updatedGame = game;
   for (const aiPlayer of aiPlayers) {

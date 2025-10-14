@@ -149,7 +149,22 @@ function generateRandomName(): string {
   return `${firstName} ${lastName}`;
 }
 
-export function createAIPlayers(count: number, existingPlayers: Player[], colors: string[]): Player[] {
+// Gender-based color palettes for Singles games
+const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
+const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
+
+function getPlayerColor(gameType: string, gender: string | undefined, genderIndex: number, generalIndex: number, colors: string[]): string {
+  if (gameType === "singles" && gender) {
+    if (gender.toLowerCase() === "male") {
+      return MALE_COLORS[genderIndex % MALE_COLORS.length];
+    } else if (gender.toLowerCase() === "female") {
+      return FEMALE_COLORS[genderIndex % FEMALE_COLORS.length];
+    }
+  }
+  return colors[generalIndex % colors.length];
+}
+
+export function createAIPlayers(count: number, existingPlayers: Player[], colors: string[], gameType: string = "anonymous"): Player[] {
   const aiCities = [
     "New York", "Los Angeles", "Chicago", "Miami", "Seattle",
     "Austin", "Boston", "Denver", "Portland", "San Francisco",
@@ -161,6 +176,12 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
   const usedNames = new Set(existingPlayers.map(p => p.name));
   const startingPlayerNumber = existingPlayers.length + 1; // Start numbering after existing players
   
+  // Count existing players by gender for color assignment in singles games
+  const maleCount = existingPlayers.filter(p => p.gender?.toLowerCase() === "male").length;
+  const femaleCount = existingPlayers.filter(p => p.gender?.toLowerCase() === "female").length;
+  let currentMaleCount = maleCount;
+  let currentFemaleCount = femaleCount;
+  
   for (let i = 0; i < count; i++) {
     let name = generateRandomName();
     let attempts = 0;
@@ -170,8 +191,30 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
     }
     usedNames.add(name);
     
-    const colorIndex = (existingPlayers.length + aiPlayers.length) % colors.length;
-    const color = colors[colorIndex];
+    // For singles games, randomly assign gender and age
+    const gender = gameType === "singles" 
+      ? (Math.random() > 0.5 ? "male" : "female")
+      : undefined;
+    
+    const age = gameType === "singles"
+      ? Math.floor(Math.random() * (60 - 18 + 1)) + 18 // Random age 18-60
+      : undefined;
+    
+    // Determine color based on gender for singles games
+    let color: string;
+    if (gameType === "singles" && gender) {
+      if (gender === "male") {
+        color = getPlayerColor(gameType, gender, currentMaleCount, 0, colors);
+        currentMaleCount++;
+      } else {
+        color = getPlayerColor(gameType, gender, currentFemaleCount, 0, colors);
+        currentFemaleCount++;
+      }
+    } else {
+      const colorIndex = (existingPlayers.length + aiPlayers.length) % colors.length;
+      color = colors[colorIndex];
+    }
+    
     const city = aiCities[Math.floor(Math.random() * aiCities.length)];
     
     aiPlayers.push({
@@ -181,6 +224,8 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
       color,
       picture: generateAvatarUrl(name, color),
       city,
+      age,
+      gender,
       isAI: true,
       status: "active",
       messageCount: 0,
