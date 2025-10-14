@@ -16,6 +16,7 @@ export const games = pgTable("games", {
   aiPlayerIds: jsonb("ai_player_ids").notNull().default(sql`'[]'::jsonb`),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   startTime: timestamp("start_time"),
+  votingDeadline: timestamp("voting_deadline"),
   behaviorAnalytics: jsonb("behavior_analytics").notNull().default(sql`'{"humanResponseTimes":[],"humanMessageLengths":[]}'::jsonb`),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
