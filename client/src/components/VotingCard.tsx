@@ -1,7 +1,7 @@
 import { useState } from "react";
 import PlayerAvatar from "./PlayerAvatar";
 import { Card } from "@/components/ui/card";
-import { Check } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 
 interface VotingCardProps {
   name: string;
@@ -9,13 +9,16 @@ interface VotingCardProps {
   color: string;
   picture?: string;
   city?: string;
+  age?: number;
+  gameType?: string;
   onSelect: (name: string) => void;
   isSelected: boolean;
   disabled?: boolean;
 }
 
-export default function VotingCard({ name, displayName, color, picture, city, onSelect, isSelected, disabled = false }: VotingCardProps) {
+export default function VotingCard({ name, displayName, color, picture, city, age, gameType, onSelect, isSelected, disabled = false }: VotingCardProps) {
   const nameToShow = displayName || name;
+  const isSinglesGame = gameType === "singles";
   
   return (
     <Card
@@ -28,7 +31,19 @@ export default function VotingCard({ name, displayName, color, picture, city, on
       <div className="flex flex-col items-center gap-3">
         <PlayerAvatar name={name} displayName={nameToShow} color={color} picture={picture} size="lg" />
         <p className="text-sm font-semibold text-center">{nameToShow}</p>
-        {city && (
+        {isSinglesGame && (age || city) && (
+          <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            {age && <span>{age}</span>}
+            {age && city && <span>•</span>}
+            {city && (
+              <>
+                <MapPin className="w-3 h-3" />
+                <span>{city}</span>
+              </>
+            )}
+          </div>
+        )}
+        {!isSinglesGame && city && (
           <p className="text-xs text-muted-foreground text-center">{city}</p>
         )}
       </div>

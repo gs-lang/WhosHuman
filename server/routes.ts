@@ -23,6 +23,21 @@ const PLAYER_COLORS = [
   "#f97316", "#ec4899"
 ];
 
+// Gender-based color palettes for Singles games
+const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
+const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
+
+function getPlayerColor(gameType: string, gender: string | undefined, playerIndex: number): string {
+  if (gameType === "singles" && gender) {
+    if (gender.toLowerCase() === "male") {
+      return MALE_COLORS[playerIndex % MALE_COLORS.length];
+    } else if (gender.toLowerCase() === "female") {
+      return FEMALE_COLORS[playerIndex % FEMALE_COLORS.length];
+    }
+  }
+  return PLAYER_COLORS[playerIndex % PLAYER_COLORS.length];
+}
+
 const TOPICS = [
   // Serious topics
   "Immigration and Identity",
@@ -422,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const { buyIn, playerName, gameMode, city, email: rawEmail, gameType } = message;
+    const { buyIn, playerName, gameMode, city, email: rawEmail, gameType, age, gender } = message;
     
     // Normalize and validate email
     const trimmedEmail = rawEmail?.trim() || "";
@@ -449,7 +464,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
-    const color = PLAYER_COLORS[0];
+    const actualGameType = gameType || "full";
+    const color = getPlayerColor(actualGameType, gender, 0);
 
     const player: Player = {
       id: playerId,
@@ -458,6 +474,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
       email: email,
+      age: age,
+      gender: gender,
       isAI: false,
       status: "active",
       socketId: playerId,
@@ -544,7 +562,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    const { gameId, playerName, city, email: rawEmail, originalPlayerId } = message;
+    const { gameId, playerName, city, email: rawEmail, originalPlayerId, age, gender } = message;
     
     // Normalize and validate email
     const trimmedEmail = rawEmail?.trim() || "";
@@ -582,7 +600,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
 
     const playerId = randomUUID();
-    const color = PLAYER_COLORS[game.players.length % PLAYER_COLORS.length];
+    // For Singles games with gender, count players of same gender to determine color index
+    let colorIndex = game.players.length;
+    if (game.gameType === "singles" && gender) {
+      const sameGenderCount = game.players.filter(p => p.gender?.toLowerCase() === gender.toLowerCase()).length;
+      colorIndex = sameGenderCount;
+    }
+    const color = getPlayerColor(game.gameType, gender, colorIndex);
     const playerNumber = game.players.length + 1; // Assign player number based on join order
 
     const player: Player = {
@@ -593,6 +617,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
       email: email,
+      age: age,
+      gender: gender,
       isAI: false,
       status: "active",
       socketId: playerId,

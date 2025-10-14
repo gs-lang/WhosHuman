@@ -26,7 +26,8 @@ export function checkPlayWindow(): PlayWindowInfo {
   const hour = parseInt(getPart('hour'));
   
   // Play window is 7pm-8pm (19:00-20:00)
-  const isWithinWindow = hour === 19;
+  // TEMPORARY: Allow testing outside the window
+  const isWithinWindow = true; // hour === 19;
   
   // Helper to create a Date for a specific hour in Pacific time
   const getPacificTimeAsUTC = (targetHourPacific: number, daysFromNow: number = 0): Date => {

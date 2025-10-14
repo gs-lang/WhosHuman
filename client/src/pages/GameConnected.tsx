@@ -514,6 +514,8 @@ export default function GameConnected() {
                 name={player.name}
                 displayName={getPlayerDisplayName(player, new Set(), game)}
                 color={player.color}
+                age={player.age}
+                gameType={game.gameType}
                 picture={player.picture}
                 city={player.city}
                 status={player.status}

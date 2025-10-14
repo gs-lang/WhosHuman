@@ -122,6 +122,8 @@ export default function VoteConnected() {
                     color={player.color}
                     picture={player.picture}
                     city={player.city}
+                    age={player.age}
+                    gameType={game.gameType}
                     isSelected={selectedPlayers.includes(player.id)}
                     onSelect={(name) => {
                       const selected = votablePlayers.find(p => p.name === name);
@@ -132,7 +134,7 @@ export default function VoteConnected() {
               </div>
             </div>
 
-            {game.gameType === "full" && (
+            {(game.gameType === "full" || game.gameType === "singles") && (
               <Card className="p-6 mb-6 bg-gradient-to-r from-chart-4/10 to-chart-5/10 border-chart-4/30">
                 <div className="flex items-center gap-2 mb-4">
                   <Heart className="h-5 w-5 text-chart-4" />
