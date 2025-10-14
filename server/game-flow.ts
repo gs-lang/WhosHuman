@@ -256,15 +256,34 @@ async function generateAIVotes(gameId: string, wss: WebSocketServer) {
   const updatedGame = await storage.getGame(gameId);
   if (updatedGame) {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
-    
-    const activePlayers = updatedGame.players.filter(p => p.status === "active" && !p.isAI);
-    const humanVotes = Object.keys(updatedGame.votes).filter(voterId => 
-      !updatedGame.aiPlayerIds.includes(voterId)
-    );
-    
-    if (humanVotes.length === activePlayers.length) {
-      setTimeout(() => calculateResults(gameId, wss), 2000);
-    }
+    await checkVotingCompletion(gameId, wss);
+  }
+}
+
+async function checkVotingCompletion(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
+  if (!game || game.phase !== "voting") return;
+  
+  const activePlayers = game.players.filter(p => p.status === "active" && !p.isAI);
+  const humanVotes = Object.keys(game.votes).filter(voterId => 
+    !game.aiPlayerIds.includes(voterId)
+  );
+  
+  if (humanVotes.length === activePlayers.length) {
+    setTimeout(() => calculateResults(gameId, wss), 2000);
+  }
+}
+
+async function checkVotingTimeout(gameId: string, wss: WebSocketServer) {
+  const game = await storage.getGame(gameId);
+  if (!game || game.phase !== "voting") return;
+  
+  const now = new Date();
+  const deadline = game.votingDeadline ? new Date(game.votingDeadline) : null;
+  
+  if (deadline && now >= deadline) {
+    console.log(`Voting timeout reached for game ${gameId}, proceeding to results`);
+    setTimeout(() => calculateResults(gameId, wss), 1000);
   }
 }
 
