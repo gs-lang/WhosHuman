@@ -407,6 +407,23 @@ export default function HomeConnected() {
         </div>
       </header>
 
+      <div className="border-b bg-muted/30">
+        <div className="container mx-auto px-4 py-2 text-center">
+          <p className="text-sm text-muted-foreground">
+            Brought to you by{" "}
+            <a
+              href="https://ellmanwine.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline font-medium"
+              data-testid="link-sponsor"
+            >
+              Ellman Wines
+            </a>
+          </p>
+        </div>
+      </div>
+
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div
           className="relative w-full h-96 rounded-lg overflow-hidden mb-8"
@@ -810,21 +827,6 @@ export default function HomeConnected() {
         defaultEmail={playerEmail}
         defaultName={playerName}
       />
-
-      <footer className="py-6 text-center border-t mt-8">
-        <p className="text-sm text-muted-foreground">
-          Brought to you by{" "}
-          <a
-            href="https://ellmanwine.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline font-medium"
-            data-testid="link-sponsor"
-          >
-            Ellman Wines
-          </a>
-        </p>
-      </footer>
     </div>
   );
 }
