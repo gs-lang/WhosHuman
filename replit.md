@@ -63,6 +63,9 @@ Preferred communication style: Simple, everyday language.
 - Name display logic: Singles games show real names in lobby phase, Regular games show "Anonymous"
 - Age validation rejects non-numeric values and ages under 18
 - During gameplay (chat/voting), all players shown as "Player 1", "Player 2" etc.
+- **Gender-based color coding**: Male players assigned blue tones (#3b82f6, #60a5fa, etc.), female players assigned pink/purple tones (#ec4899, #f472b6, etc.)
+- **Age and location display**: Singles games show "age • city" format (e.g., "25 • San Francisco") in lobby and voting
+- **Matching system enabled**: Singles games include two-round matching flow identical to Full games - mutual selections create second-round games, second mutual match offers email connection
 - Tested end-to-end with successful validation and gameplay flows
 
 **Daily Play Window Restriction (Completed)**:
