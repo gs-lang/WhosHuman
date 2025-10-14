@@ -12,18 +12,27 @@ import { Clock, Users, MessageSquare, Trophy, ChevronRight, ChevronLeft } from "
 
 interface OnboardingTutorialProps {
   onComplete?: () => void;
+  externalOpen?: boolean;
+  onExternalOpenChange?: (open: boolean) => void;
 }
 
-export default function OnboardingTutorial({ onComplete }: OnboardingTutorialProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export default function OnboardingTutorial({ onComplete, externalOpen, onExternalOpenChange }: OnboardingTutorialProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
 
+  // Use external control if provided, otherwise use internal state
+  const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setIsOpen = onExternalOpenChange || setInternalOpen;
+
   useEffect(() => {
-    const hasSeenTutorial = localStorage.getItem("hasSeenTutorial");
-    if (!hasSeenTutorial) {
-      setIsOpen(true);
+    // Only auto-show if not externally controlled
+    if (externalOpen === undefined) {
+      const hasSeenTutorial = localStorage.getItem("hasSeenTutorial");
+      if (!hasSeenTutorial) {
+        setInternalOpen(true);
+      }
     }
-  }, []);
+  }, [externalOpen]);
 
   const handleComplete = () => {
     localStorage.setItem("hasSeenTutorial", "true");

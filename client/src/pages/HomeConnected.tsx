@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { DollarSign, Sparkles, Loader2, BarChart3, Clock, AlertTriangle } from "lucide-react";
+import { DollarSign, Sparkles, Loader2, BarChart3, Clock, AlertTriangle, HelpCircle } from "lucide-react";
 import { Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 import OnboardingTutorial from "@/components/OnboardingTutorial";
@@ -30,7 +30,10 @@ export default function HomeConnected() {
   const [gameMode, setGameMode] = useState<"free" | "paid">("free");
   const [betaEmail, setBetaEmail] = useState("");
   const [betaName, setBetaName] = useState("");
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistName, setWaitlistName] = useState("");
   const [termsDialogOpen, setTermsDialogOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [matchmakingStatus, setMatchmakingStatus] = useState<"idle" | "finding" | "joining" | "joined">("idle");
   const { createGame, joinGame, game, isConnected } = useWebSocketContext();
   const { toast } = useToast();
@@ -308,6 +311,44 @@ export default function HomeConnected() {
     },
   });
 
+  const waitlistMutation = useMutation({
+    mutationFn: async (data: { email: string; name?: string }) => {
+      const res = await apiRequest("POST", "/api/waitlist", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "You're on the list!",
+        description: "We'll email you when the next game session starts.",
+      });
+      setWaitlistEmail("");
+      setWaitlistName("");
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("already") || error.message?.includes("409")) {
+        toast({
+          title: "Already on the list",
+          description: "This email is already signed up for game alerts.",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to join waitlist. Please try again.",
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
+  const handleWaitlistSignup = () => {
+    if (waitlistEmail.trim() && isValidEmail(waitlistEmail.trim())) {
+      waitlistMutation.mutate({
+        email: waitlistEmail.trim(),
+        name: waitlistName.trim() || undefined,
+      });
+    }
+  };
+
   const handleBetaSignup = () => {
     // Use playerEmail if available and valid, otherwise use betaEmail
     const emailToUse = (playerEmail.trim() && isValidEmail(playerEmail.trim())) 
@@ -374,31 +415,76 @@ export default function HomeConnected() {
         </div>
 
         {playWindow && !playWindow.isWithinWindow && (
-          <Alert className="mb-8 border-primary bg-primary/10" data-testid="alert-play-window">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle className="font-bold">Games Available 7pm-8pm PST Daily</AlertTitle>
-            <AlertDescription className="space-y-2">
-              <p>COCKTAIL PARTY games are only available during our daily play window: 7pm-8pm PST.</p>
-              <p className="flex items-center gap-2 text-foreground font-medium">
-                <Clock className="h-4 w-4" />
-                {(() => {
-                  const now = new Date();
-                  const hoursUntil = Math.floor((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) / (1000 * 60 * 60));
-                  const minutesUntil = Math.floor(((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
-                  
-                  if (hoursUntil < 1) {
-                    return `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
-                  } else if (hoursUntil < 24) {
-                    return `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
-                  } else {
-                    const days = Math.floor(hoursUntil / 24);
-                    const remainingHours = hoursUntil % 24;
-                    return `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
-                  }
-                })()}
-              </p>
-            </AlertDescription>
-          </Alert>
+          <Card className="mb-8 border-primary bg-gradient-to-br from-primary/20 to-chart-5/20">
+            <CardContent className="pt-8 pb-8">
+              <div className="text-center space-y-6 max-w-3xl mx-auto">
+                <div className="flex items-center justify-center gap-3 mb-4">
+                  <Clock className="w-12 h-12 text-primary" />
+                </div>
+                <h2 className="text-4xl md:text-5xl font-display font-bold text-foreground">
+                  Games Open Daily
+                </h2>
+                <h3 className="text-3xl md:text-4xl font-bold text-primary">
+                  7pm - 8pm PST
+                </h3>
+                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                  COCKTAIL PARTY is a live social deduction game where you spot AI players among real people. 
+                  Join us during our daily play window for an unforgettable hour of gameplay!
+                </p>
+                <div className="flex items-center justify-center gap-2 text-2xl font-bold text-foreground bg-card/50 rounded-lg p-4 border">
+                  <AlertTriangle className="h-6 w-6 text-primary" />
+                  {(() => {
+                    const now = new Date();
+                    const hoursUntil = Math.floor((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) / (1000 * 60 * 60));
+                    const minutesUntil = Math.floor(((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    if (hoursUntil < 1) {
+                      return `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
+                    } else if (hoursUntil < 24) {
+                      return `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
+                    } else {
+                      const days = Math.floor(hoursUntil / 24);
+                      const remainingHours = hoursUntil % 24;
+                      return `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
+                    }
+                  })()}
+                </div>
+
+                <div className="pt-6 space-y-4">
+                  <h4 className="text-xl font-bold text-foreground">Get Notified When Games Start</h4>
+                  <p className="text-sm text-muted-foreground">Enter your email to receive an alert when the next game session begins</p>
+                  <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+                    <Input
+                      type="email"
+                      placeholder="Your email"
+                      value={waitlistEmail}
+                      onChange={(e) => setWaitlistEmail(e.target.value)}
+                      className="flex-1"
+                      data-testid="input-alert-email"
+                    />
+                    <Button 
+                      onClick={handleWaitlistSignup}
+                      disabled={!waitlistEmail.trim() || waitlistMutation.isPending}
+                      data-testid="button-alert-signup"
+                    >
+                      {waitlistMutation.isPending ? "Joining..." : "Notify Me"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="pt-4 flex flex-col sm:flex-row gap-4 justify-center items-center">
+                  <Button 
+                    variant="outline"
+                    onClick={() => setTutorialOpen(true)}
+                    data-testid="button-open-tutorial"
+                  >
+                    <HelpCircle className="w-4 h-4 mr-2" />
+                    How to Play
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         {playWindow && playWindow.isWithinWindow && (
@@ -411,7 +497,8 @@ export default function HomeConnected() {
           </Alert>
         )}
 
-        <div className="mb-8">
+        {playWindow && playWindow.isWithinWindow && (
+          <div className="mb-8">
           <h3 className="text-2xl font-display font-bold mb-4">Join a Game</h3>
           <div className="grid md:grid-cols-2 gap-6">
             <Card className="border-chart-5/50">
@@ -529,6 +616,7 @@ export default function HomeConnected() {
             </Card>
           </div>
         </div>
+        )}
 
         <Card className="mb-8 bg-gradient-to-br from-primary/10 to-chart-3/10 border-primary/30">
           <CardContent className="pt-6">
@@ -699,7 +787,10 @@ export default function HomeConnected() {
         </DialogContent>
       </Dialog>
 
-      <OnboardingTutorial />
+      <OnboardingTutorial 
+        externalOpen={tutorialOpen}
+        onExternalOpenChange={setTutorialOpen}
+      />
     </div>
   );
 }
