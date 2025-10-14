@@ -39,6 +39,7 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
       tips: [
         "Games are available daily from 7pm-8pm PST",
         "Click 'Join Party' for instant matchmaking",
+        "Games auto-start when 4 players join (6 total with AI)",
         "Start your points balance at 300, games cost 100 to join",
         "Winners split the pot based on correct AI identification"
       ]
@@ -48,7 +49,7 @@ export default function OnboardingTutorial({ onComplete }: OnboardingTutorialPro
       title: "Choose Your Game Type",
       description: "Pick the experience that fits you:",
       tips: [
-        "Cocktail Party for Singles: Share your profile (name, age, gender, city) and meet others with matching features",
+        "Cocktail Party for Singles: Share your profile (name, age, gender, city, email) and meet others with matching features",
         "Regular Game: Play anonymously with just your email, focus purely on finding the AI",
         "Both game types have the same core gameplay",
         "Singles games include romantic matching for mutual connections"
