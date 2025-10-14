@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,17 +28,43 @@ export default function BetaFeedbackDialog({
   defaultName = "",
 }: BetaFeedbackDialogProps) {
   const [feedback, setFeedback] = useState("");
-  const [email, setEmail] = useState(defaultEmail);
-  const [name, setName] = useState(defaultName);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const { toast } = useToast();
+  const prevDefaultEmail = useRef<string>(defaultEmail);
+  const prevDefaultName = useRef<string>(defaultName);
+  const isInitialized = useRef(false);
 
-  // Sync state with props when they change
+  // Initialize from localStorage on first mount
   useEffect(() => {
-    setEmail(defaultEmail);
+    if (!isInitialized.current) {
+      isInitialized.current = true;
+      try {
+        const savedEmail = localStorage.getItem('feedbackEmail') || "";
+        const savedName = localStorage.getItem('feedbackName') || "";
+        // Use props if provided, otherwise use localStorage
+        setEmail(defaultEmail || savedEmail);
+        setName(defaultName || savedName);
+      } catch (error) {
+        setEmail(defaultEmail);
+        setName(defaultName);
+      }
+    }
+  }, []);
+
+  // Sync with props only when they actually change from previous value
+  useEffect(() => {
+    if (isInitialized.current && defaultEmail !== prevDefaultEmail.current) {
+      prevDefaultEmail.current = defaultEmail;
+      setEmail(defaultEmail);
+    }
   }, [defaultEmail]);
 
   useEffect(() => {
-    setName(defaultName);
+    if (isInitialized.current && defaultName !== prevDefaultName.current) {
+      prevDefaultName.current = defaultName;
+      setName(defaultName);
+    }
   }, [defaultName]);
 
   const feedbackMutation = useMutation({
@@ -47,13 +73,24 @@ export default function BetaFeedbackDialog({
       return await res.json();
     },
     onSuccess: () => {
+      // Save email and name to localStorage for future use
+      try {
+        if (email.trim()) {
+          localStorage.setItem('feedbackEmail', email.trim());
+        }
+        if (name.trim()) {
+          localStorage.setItem('feedbackName', name.trim());
+        }
+      } catch (error) {
+        // Silently fail if localStorage unavailable
+        console.warn('Could not save feedback info to localStorage:', error);
+      }
+      
       toast({
         title: "Feedback sent!",
         description: "Thank you for helping us improve COCKTAIL PARTY!",
       });
       setFeedback("");
-      setEmail(defaultEmail);
-      setName(defaultName);
       onOpenChange(false);
     },
     onError: (error: any) => {
