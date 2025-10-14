@@ -165,6 +165,18 @@ export const waitlistSchema = z.object({
 
 export const insertWaitlistSchema = waitlistSchema.omit({ id: true, createdAt: true, updatedAt: true, notified: true });
 
+export const campaignStateSchema = z.object({
+  id: z.string(),
+  currentTemplateKey: z.string(),
+  lastSentAt: z.string().optional(),
+  lastTemplateChangeAt: z.string(),
+  enabled: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const insertCampaignStateSchema = campaignStateSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
 export const activitySnapshotSchema = z.object({
   totalActivePlayers: z.number(),
   activeGames: z.number(),
@@ -196,6 +208,8 @@ export type PlayerAccount = z.infer<typeof playerAccountSchema>;
 export type InsertPlayerAccount = z.infer<typeof insertPlayerAccountSchema>;
 export type Waitlist = z.infer<typeof waitlistSchema>;
 export type InsertWaitlist = z.infer<typeof insertWaitlistSchema>;
+export type CampaignState = z.infer<typeof campaignStateSchema>;
+export type InsertCampaignState = z.infer<typeof insertCampaignStateSchema>;
 export type ActivitySnapshot = z.infer<typeof activitySnapshotSchema>;
 
 export const games = pgTable("games", {
@@ -282,6 +296,16 @@ export const waitlist = pgTable("waitlist", {
   email: text("email").notNull().unique(),
   name: text("name"),
   notified: boolean("notified").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const campaignState = pgTable("campaign_state", {
+  id: varchar("id").primaryKey(),
+  currentTemplateKey: varchar("current_template_key").notNull().default("template1"),
+  lastSentAt: timestamp("last_sent_at"),
+  lastTemplateChangeAt: timestamp("last_template_change_at").notNull().defaultNow(),
+  enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
