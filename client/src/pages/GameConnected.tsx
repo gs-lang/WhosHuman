@@ -446,7 +446,7 @@ export default function GameConnected() {
                 const msgPlayer = msg.playerId 
                   ? game.players.find(p => p.id === msg.playerId)
                   : undefined;
-                const displayName = msgPlayer ? getPlayerDisplayName(msgPlayer) : msg.playerName;
+                const displayName = msgPlayer ? getPlayerDisplayName(msgPlayer, new Set(), game) : msg.playerName;
                 return (
                   <ChatMessage
                     key={msg.id}
@@ -463,7 +463,7 @@ export default function GameConnected() {
               {aiTyping && game.phase === "chat" && (
                 <TypingIndicator 
                   playerName={aiTyping.playerName}
-                  displayName={getPlayerDisplayName(game.players.find(p => p.id === aiTyping.playerId)!)}
+                  displayName={getPlayerDisplayName(game.players.find(p => p.id === aiTyping.playerId)!, new Set(), game)}
                 />
               )}
             </div>
@@ -512,7 +512,7 @@ export default function GameConnected() {
               <PlayerListItem
                 key={player.id}
                 name={player.name}
-                displayName={getPlayerDisplayName(player)}
+                displayName={getPlayerDisplayName(player, new Set(), game)}
                 color={player.color}
                 picture={player.picture}
                 city={player.city}

@@ -118,7 +118,7 @@ export default function VoteConnected() {
                   <VotingCard
                     key={player.id}
                     name={player.name}
-                    displayName={getPlayerDisplayName(player)}
+                    displayName={getPlayerDisplayName(player, new Set(), game)}
                     color={player.color}
                     picture={player.picture}
                     city={player.city}
@@ -138,13 +138,13 @@ export default function VoteConnected() {
                   <Heart className="h-5 w-5 text-chart-4" />
                   <h3 className="text-lg font-display font-semibold">
                     {isSecondRound && otherMatchedPlayer
-                      ? `Do you still like ${getPlayerDisplayName(otherMatchedPlayer)}?`
+                      ? `Do you still like ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)}?`
                       : "Who did you like best?"}
                   </h3>
                 </div>
                 <p className="text-sm text-muted-foreground mb-4">
                   {isSecondRound && otherMatchedPlayer
-                    ? `You matched with ${getPlayerDisplayName(otherMatchedPlayer)} in the first round. Select them again if you still like them.`
+                    ? `You matched with ${getPlayerDisplayName(otherMatchedPlayer, new Set(), game)} in the first round. Select them again if you still like them.`
                     : "Select the player you enjoyed chatting with most (optional)"}
                 </p>
                 <div className="space-y-3">
@@ -185,7 +185,7 @@ export default function VoteConnected() {
                           className="w-6 h-6 rounded-full" 
                           style={{ backgroundColor: player.color }}
                         />
-                        <span className="font-medium">{getPlayerDisplayName(player)}</span>
+                        <span className="font-medium">{getPlayerDisplayName(player, new Set(), game)}</span>
                       </label>
                     </div>
                   ))}
