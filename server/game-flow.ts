@@ -218,7 +218,13 @@ export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
   };
 
   await storage.addMessageToGame(gameId, voteMessage);
-  const updatedGame = await storage.updateGame(gameId, { phase: "voting" });
+  
+  // Set voting deadline to 90 seconds from now
+  const votingDeadline = new Date(Date.now() + 90000).toISOString();
+  const updatedGame = await storage.updateGame(gameId, { 
+    phase: "voting",
+    votingDeadline 
+  });
   
   if (updatedGame) {
     broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
@@ -226,6 +232,9 @@ export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
     broadcastActivityUpdate(wss);
     
     setTimeout(() => generateAIVotes(gameId, wss), 3000);
+    
+    // Start timeout checker
+    setTimeout(() => checkVotingTimeout(gameId, wss), 92000);
   }
 }
 
