@@ -423,7 +423,7 @@ export default function HomeConnected() {
               <CardContent className="space-y-3">
                 <Input
                   type="number"
-                  placeholder="Your age *"
+                  placeholder="Your age (18+) *"
                   min="18"
                   max="99"
                   value={playerAge}

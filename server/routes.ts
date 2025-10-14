@@ -472,6 +472,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const trimmedEmail = rawEmail?.trim() || "";
     const email = isValidEmail(trimmedEmail) ? trimmedEmail : "";
     
+    // Validate age and gender for Singles games
+    if (gameType === "singles") {
+      if (!age || typeof age !== 'number' || !Number.isFinite(age) || age < 18) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: 'You must be 18 or older to play Singles games' 
+        }));
+        return;
+      }
+      
+      if (!gender || (gender.toLowerCase() !== 'male' && gender.toLowerCase() !== 'female')) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: 'Please select your gender to play Singles games' 
+        }));
+        return;
+      }
+    }
+    
     // For free games, check player balance (only for email users)
     if (gameMode === "free" && email) {
       const playerAccount = await storage.getOrCreatePlayerAccount(email);
@@ -607,6 +626,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (game.players.length >= game.maxPlayers) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game is full' }));
       return;
+    }
+
+    // Validate age and gender for Singles games
+    if (game.gameType === "singles") {
+      if (!age || typeof age !== 'number' || !Number.isFinite(age) || age < 18) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: 'You must be 18 or older to play Singles games' 
+        }));
+        return;
+      }
+      
+      if (!gender || (gender.toLowerCase() !== 'male' && gender.toLowerCase() !== 'female')) {
+        ws.send(JSON.stringify({ 
+          type: 'error', 
+          message: 'Please select your gender to play Singles games' 
+        }));
+        return;
+      }
     }
 
     // For free games, check player balance (only for email users)
