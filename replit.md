@@ -52,15 +52,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 2025)
 
-**Two Game Options UI (In Progress)**:
+**Two Game Options UI (Completed)**:
 - Homepage now shows two distinct game type options: "Cocktail Party for Singles" and "Regular Game"
-- Singles game requires: name, age, gender, city, email (all required fields)
+- Singles game requires: name, age (18+), gender, city, email (all required fields with validation)
 - Regular game requires: email only (anonymous gameplay)
 - Both options displayed as side-by-side cards with clear descriptions
 - Updated schema to include age (integer) and gender (varchar) fields in players table
 - WebSocket handlers updated to accept and store age/gender data for singles games
 - Game type filtering ensures players join correct game variant
-- Singles games show player info, regular games maintain anonymity
+- Name display logic: Singles games show real names in lobby phase, Regular games show "Anonymous"
+- Age validation rejects non-numeric values and ages under 18
+- During gameplay (chat/voting), all players shown as "Player 1", "Player 2" etc.
+- Tested end-to-end with successful validation and gameplay flows
 
 **Daily Play Window Restriction (Completed)**:
 - Games now only available 7pm-8pm PST daily
