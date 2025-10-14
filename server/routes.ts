@@ -512,7 +512,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const waitlistEntries = await storage.getUnnotifiedWaitlist();
         if (waitlistEntries.length > 0) {
-          const gameUrl = `${process.env.REPLIT_DOMAINS?.split(',')[0] || 'https://cocktailparty.live'}/game/${game.id}`;
+          const domain = process.env.REPLIT_DOMAINS?.split(',')[0] || 'cocktailparty.live';
+          const gameUrl = `https://${domain}/game/${game.id}`;
           const emailsToNotify: string[] = [];
           
           for (const entry of waitlistEntries) {
