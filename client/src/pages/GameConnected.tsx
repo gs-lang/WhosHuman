@@ -23,6 +23,7 @@ export default function GameConnected() {
   const [, setLocation] = useLocation();
   const [message, setMessage] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [chatStartCountdown, setChatStartCountdown] = useState<number | null>(null);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistName, setWaitlistName] = useState("");
@@ -31,8 +32,10 @@ export default function GameConnected() {
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevPlayerCountRef = useRef<number>(0);
+  const prevPhaseRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const lobbyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const chatStartCountdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const waitMessageShownRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -166,6 +169,67 @@ export default function GameConnected() {
       return () => clearInterval(countdownInterval);
     }
   }, [game, toast]);
+
+  // Detect phase change from lobby to chat and trigger countdown
+  useEffect(() => {
+    if (!game) {
+      // Clear countdown when no game
+      if (chatStartCountdownIntervalRef.current) {
+        clearInterval(chatStartCountdownIntervalRef.current);
+        chatStartCountdownIntervalRef.current = null;
+      }
+      setChatStartCountdown(null);
+      return;
+    }
+
+    const currentPhase = game.phase;
+    const prevPhase = prevPhaseRef.current;
+
+    // When transitioning from lobby to chat, start countdown
+    if (prevPhase === "lobby" && currentPhase === "chat") {
+      // Clear any existing countdown interval
+      if (chatStartCountdownIntervalRef.current) {
+        clearInterval(chatStartCountdownIntervalRef.current);
+      }
+      
+      // Start 3-second countdown
+      setChatStartCountdown(3);
+      chatStartCountdownIntervalRef.current = setInterval(() => {
+        setChatStartCountdown((prev) => {
+          if (prev === null || prev <= 1) {
+            if (chatStartCountdownIntervalRef.current) {
+              clearInterval(chatStartCountdownIntervalRef.current);
+              chatStartCountdownIntervalRef.current = null;
+            }
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+
+    // When leaving chat phase, clear countdown
+    if (prevPhase === "chat" && currentPhase !== "chat") {
+      if (chatStartCountdownIntervalRef.current) {
+        clearInterval(chatStartCountdownIntervalRef.current);
+        chatStartCountdownIntervalRef.current = null;
+      }
+      setChatStartCountdown(null);
+    }
+
+    // Update the ref for next comparison
+    prevPhaseRef.current = currentPhase;
+  }, [game?.phase]);
+
+  // Cleanup interval on unmount
+  useEffect(() => {
+    return () => {
+      if (chatStartCountdownIntervalRef.current) {
+        clearInterval(chatStartCountdownIntervalRef.current);
+        chatStartCountdownIntervalRef.current = null;
+      }
+    };
+  }, []);
 
   if (!game) return null;
 
@@ -471,6 +535,18 @@ export default function GameConnected() {
 
           {game.phase === "chat" && (
             <div className="border-t p-3 md:p-4">
+              {chatStartCountdown !== null && (
+                <div className="mb-3 p-4 bg-primary/10 border border-primary/20 rounded-lg" data-testid="chat-start-countdown">
+                  <div className="flex flex-col items-center gap-3">
+                    <p className="text-lg font-semibold text-center">
+                      Share your thoughts on the topic in
+                    </p>
+                    <div className="flex items-center justify-center w-16 h-16 rounded-full bg-primary text-primary-foreground font-bold text-3xl animate-pulse">
+                      {chatStartCountdown}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-2">
                 <p className="text-xs text-muted-foreground order-2 sm:order-1">
                   6+ words, mention "{game.topic.toLowerCase()}"
@@ -482,17 +558,19 @@ export default function GameConnected() {
               <div className="flex gap-2">
                 <Input
                   ref={inputRef}
-                  placeholder="Type your message..."
+                  placeholder={chatStartCountdown !== null ? "Wait for countdown..." : "Type your message..."}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
                   onFocus={handleInputFocus}
+                  disabled={chatStartCountdown !== null}
                   className="flex-1 min-h-12 text-base"
                   data-testid="input-chat-message"
                 />
                 <Button 
                   onClick={handleSendMessage} 
                   size="icon" 
+                  disabled={chatStartCountdown !== null}
                   className="min-h-12 min-w-12"
                   data-testid="button-send-message"
                 >
