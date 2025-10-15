@@ -3,17 +3,21 @@ import App from "./App";
 import "./index.css";
 import { autoReloadOnVersionChange } from "./lib/version";
 
-// Check for version updates and auto-reload if needed
-autoReloadOnVersionChange();
+// Initialize app with version checking
+(async () => {
+  // Check for version updates and auto-reload if needed
+  await autoReloadOnVersionChange();
 
-// Unregister any existing service workers to prevent caching issues
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(registrations => {
-    registrations.forEach(registration => {
-      registration.unregister();
-      console.log('Unregistered legacy service worker');
+  // Unregister any existing service workers to prevent caching issues
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+      registrations.forEach(registration => {
+        registration.unregister();
+        console.log('Unregistered legacy service worker');
+      });
     });
-  });
-}
+  }
 
-createRoot(document.getElementById("root")!).render(<App />);
+  // Render the app after version check completes
+  createRoot(document.getElementById("root")!).render(<App />);
+})();
