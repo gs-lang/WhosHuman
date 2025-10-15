@@ -91,7 +91,7 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
     if (inactiveTime >= INACTIVITY_WARNING_THRESHOLD && !player.inactivityWarningGiven) {
       broadcastToPlayer(player.id, {
         type: 'inactivity_warning',
-        message: 'You haven\'t chatted in a while! Send a message or you\'ll lose 50 points.',
+        message: `You haven't chatted in a while! Send a message or you'll lose ${INACTIVITY_PENALTY_AMOUNT} points.`,
       }, wss);
 
       // Mark warning as given - refetch to avoid race condition
@@ -115,7 +115,7 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
 
       broadcastToPlayer(player.id, {
         type: 'inactivity_penalty',
-        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (New balance: ${newTotalPoints} pts)`,
+        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (Total points: ${newTotalPoints})`,
         newBalance: newTotalPoints,
       }, wss);
 
