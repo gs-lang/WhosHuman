@@ -107,16 +107,16 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
     // Deduct points if inactive for 75+ seconds
     if (inactiveTime >= INACTIVITY_PENALTY_THRESHOLD && player.email) {
       const playerAccount = await storage.getOrCreatePlayerAccount(player.email);
-      const newBalance = Math.max(0, playerAccount.balance - INACTIVITY_PENALTY_AMOUNT);
+      const newTotalPoints = Math.max(0, playerAccount.totalPoints - INACTIVITY_PENALTY_AMOUNT);
       
       await storage.updatePlayerAccount(player.email, {
-        balance: newBalance,
+        totalPoints: newTotalPoints,
       });
 
       broadcastToPlayer(player.id, {
         type: 'inactivity_penalty',
-        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (New balance: ${newBalance} pts)`,
-        newBalance,
+        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (New balance: ${newTotalPoints} pts)`,
+        newBalance: newTotalPoints,
       }, wss);
 
       // Reset warning flag after penalty - refetch to avoid race condition
@@ -327,58 +327,24 @@ async function distributeWinnings(game: Game) {
   const aiPlayerIds = game.aiPlayerIds;
   const humanPlayers = game.players.filter(p => !p.isAI);
   
-  // Categorize players by voting accuracy
-  const perfectVoters: Player[] = [];
-  const nearPerfectVoters: Player[] = [];
-  
+  // Award 1 point per correct AI vote (players vote for exactly 2, max 2 points possible)
   for (const player of humanPlayers) {
     const playerVotes = game.votes[player.id] || [];
     const correctVotes = playerVotes.filter(votedId => aiPlayerIds.includes(votedId));
-    const incorrectVotes = playerVotes.filter(votedId => !aiPlayerIds.includes(votedId));
+    const pointsEarned = correctVotes.length;
     
-    // Perfect: identified ALL AIs and no humans
-    if (correctVotes.length === aiPlayerIds.length && incorrectVotes.length === 0) {
-      perfectVoters.push(player);
-    }
-    // Near-perfect: identified all but one AI
-    else if (correctVotes.length === aiPlayerIds.length - 1 && incorrectVotes.length === 0) {
-      nearPerfectVoters.push(player);
-    }
-  }
-  
-  const pot = game.pot;
-  const perfectShare = pot * 0.7;
-  const nearPerfectShare = pot * 0.3;
-  
-  // Filter to only email users (only they keep points)
-  const perfectVotersWithEmail = perfectVoters.filter(p => p.email);
-  const nearPerfectVotersWithEmail = nearPerfectVoters.filter(p => p.email);
-  
-  // Distribute to perfect voters
-  if (perfectVotersWithEmail.length > 0) {
-    const winningsPerPerfect = Math.floor(perfectShare / perfectVotersWithEmail.length);
-    for (const player of perfectVotersWithEmail) {
-      const account = await storage.getOrCreatePlayerAccount(player.email!);
-      await storage.updatePlayerAccount(player.email!, {
-        balance: account.balance + winningsPerPerfect,
-        gamesWon: account.gamesWon + 1,
+    // Only award points to players with email (persist points)
+    if (player.email && pointsEarned > 0) {
+      const account = await storage.getOrCreatePlayerAccount(player.email);
+      await storage.updatePlayerAccount(player.email, {
+        totalPoints: account.totalPoints + pointsEarned,
+        gamesWon: pointsEarned === 2 ? account.gamesWon + 1 : account.gamesWon, // Only count as win if both votes correct
       });
+      console.log(`Player ${player.name} (${player.email}) earned ${pointsEarned} points`);
     }
   }
   
-  // Distribute to near-perfect voters
-  if (nearPerfectVotersWithEmail.length > 0) {
-    const winningsPerNearPerfect = Math.floor(nearPerfectShare / nearPerfectVotersWithEmail.length);
-    for (const player of nearPerfectVotersWithEmail) {
-      const account = await storage.getOrCreatePlayerAccount(player.email!);
-      await storage.updatePlayerAccount(player.email!, {
-        balance: account.balance + winningsPerNearPerfect,
-        gamesWon: account.gamesWon + 1,
-      });
-    }
-  }
-  
-  console.log(`Distributed winnings: ${perfectVoters.length} perfect voters, ${nearPerfectVoters.length} near-perfect voters`);
+  console.log(`Points distribution complete for game ${game.id}`);
 }
 
 function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
