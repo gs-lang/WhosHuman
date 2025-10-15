@@ -72,7 +72,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
 
 const INACTIVITY_WARNING_THRESHOLD = 45000; // 45 seconds
 const INACTIVITY_PENALTY_THRESHOLD = 75000; // 75 seconds
-const INACTIVITY_PENALTY_AMOUNT = 50; // points
+const INACTIVITY_PENALTY_AMOUNT = 2; // points (aligned with new scoring: max 2 points per game)
 
 export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer) {
   let game = await storage.getGame(gameId);
