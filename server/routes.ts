@@ -540,21 +540,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // No existing lobby game found or failed to join existing game, create a new one
     console.log(`Creating new ${actualGameType} lobby game with buyIn ${buyIn}`);
     
-    // For free games, check player balance (only for email users)
-    if (gameMode === "free" && email) {
+    // Track game played for email users (no balance deduction in new system)
+    if (email) {
       const playerAccount = await storage.getOrCreatePlayerAccount(email);
-      
-      if (playerAccount.balance < buyIn) {
-        ws.send(JSON.stringify({ 
-          type: 'error', 
-          message: `Insufficient balance. You have ${playerAccount.balance} points but need ${buyIn} points to play.` 
-        }));
-        return;
-      }
-      
-      // Deduct buy-in from balance
       await storage.updatePlayerAccount(email, {
-        balance: playerAccount.balance - buyIn,
         gamesPlayed: playerAccount.gamesPlayed + 1,
       });
     }
@@ -676,21 +665,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return false;
     }
 
-    // For free games, check player balance (only for email users)
-    if (game.gameMode === "free" && email) {
+    // Track game played for email users (no balance deduction in new system)
+    if (email) {
       const playerAccount = await storage.getOrCreatePlayerAccount(email);
-      
-      if (playerAccount.balance < game.buyIn) {
-        ws.send(JSON.stringify({ 
-          type: 'error', 
-          message: `Insufficient balance. You have ${playerAccount.balance} points but need ${game.buyIn} points to play.` 
-        }));
-        return false;
-      }
-      
-      // Deduct buy-in from balance
       await storage.updatePlayerAccount(email, {
-        balance: playerAccount.balance - game.buyIn,
         gamesPlayed: playerAccount.gamesPlayed + 1,
       });
     }
