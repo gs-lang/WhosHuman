@@ -501,6 +501,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const trimmedEmail = rawEmail?.trim() || "";
     const email = isValidEmail(trimmedEmail) ? trimmedEmail : "";
     
+    const actualGameType = gameType || "full";
+    
+    // Check for existing lobby game of the same type with matching buyIn
+    const allGames = await storage.getAllGames();
+    const existingLobbyGame = allGames.find(g => 
+      g.phase === "lobby" && 
+      g.gameType === actualGameType && 
+      g.gameMode === gameMode &&
+      g.buyIn === buyIn &&
+      g.players.length < g.maxPlayers
+    );
+    
+    // If there's an existing lobby game, try to join it instead of creating a new one
+    if (existingLobbyGame) {
+      console.log(`Found existing ${actualGameType} lobby game ${existingLobbyGame.id} with buyIn ${buyIn}, attempting to join`);
+      
+      // Try to join the existing game
+      const joinSuccess = await handleJoinGame(ws, {
+        gameId: existingLobbyGame.id,
+        playerName,
+        city,
+        email: rawEmail,
+        age,
+        gender
+      }, wss);
+      
+      // If join was successful, we're done
+      if (joinSuccess) {
+        console.log(`Successfully joined existing ${actualGameType} lobby game ${existingLobbyGame.id}`);
+        return;
+      } else {
+        console.log(`Failed to join game ${existingLobbyGame.id} (likely filled), creating new game`);
+        // Fall through to create a new game
+      }
+    }
+    
+    // No existing lobby game found or failed to join existing game, create a new one
+    console.log(`Creating new ${actualGameType} lobby game with buyIn ${buyIn}`);
+    
     // For free games, check player balance (only for email users)
     if (gameMode === "free" && email) {
       const playerAccount = await storage.getOrCreatePlayerAccount(email);
@@ -522,7 +561,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
     const playerId = randomUUID();
-    const actualGameType = gameType || "full";
     const color = getPlayerColor(actualGameType, gender, 0);
 
     const player: Player = {
@@ -608,7 +646,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     })();
   }
 
-  async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer) {
+  async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer): Promise<boolean> {
     // Check if we're within the play window
     const { isWithinWindow } = checkPlayWindow();
     if (!isWithinWindow) {
@@ -617,7 +655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: 'error', 
         message: `Games are only available 7pm-8pm PST daily. ${windowMessage}` 
       }));
-      return;
+      return false;
     }
 
     const { gameId, playerName, city, email: rawEmail, originalPlayerId, age, gender } = message;
@@ -630,12 +668,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     if (!game) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game not found' }));
-      return;
+      return false;
     }
 
     if (game.players.length >= game.maxPlayers) {
       ws.send(JSON.stringify({ type: 'error', message: 'Game is full' }));
-      return;
+      return false;
     }
 
     // For free games, check player balance (only for email users)
@@ -647,7 +685,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           type: 'error', 
           message: `Insufficient balance. You have ${playerAccount.balance} points but need ${game.buyIn} points to play.` 
         }));
-        return;
+        return false;
       }
       
       // Deduct buy-in from balance
@@ -688,7 +726,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const updatedGame = await storage.addPlayerToGame(gameId, player);
     if (!updatedGame) {
       ws.send(JSON.stringify({ type: 'error', message: 'Failed to join game' }));
-      return;
+      return false;
     }
 
     // Pot logic: paid games always add buyIn, free games only add if player has email
@@ -767,6 +805,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }, 1000);
     }
+    
+    return true; // Successfully joined the game
   }
 
   async function handleSendMessage(ws: WSClient, message: any, wss: WebSocketServer) {
