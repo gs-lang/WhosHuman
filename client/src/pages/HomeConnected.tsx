@@ -407,8 +407,8 @@ export default function HomeConnected() {
         </div>
       </header>
 
-      <div className="border-b bg-muted/30">
-        <div className="container mx-auto px-4 py-6 text-center">
+      <div className="border-b bg-muted/30 py-8">
+        <div className="container mx-auto px-4 text-center">
           <p className="text-3xl font-semibold text-muted-foreground">
             Brought to you by{" "}
             <a
