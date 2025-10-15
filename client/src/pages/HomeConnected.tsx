@@ -274,7 +274,7 @@ export default function HomeConnected() {
     } else {
       // Create new game
       setMatchmakingStatus("joining");
-      const buyIn = gameMode === "free" ? 100 : selectedBuyIn;
+      const buyIn = 0; // No buy-in in new points system
       const actualGameType: "full" | "anonymous" | "singles" = gameType === "regular" ? "anonymous" : gameType;
       createGame(name, buyIn, gameMode, city, trimmedEmail, actualGameType, age, gender);
     }
