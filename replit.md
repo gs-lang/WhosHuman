@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 **State Management**: WebSocket context for real-time data, React Query for REST API data, local state for UI, localStorage for email persistence.
 **UI Component Library**: Shadcn/ui (Radix UI + Tailwind CSS) with "new-york" style, dark mode, purple brand color, and custom fonts.
 **Real-time Communication**: WebSocket connection via React Context for game state, messages, and voting.
-**Cache-Busting System**: Automatic version tracking (v2.0.0) with client-side detection and auto-reload, HTTP cache-control headers prevent HTML/API caching, service worker cleanup removes legacy caching, random build IDs for JavaScript bundles.
+**Cache-Busting System**: Automatic version tracking (v2.1.0) with client-side detection and auto-reload, HTTP cache-control headers prevent HTML/API caching, service worker cleanup removes legacy caching, random build IDs for JavaScript bundles.
 **UX Features**: PWA support (manifest only, no service worker), game discovery prioritization, instant matchmaking, email-only point persistence, cumulative points system (2-vote limit, 1 point per correct AI vote), stats dashboard, mobile optimizations, inactivity tracking (2-point penalty), invite friends feature, and an email waitlist system. Game availability is restricted to 7pm-8pm PST daily, with UI reflecting this schedule and offering a countdown. Singles games offer age/gender specific matching and display.
 
 ### Backend Architecture

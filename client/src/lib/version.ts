@@ -1,5 +1,5 @@
 // Version tracking for cache-busting
-export const APP_VERSION = "2.0.0";
+export const APP_VERSION = "2.1.0";
 
 // Check if user is running an old version
 export function checkVersion() {
