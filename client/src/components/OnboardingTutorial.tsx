@@ -49,8 +49,7 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
         "Games are available daily from 7pm-8pm PST",
         "Click 'join party' to join a game",
         "Games auto-start when 4 players join (6 total with AI)",
-        "Vote for exactly 2 players you think are AI",
-        "Earn 1 point for each correct vote (max 2 points per game)"
+        "Get a point for each correct vote for an AI"
       ]
     },
     {
