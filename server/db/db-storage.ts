@@ -391,7 +391,7 @@ export class DbStorage implements IStorage {
     await db.insert(playerAccountsTable).values({
       id: newAccount.id,
       identifier: newAccount.identifier,
-      balance: newAccount.balance,
+      totalPoints: newAccount.totalPoints,
       gamesPlayed: newAccount.gamesPlayed,
       gamesWon: newAccount.gamesWon,
       createdAt: new Date(newAccount.createdAt),
@@ -413,7 +413,7 @@ export class DbStorage implements IStorage {
     
     await db.update(playerAccountsTable)
       .set({
-        balance: updated.balance,
+        totalPoints: updated.totalPoints,
         gamesPlayed: updated.gamesPlayed,
         gamesWon: updated.gamesWon,
         updatedAt: new Date(updated.updatedAt),
@@ -429,7 +429,7 @@ export class DbStorage implements IStorage {
     
     return this.createPlayerAccount({
       identifier,
-      balance: 300,
+      totalPoints: 0,
       gamesPlayed: 0,
       gamesWon: 0,
     });
@@ -439,7 +439,7 @@ export class DbStorage implements IStorage {
     return {
       id: dbAccount.id,
       identifier: dbAccount.identifier,
-      balance: dbAccount.balance,
+      totalPoints: dbAccount.totalPoints,
       gamesPlayed: dbAccount.gamesPlayed,
       gamesWon: dbAccount.gamesWon,
       createdAt: dbAccount.createdAt.toISOString(),

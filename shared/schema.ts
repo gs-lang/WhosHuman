@@ -145,7 +145,7 @@ export const insertAILearningSchema = aiLearningSchema.omit({ id: true, createdA
 export const playerAccountSchema = z.object({
   id: z.string(),
   identifier: z.string(),
-  balance: z.number(),
+  totalPoints: z.number(),
   gamesPlayed: z.number(),
   gamesWon: z.number(),
   createdAt: z.string(),
@@ -284,7 +284,7 @@ export const aiLearning = pgTable("ai_learning", {
 export const playerAccounts = pgTable("player_accounts", {
   id: varchar("id").primaryKey(),
   identifier: text("identifier").notNull().unique(),
-  balance: integer("balance").notNull().default(300),
+  totalPoints: integer("total_points").notNull().default(0),
   gamesPlayed: integer("games_played").notNull().default(0),
   gamesWon: integer("games_won").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
