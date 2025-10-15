@@ -10,6 +10,7 @@ import { sendBetaTesterWelcomeEmail, sendWaitlistNotification, sendFeedbackEmail
 import { createAIPlayers } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
+import { BUILD_VERSION } from "./version";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -78,6 +79,15 @@ const TOPICS = [
 const pendingAutoStarts = new Set<string>();
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/version", async (req, res) => {
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    res.json({ version: BUILD_VERSION });
+  });
+
   app.get("/api/play-window", async (req, res) => {
     const windowInfo = checkPlayWindow();
     res.json(windowInfo);
