@@ -2,11 +2,12 @@
   "name": "COCKTAIL PARTY - Social Deduction Game",
   "short_name": "COCKTAIL PARTY",
   "description": "Join the ultimate social deduction game where humans compete against AI players. Can you tell who's real?",
-  "start_url": "/",
+  "start_url": "/?v=2.0",
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#8b5cf6",
   "orientation": "portrait",
+  "version": "2.0.0",
   "icons": [
     {
       "src": "/icon-192.png",
