@@ -2,7 +2,7 @@
 
 ## Overview
 
-"COCKTAIL PARTY" is a real-time multiplayer social deduction game where players identify AI players hidden among humans in a live chat environment. It offers free games, with future plans for paid games. Key features include topic-based conversations, voting mechanisms, and player preferences. Winners share a pot based on correct AI identification. The project supports two game modes: "Full" games with advanced matching and "Anonymous" games focused solely on AI detection. It also includes a Founders Beta program offering digital collectibles and early access to community equity offerings.
+"COCKTAIL PARTY" is a real-time multiplayer social deduction game where players identify AI players hidden among humans in a live chat environment. It offers free games, with future plans for paid games. Key features include topic-based conversations, voting mechanisms, and player preferences. Players earn points by correctly identifying AI players (exactly 2 votes per player, 1 point per correct vote). The project supports two game modes: "Full" games with advanced matching and "Anonymous" games focused solely on AI detection. It also includes a Founders Beta program offering digital collectibles and early access to community equity offerings.
 
 ## User Preferences
 
@@ -18,7 +18,7 @@ Preferred communication style: Simple, everyday language.
 **UI Component Library**: Shadcn/ui (Radix UI + Tailwind CSS) with "new-york" style, dark mode, purple brand color, and custom fonts.
 **Real-time Communication**: WebSocket connection via React Context for game state, messages, and voting.
 **Cache-Busting System**: Automatic version tracking (v2.0.0) with client-side detection and auto-reload, HTTP cache-control headers prevent HTML/API caching, service worker cleanup removes legacy caching, random build IDs for JavaScript bundles.
-**UX Features**: PWA support (manifest only, no service worker), game discovery prioritization, instant matchmaking, email-only point persistence, player balance system, stats dashboard, mobile optimizations, inactivity tracking, invite friends feature, and an email waitlist system. Game availability is restricted to 7pm-8pm PST daily, with UI reflecting this schedule and offering a countdown. Singles games offer age/gender specific matching and display.
+**UX Features**: PWA support (manifest only, no service worker), game discovery prioritization, instant matchmaking, email-only point persistence, cumulative points system (2-vote limit, 1 point per correct AI vote), stats dashboard, mobile optimizations, inactivity tracking (2-point penalty), invite friends feature, and an email waitlist system. Game availability is restricted to 7pm-8pm PST daily, with UI reflecting this schedule and offering a countdown. Singles games offer age/gender specific matching and display.
 
 ### Backend Architecture
 
