@@ -218,14 +218,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           gamesPlayed: account.gamesPlayed,
           gamesWon: account.gamesWon,
           winRate: account.gamesPlayed > 0 ? (account.gamesWon / account.gamesPlayed) * 100 : 0,
-          balance: account.balance
+          totalPoints: account.totalPoints
         }))
         .sort((a: any, b: any) => {
-          // Sort by win rate first, then by games won as tiebreaker
-          if (b.winRate !== a.winRate) {
-            return b.winRate - a.winRate;
+          // Sort by total points first, then by win rate as tiebreaker
+          if (b.totalPoints !== a.totalPoints) {
+            return b.totalPoints - a.totalPoints;
           }
-          return b.gamesWon - a.gamesWon;
+          return b.winRate - a.winRate;
         })
         .slice(0, 50); // Top 50 players
       
@@ -254,7 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gamesWon: account.gamesWon,
         gamesLost: account.gamesPlayed - account.gamesWon,
         winRate: Math.round(winRate * 10) / 10, // Round to 1 decimal
-        balance: account.balance
+        totalPoints: account.totalPoints
       });
     } catch (error) {
       console.error("Error fetching player stats:", error);

@@ -13,7 +13,7 @@ interface LeaderboardEntry {
   gamesPlayed: number;
   gamesWon: number;
   winRate: number;
-  balance: number;
+  totalPoints: number;
 }
 
 interface PlayerStats {
@@ -21,7 +21,7 @@ interface PlayerStats {
   gamesPlayed: number;
   gamesWon: number;
   winRate: number;
-  balance: number;
+  totalPoints: number;
   rank: number | null;
 }
 
@@ -285,8 +285,8 @@ export default function Stats() {
                           <TableCell className="text-right" data-testid={`text-winrate-${index}`}>
                             {entry.winRate.toFixed(1)}%
                           </TableCell>
-                          <TableCell className="text-right" data-testid={`text-balance-${index}`}>
-                            {entry.balance}
+                          <TableCell className="text-right" data-testid={`text-totalpoints-${index}`}>
+                            {entry.totalPoints}
                           </TableCell>
                         </TableRow>
                       );
