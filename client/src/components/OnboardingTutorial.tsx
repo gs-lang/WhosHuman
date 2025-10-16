@@ -68,7 +68,7 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
       description: "Pick the experience that fits you:",
       tips: [
         "Cocktail Party for Singles: Share your profile (age, gender, city, email) and meet others with matching features",
-        "Same gameplay except singles gameplay adds the chance for connection"
+        "Regular game play - play for points and a spot on the leaderboard!"
       ]
     }
   ];
