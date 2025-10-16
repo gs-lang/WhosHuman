@@ -33,7 +33,7 @@ async function sendBatch(
   try {
     // Resend batch API sends to multiple recipients
     const result = await resend.emails.send({
-      from: "COCKTAIL PARTY <onboarding@resend.dev>", // Update with your verified domain
+      from: "COCKTAIL PARTY <onboarding@cocktailparty.live>",
       to: emails,
       subject,
       html: htmlContent,
