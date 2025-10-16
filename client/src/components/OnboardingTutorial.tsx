@@ -59,8 +59,7 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
       tips: [
         "Chat Phase: Talk about the topic with 6 players (20 messages total)",
         "Voting Phase: Select who you think is AI",
-        "Results Phase: See who was AI and if you won!",
-        "In Singles games, you can also select someone you're interested in"
+        "Results Phase: See who was AI and if you won!"
       ]
     },
     {
@@ -69,23 +68,7 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
       description: "Pick the experience that fits you:",
       tips: [
         "Cocktail Party for Singles: Share your profile (age, gender, city, email) and meet others with matching features",
-        "Both game types have the same core gameplay",
-        "Singles games add the element of connection",
-        "At the end of the game, after voting for the AI, players select the other players they felt a connection with",
-        "Players who match (both identified the other as a connection) are added into a new game",
-        "At the end of the second game, if the connection remains, players are offered to be connected by email"
-      ]
-    },
-    {
-      icon: <Trophy className="w-12 h-12 text-chart-4" />,
-      title: "Tips for Success",
-      description: "Increase your chances of winning:",
-      tips: [
-        "Be natural and conversational in your messages",
-        "React to what others say, not just the topic",
-        "Use casual language, slang, or make typos",
-        "Share personal thoughts and opinions",
-        "Watch for subtle patterns in how players respond"
+        "Same gameplay except singles gameplay adds the chance for connection"
       ]
     }
   ];
