@@ -25,7 +25,8 @@ Preferred communication style: Simple, everyday language.
 **Server Framework**: Express.js with TypeScript.
 **API Design**: REST for read-only, WebSocket for real-time interactions.
 **Game Flow Engine**: Event-driven state machine managing game phases (Lobby → Chat → Voting → Results).
-**Storage Layer**: PostgreSQL database via Drizzle ORM for game states, players, messages, votes, accounts, and beta signups.
+**Storage Layer**: PostgreSQL database via Drizzle ORM for game states, players, messages, votes, accounts, and beta signups. Uses SERIALIZABLE transaction isolation with atomic JSONB operations to prevent race conditions during concurrent player joins.
+**Matchmaking System**: Centralized server-side logic where clients always call createGame, and the server decides whether to join an existing lobby or create a new game. Atomic player addition with capacity guards ensures multiple concurrent joiners fill one game without race conditions or overfilling.
 **AI Player System**: OpenAI GPT-4o-mini integration for context-aware, topic-adherent AI responses. AI players have unique names and a cynical, slightly negative, casual personality with grammatical imperfections and delayed responses (6-18 seconds). For Singles games, AI players are assigned random gender and age (18-60) with corresponding color coding.
 **AI Learning System**: Progressive difficulty where AI learns from human play patterns (writing styles, casualness, typos, message lengths, punctuation) without storing PII or raw text. This data is stored in the `aiLearning` table.
 **Scheduled Tasks**: Automated daily email invitations to all users at 6:57pm PST, using rotating templates and batch sending via Resend API, with deduplication and retry logic.
