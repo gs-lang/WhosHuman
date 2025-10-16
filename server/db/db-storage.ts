@@ -1,7 +1,7 @@
 import { type Game, type Player, type Message, type Feedback, type BetaTester, type Match, type AILearning, type PlayerAccount, type Waitlist, type CampaignState, games, feedback as feedbackTable, betaTesters as betaTestersTable, matches as matchesTable, aiLearning as aiLearningTable, playerAccounts as playerAccountsTable, waitlist as waitlistTable, campaignState as campaignStateTable } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./index";
-import { eq, isNull } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import type { IStorage } from "../storage";
 
 export class DbStorage implements IStorage {
@@ -81,11 +81,54 @@ export class DbStorage implements IStorage {
   }
 
   async addPlayerToGame(gameId: string, player: Player): Promise<Game | undefined> {
-    const game = await this.getGame(gameId);
-    if (!game) return undefined;
+    // Atomic player addition with retry logic for serialization conflicts
+    const maxRetries = 3;
+    let attempt = 0;
     
-    const updated = { ...game, players: [...game.players, player] };
-    return this.updateGame(gameId, updated);
+    while (attempt < maxRetries) {
+      try {
+        // Use a transaction with SERIALIZABLE isolation for safety
+        return await db.transaction(async (tx) => {
+          // First get the game to check maxPlayers
+          const gameResult = await tx.select().from(games).where(eq(games.id, gameId)).limit(1);
+          if (gameResult.length === 0) return undefined;
+          
+          const game = this.dbGameToGame(gameResult[0]);
+          const maxPlayers = game.maxPlayers;
+          
+          // Atomically append player using JSONB concatenation with capacity guard
+          const playerJson = JSON.stringify(player);
+          const result = await tx
+            .update(games)
+            .set({
+              players: sql`coalesce(players, '[]'::jsonb) || ${playerJson}::jsonb`,
+              updatedAt: new Date(),
+            })
+            .where(sql`${games.id} = ${gameId} AND jsonb_array_length(coalesce(players, '[]'::jsonb)) < ${maxPlayers}`)
+            .returning();
+          
+          // If no rows returned, the game was full or doesn't exist
+          if (result.length === 0) return undefined;
+          return this.dbGameToGame(result[0]);
+        }, { isolationLevel: 'serializable' });
+      } catch (error: any) {
+        // Retry on serialization failures (PostgreSQL error code 40001)
+        if (error.code === '40001' || error.message?.includes('could not serialize')) {
+          attempt++;
+          if (attempt >= maxRetries) {
+            console.error(`Failed to add player after ${maxRetries} attempts:`, error);
+            return undefined;
+          }
+          // Exponential backoff
+          await new Promise(resolve => setTimeout(resolve, 10 * Math.pow(2, attempt)));
+          continue;
+        }
+        // Non-serialization error, throw it
+        throw error;
+      }
+    }
+    
+    return undefined;
   }
 
   async removePlayerFromGame(gameId: string, playerId: string): Promise<Game | undefined> {

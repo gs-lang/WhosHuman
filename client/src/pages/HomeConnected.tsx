@@ -241,43 +241,12 @@ export default function HomeConnected() {
       : "Anonymous";
     const city = gameType === "singles" ? playerCity : "";
     
-    // Find an available lobby game - prefer games with fewer players to reduce collision risk
-    const availableGames = activeGames
-      .filter((g: Game) => g.phase === 'lobby' && g.players.length < g.maxPlayers && g.gameType === gameType)
-      .sort((a: Game, b: Game) => a.players.length - b.players.length);
-    
-    if (availableGames.length > 0) {
-      // Join the game with the fewest players
-      setMatchmakingStatus("joining");
-      const targetGame = availableGames[0];
-      const currentGameId = gameIdRef.current;
-      joinGame(targetGame.id, name, city, trimmedEmail, age, gender);
-      
-      // Set up retry logic in case join fails - use ref to get latest game state
-      retryTimeoutRef.current = setTimeout(() => {
-        // If game ID hasn't changed and we haven't exceeded max attempts, retry
-        if (gameIdRef.current === currentGameId && matchmakingAttemptRef.current < maxMatchmakingAttempts) {
-          console.log(`Matchmaking attempt ${matchmakingAttemptRef.current} failed, retrying...`);
-          setMatchmakingStatus("finding");
-          attemptMatchmaking(gameType);
-        } else if (gameIdRef.current === currentGameId) {
-          // All retries failed
-          setMatchmakingStatus("idle");
-          retryTimeoutRef.current = null;
-          toast({
-            title: "Couldn't join a game",
-            description: "All games are full right now. Please try again in a moment!",
-            variant: "destructive",
-          });
-        }
-      }, 2000);
-    } else {
-      // Create new game
-      setMatchmakingStatus("joining");
-      const buyIn = 0; // No buy-in in new points system
-      const actualGameType: "full" | "anonymous" | "singles" = gameType === "regular" ? "anonymous" : gameType;
-      createGame(name, buyIn, gameMode, city, trimmedEmail, actualGameType, age, gender);
-    }
+    // Always call createGame - the server will decide whether to join an existing game or create a new one
+    // This prevents race conditions where multiple clients create separate games
+    setMatchmakingStatus("joining");
+    const buyIn = 0; // No buy-in in new points system
+    const actualGameType: "full" | "anonymous" | "singles" = gameType === "regular" ? "anonymous" : gameType;
+    createGame(name, buyIn, gameMode, city, trimmedEmail, actualGameType, age, gender);
   };
 
   const betaTesterMutation = useMutation({
