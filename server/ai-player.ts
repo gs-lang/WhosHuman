@@ -6,6 +6,73 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Cache for recent events to avoid excessive web searches
+interface EventCache {
+  topic: string;
+  events: string;
+  timestamp: number;
+}
+
+const eventCache = new Map<string, EventCache>();
+const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+
+async function getRecentEvents(topic: string): Promise<string> {
+  // Check cache first
+  const cached = eventCache.get(topic.toLowerCase());
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return cached.events;
+  }
+
+  try {
+    // Search for recent news/events related to the topic
+    const searchQuery = `recent news today ${topic}`;
+    const response = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        api_key: process.env.TAVILY_API_KEY,
+        query: searchQuery,
+        search_depth: 'basic',
+        max_results: 3,
+        include_answer: false,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`[AI] Failed to fetch events for ${topic}: ${response.statusText}`);
+      return "";
+    }
+
+    const data = await response.json();
+    
+    if (!data.results || data.results.length === 0) {
+      return "";
+    }
+
+    // Format the results into a concise summary
+    const eventSummary = data.results
+      .slice(0, 3)
+      .map((r: any) => `- ${r.title}`)
+      .join("\n");
+
+    const eventsText = eventSummary ? `Recent events/news about ${topic}:\n${eventSummary}` : "";
+
+    // Cache the results
+    eventCache.set(topic.toLowerCase(), {
+      topic,
+      events: eventsText,
+      timestamp: Date.now(),
+    });
+
+    return eventsText;
+  } catch (error) {
+    console.error(`[AI] Error fetching events for ${topic}:`, error);
+    return "";
+  }
+}
+
 export async function generateAIResponse(
   game: Game,
   aiPlayer: Player,
