@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Game } from "@shared/schema";
+import { getPlayerDisplayName } from "@/lib/playerUtils";
 
 export default function ResultsConnected() {
   const [, setLocation] = useLocation();
@@ -200,15 +201,18 @@ export default function ResultsConnected() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-4">
-              {aiPlayers.map((player) => (
-                <div key={player.id} className="flex items-center gap-2">
-                  <PlayerAvatar name={player.name} color={player.color} size="md" />
-                  <div>
-                    <p className="font-semibold text-sm">{player.name}</p>
-                    <Badge variant="destructive" className="text-xs">AI</Badge>
+              {aiPlayers.map((player) => {
+                const displayName = getPlayerDisplayName(player, new Set(), game);
+                return (
+                  <div key={player.id} className="flex items-center gap-2">
+                    <PlayerAvatar name={player.name} color={player.color} size="md" />
+                    <div>
+                      <p className="font-semibold text-sm">{displayName}</p>
+                      <Badge variant="destructive" className="text-xs">AI</Badge>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -222,33 +226,36 @@ export default function ResultsConnected() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {winners.map((player) => (
-                <div
-                  key={player.id}
-                  className="flex items-center justify-between p-3 bg-chart-3/10 rounded-lg"
-                  data-testid={`winner-${player.name.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <PlayerAvatar name={player.name} color={player.color} size="md" />
-                    <span className="font-semibold">{player.name}</span>
-                    {player.id === playerId && (
-                      <Badge variant="outline" className="text-xs">You</Badge>
-                    )}
+              {winners.map((player) => {
+                const displayName = getPlayerDisplayName(player, new Set(), game);
+                return (
+                  <div
+                    key={player.id}
+                    className="flex items-center justify-between p-3 bg-chart-3/10 rounded-lg"
+                    data-testid={`winner-${displayName.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <PlayerAvatar name={player.name} color={player.color} size="md" />
+                      <span className="font-semibold">{displayName}</span>
+                      {player.id === playerId && (
+                        <Badge variant="outline" className="text-xs">You</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 text-chart-3 font-bold">
+                      {game.gameMode === "free" ? (
+                        <Trophy className="w-4 h-4" />
+                      ) : (
+                        <DollarSign className="w-4 h-4" />
+                      )}
+                      <span>
+                        {game.gameMode === "free" 
+                          ? `${Math.round(winningsPerPerson)} pts` 
+                          : `$${winningsPerPerson.toFixed(2)}`}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-chart-3 font-bold">
-                    {game.gameMode === "free" ? (
-                      <Trophy className="w-4 h-4" />
-                    ) : (
-                      <DollarSign className="w-4 h-4" />
-                    )}
-                    <span>
-                      {game.gameMode === "free" 
-                        ? `${Math.round(winningsPerPerson)} pts` 
-                        : `$${winningsPerPerson.toFixed(2)}`}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         )}
@@ -260,15 +267,18 @@ export default function ResultsConnected() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-4">
-                {losers.map((player) => (
-                  <div key={player.id} className="flex items-center gap-2 opacity-60">
-                    <PlayerAvatar name={player.name} color={player.color} size="sm" />
-                    <span className="text-sm">{player.name}</span>
-                    {player.id === playerId && (
-                      <Badge variant="outline" className="text-xs">You</Badge>
-                    )}
-                  </div>
-                ))}
+                {losers.map((player) => {
+                  const displayName = getPlayerDisplayName(player, new Set(), game);
+                  return (
+                    <div key={player.id} className="flex items-center gap-2 opacity-60">
+                      <PlayerAvatar name={player.name} color={player.color} size="sm" />
+                      <span className="text-sm">{displayName}</span>
+                      {player.id === playerId && (
+                        <Badge variant="outline" className="text-xs">You</Badge>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
