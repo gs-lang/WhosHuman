@@ -29,6 +29,12 @@ export async function generateAIResponse(
     })
     .map((m) => m.content);
 
+  // Get AI's previous messages to avoid repetition (limit to last 5 to prevent token bloat)
+  const aiPreviousMessages = game.messages
+    .filter((m) => m.playerName === aiPlayer.name)
+    .map((m) => m.content)
+    .slice(-5); // Only keep last 5 messages
+
   const minWords = Math.max(3, targetWordCount - 3);
   const maxWords = targetWordCount + 4;
 
@@ -72,11 +78,22 @@ Match their:
 Write EXACTLY like they do!`
     : "";
 
+  const repetitionWarning = aiPreviousMessages.length > 0
+    ? `
+
+AVOID REPETITION - CRITICAL:
+You've already said these things in this conversation:
+${aiPreviousMessages.map((m, i) => `${i + 1}. "${m}"`).join("\n")}
+
+DO NOT repeat yourself! Say something NEW and DIFFERENT. Use fresh words, different angles, new reactions. If you've already commented on the topic, find a new aspect to discuss or react to what others just said instead.`
+    : "";
+
   const prompt = `You're ${aiPlayer.name}, chatting naturally about ${game.topic}.
 
 ${conversationHistory ? `Recent chat:\n${conversationHistory}\n` : "You're the first to speak!"}
 ${learnedInsights}
 ${styleAnalysis}
+${repetitionWarning}
 
 HOW TO RESPOND:
 - ${minWords}-${maxWords} words total
@@ -96,24 +113,61 @@ CRITICAL TONE & STYLE RULES:
 
 Just chat naturally as ${aiPlayer.name}:`;
 
-  try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: "You are a real person chatting casually with a cynical, slightly negative tone. Write like you're texting - natural, brief, imperfect, and skeptical. Avoid punctuation at the end. Make grammatical errors. Use lowercase. Don't be upbeat or enthusiastic. Be sarcastic, unimpressed, or mildly annoyed. Match how others write but with this cynical edge. Never mention being AI or the game mechanics.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: 1.0,
-      max_tokens: Math.min(150, maxWords * 2),
+  // Helper function to check similarity
+  const checkSimilarity = (text: string, previousMessages: string[]): boolean => {
+    return previousMessages.some(prev => {
+      const prevLower = prev.toLowerCase();
+      const textLower = text.toLowerCase();
+      // Check if responses are very similar (>70% overlap in words)
+      const prevWords = new Set(prevLower.split(/\s+/));
+      const textWords = new Set(textLower.split(/\s+/));
+      const intersection = new Set(Array.from(prevWords).filter(x => textWords.has(x)));
+      const similarity = intersection.size / Math.max(prevWords.size, textWords.size);
+      return similarity > 0.7;
     });
+  };
 
-    return completion.choices[0]?.message?.content?.trim() || "yeah whatever";
+  try {
+    let response = "";
+    let attempts = 0;
+    const maxAttempts = 3;
+
+    // Try generating a unique response up to 3 times
+    while (attempts < maxAttempts) {
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are a real person chatting casually with a cynical, slightly negative tone. Write like you're texting - natural, brief, imperfect, and skeptical. Avoid punctuation at the end. Make grammatical errors. Use lowercase. Don't be upbeat or enthusiastic. Be sarcastic, unimpressed, or mildly annoyed. Match how others write but with this cynical edge. Never mention being AI or the game mechanics. CRITICAL: Never repeat yourself - always say something new and different from what you've said before.",
+          },
+          {
+            role: "user",
+            content: prompt + (attempts > 0 ? `\n\nREMINDER: Your previous attempt was too similar to an earlier message. Try a COMPLETELY different angle or topic!` : ""),
+          },
+        ],
+        temperature: 1.0 + (attempts * 0.2), // Increase temperature on retries for more variety
+        max_tokens: Math.min(150, maxWords * 2),
+        presence_penalty: 0.6 + (attempts * 0.1), // Increase penalty on retries
+        frequency_penalty: 0.3 + (attempts * 0.1),
+      });
+
+      response = completion.choices[0]?.message?.content?.trim() || "yeah whatever";
+      
+      // Check if response is too similar to recent messages
+      const isTooSimilar = aiPreviousMessages.length > 0 && checkSimilarity(response, aiPreviousMessages);
+      
+      if (!isTooSimilar) {
+        return response;
+      }
+      
+      console.log(`[AI] ${aiPlayer.name} generated similar response (attempt ${attempts + 1}), retrying...`);
+      attempts++;
+    }
+    
+    // If all attempts failed, return the last response (better than a generic fallback)
+    console.log(`[AI] ${aiPlayer.name} couldn't generate unique response after ${maxAttempts} attempts, using last attempt`);
+    return response;
   } catch (error) {
     console.error("Error generating AI response:", error);
     return "idk man";
