@@ -7,7 +7,7 @@ import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@sh
 import { startGame, runAITurn, calculateResults, checkVotingCompletion } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification, sendFeedbackEmail } from "./email";
-import { createAIPlayers } from "./ai-player";
+import { createAIPlayers, generateSpecificTopics } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
 import { BUILD_VERSION } from "./version";
@@ -77,6 +77,25 @@ const TOPICS = [
 
 // Track games that are pending auto-start to prevent duplicate starts
 const pendingAutoStarts = new Set<string>();
+
+// Cache for web-sourced topics
+let cachedTopics: string[] = [];
+let topicsCacheTimestamp: number = 0;
+const TOPICS_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+
+async function getTopics(): Promise<string[]> {
+  // Check if cache is still valid
+  if (cachedTopics.length > 0 && Date.now() - topicsCacheTimestamp < TOPICS_CACHE_DURATION) {
+    return cachedTopics;
+  }
+
+  // Generate fresh topics from web
+  console.log("[Topics] Cache expired or empty, fetching fresh topics from web...");
+  cachedTopics = await generateSpecificTopics();
+  topicsCacheTimestamp = Date.now();
+  
+  return cachedTopics;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/version", async (req, res) => {
@@ -558,7 +577,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
     
-    const topic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+    // Get topics from web or cache
+    const availableTopics = await getTopics();
+    const topic = availableTopics[Math.floor(Math.random() * availableTopics.length)];
     const playerId = randomUUID();
     const color = getPlayerColor(actualGameType, gender, 0);
 

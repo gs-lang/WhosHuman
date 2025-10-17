@@ -16,16 +16,8 @@ interface EventCache {
 const eventCache = new Map<string, EventCache>();
 const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
-async function getRecentEvents(topic: string): Promise<string> {
-  // Check cache first
-  const cached = eventCache.get(topic.toLowerCase());
-  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    return cached.events;
-  }
-
+async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
   try {
-    // Search for recent news/events related to the topic
-    const searchQuery = `recent news today ${topic}`;
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST',
       headers: {
@@ -33,44 +25,100 @@ async function getRecentEvents(topic: string): Promise<string> {
       },
       body: JSON.stringify({
         api_key: process.env.TAVILY_API_KEY,
-        query: searchQuery,
+        query,
         search_depth: 'basic',
-        max_results: 3,
+        max_results: maxResults,
         include_answer: false,
       }),
     });
 
     if (!response.ok) {
-      console.error(`[AI] Failed to fetch events for ${topic}: ${response.statusText}`);
-      return "";
+      console.error(`[Web Search] Failed to search for "${query}": ${response.statusText}`);
+      return null;
     }
 
-    const data = await response.json();
-    
-    if (!data.results || data.results.length === 0) {
-      return "";
-    }
-
-    // Format the results into a concise summary
-    const eventSummary = data.results
-      .slice(0, 3)
-      .map((r: any) => `- ${r.title}`)
-      .join("\n");
-
-    const eventsText = eventSummary ? `Recent events/news about ${topic}:\n${eventSummary}` : "";
-
-    // Cache the results
-    eventCache.set(topic.toLowerCase(), {
-      topic,
-      events: eventsText,
-      timestamp: Date.now(),
-    });
-
-    return eventsText;
+    return await response.json();
   } catch (error) {
-    console.error(`[AI] Error fetching events for ${topic}:`, error);
+    console.error(`[Web Search] Error searching for "${query}":`, error);
+    return null;
+  }
+}
+
+async function getRecentEvents(topic: string): Promise<string> {
+  // Check cache first
+  const cached = eventCache.get(topic.toLowerCase());
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return cached.events;
+  }
+
+  const data = await searchWeb(`recent news today ${topic}`, 3);
+  
+  if (!data || !data.results || data.results.length === 0) {
     return "";
   }
+
+  // Format the results into a concise summary
+  const eventSummary = data.results
+    .slice(0, 3)
+    .map((r: any) => `- ${r.title}`)
+    .join("\n");
+
+  const eventsText = eventSummary ? `Recent events/news about ${topic}:\n${eventSummary}` : "";
+
+  // Cache the results
+  eventCache.set(topic.toLowerCase(), {
+    topic,
+    events: eventsText,
+    timestamp: Date.now(),
+  });
+
+  return eventsText;
+}
+
+// Generate specific topics from trending news
+export async function generateSpecificTopics(): Promise<string[]> {
+  const topics: string[] = [];
+  
+  // Search categories for diverse topics
+  const searchQueries = [
+    "trending sports news today",
+    "latest celebrity news gossip today",
+    "viral social media trending today",
+    "breaking entertainment news today",
+    "trending pop culture today"
+  ];
+
+  try {
+    for (const query of searchQueries) {
+      const data = await searchWeb(query, 2);
+      
+      if (data && data.results && data.results.length > 0) {
+        // Extract specific topics from headlines
+        data.results.forEach((result: any) => {
+          const title = result.title;
+          // Create a conversational topic from the headline
+          topics.push(title);
+        });
+      }
+    }
+
+    // If we got topics from web, return them
+    if (topics.length > 0) {
+      console.log(`[Topics] Generated ${topics.length} web-sourced topics`);
+      return topics;
+    }
+  } catch (error) {
+    console.error("[Topics] Error generating web-sourced topics:", error);
+  }
+
+  // Fallback to generic topics if web search fails
+  return [
+    "Last night's championship game",
+    "The outfit at the awards show last night",
+    "That viral TikTok everyone's talking about",
+    "The latest celebrity breakup",
+    "Reality TV drama from last night",
+  ];
 }
 
 export async function generateAIResponse(
@@ -155,12 +203,24 @@ ${aiPreviousMessages.map((m, i) => `${i + 1}. "${m}"`).join("\n")}
 DO NOT repeat yourself! Say something NEW and DIFFERENT. Use fresh words, different angles, new reactions. If you've already commented on the topic, find a new aspect to discuss or react to what others just said instead.`
     : "";
 
+  // Get recent events related to the topic
+  const recentEvents = await getRecentEvents(game.topic);
+  const eventContext = recentEvents 
+    ? `
+
+REAL EVENTS - USE THESE:
+${recentEvents}
+
+Reference these SPECIFIC events/news when talking about the topic. Don't be generic - mention actual names, scores, details from these headlines!`
+    : "";
+
   const prompt = `You're ${aiPlayer.name}, chatting naturally about ${game.topic}.
 
 ${conversationHistory ? `Recent chat:\n${conversationHistory}\n` : "You're the first to speak!"}
 ${learnedInsights}
 ${styleAnalysis}
 ${repetitionWarning}
+${eventContext}
 
 HOW TO RESPOND:
 - ${minWords}-${maxWords} words total
