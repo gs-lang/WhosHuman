@@ -2,15 +2,9 @@ import { WebSocketServer } from "ws";
 import type { Game, Message, Player } from "@shared/schema";
 import { storage } from "./storage";
 import { randomUUID } from "crypto";
-import { generateAIResponse, createAIPlayers } from "./ai-player";
+import { generateAIResponse, createAIPlayers, PLAYER_COLORS } from "./ai-player";
 import { handleFirstRoundMatches, handleSecondRoundResults } from "./match-orchestrator";
 import { analyzeAndLearnFromGame } from "./ai-learning";
-
-const PLAYER_COLORS = [
-  "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
-  "#10b981", "#f43f5e", "#a855f7", "#14b8a6",
-  "#f97316", "#ec4899"
-];
 
 export async function startGame(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);

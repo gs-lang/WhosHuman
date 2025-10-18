@@ -7,7 +7,7 @@ import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@sh
 import { startGame, runAITurn, calculateResults, checkVotingCompletion } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification, sendFeedbackEmail } from "./email";
-import { createAIPlayers, generateSpecificTopics } from "./ai-player";
+import { createAIPlayers, generateSpecificTopics, PLAYER_COLORS, MALE_COLORS, FEMALE_COLORS } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
 import { BUILD_VERSION } from "./version";
@@ -17,16 +17,6 @@ interface WSClient extends WebSocket {
   gameId?: string;
   playerName?: string;
 }
-
-const PLAYER_COLORS = [
-  "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
-  "#10b981", "#f43f5e", "#a855f7", "#14b8a6",
-  "#f97316", "#ec4899"
-];
-
-// Gender-based color palettes for Singles games
-const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
-const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
 
 function getPlayerColor(gameType: string, gender: string | undefined, playerIndex: number): string {
   if (gameType === "singles" && gender) {
@@ -176,17 +166,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(waitlist);
   });
 
-  function isValidEmailForBalance(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-
   app.get("/api/player-balance/:identifier", async (req, res) => {
     try {
       const { identifier } = req.params;
       
       // Only valid email users can have persistent balances
-      if (!identifier || !isValidEmailForBalance(identifier)) {
+      if (!identifier || !isValidEmail(identifier)) {
         res.status(400).json({ error: "Valid email required for persistent balance" });
         return;
       }
@@ -233,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { identifier } = req.params;
       
-      if (!identifier || !isValidEmailForBalance(identifier)) {
+      if (!identifier || !isValidEmail(identifier)) {
         res.status(400).json({ error: "Valid email required" });
         return;
       }

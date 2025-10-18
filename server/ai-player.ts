@@ -330,9 +330,16 @@ function generateRandomName(): string {
   return `${firstName} ${lastName}`;
 }
 
+// Player color constants - centralized for use across the application
+export const PLAYER_COLORS = [
+  "#8b5cf6", "#06b6d4", "#f59e0b", "#ef4444", 
+  "#10b981", "#f43f5e", "#a855f7", "#14b8a6",
+  "#f97316", "#ec4899"
+];
+
 // Gender-based color palettes for Singles games
-const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
-const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
+export const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
+export const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
 
 function getPlayerColor(gameType: string, gender: string | undefined, genderIndex: number, generalIndex: number, colors: string[]): string {
   if (gameType === "singles" && gender) {
