@@ -263,7 +263,7 @@ export class MemStorage implements IStorage {
     
     return this.createPlayerAccount({
       identifier,
-      balance: 300,
+      totalPoints: 0,
       gamesPlayed: 0,
       gamesWon: 0,
     });
