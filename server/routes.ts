@@ -887,10 +887,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return;
     }
 
-    // Enforce exactly 2 votes per player
-    if (!votedForIds || !Array.isArray(votedForIds) || votedForIds.length !== 2) {
-      console.log(`Vote rejected: must vote for exactly 2 players, received ${votedForIds?.length || 0}`);
-      ws.send(JSON.stringify({ type: 'error', message: 'You must vote for exactly 2 players' }));
+    // Allow 0, 1, or 2 votes per player
+    if (!Array.isArray(votedForIds) || votedForIds.length > 2) {
+      console.log(`Vote rejected: must vote for 0-2 players, received ${votedForIds?.length || 0}`);
+      ws.send(JSON.stringify({ type: 'error', message: 'You can vote for up to 2 players' }));
       return;
     }
 

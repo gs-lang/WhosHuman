@@ -60,7 +60,7 @@ export default function VoteConnected() {
     : null;
 
   const handleVote = () => {
-    if (selectedPlayers.length === 2 && (timeLeft === null || timeLeft > 0)) {
+    if (selectedPlayers.length <= 2 && (timeLeft === null || timeLeft > 0)) {
       vote(selectedPlayers, meetIRLSelections);
     }
   };
@@ -128,7 +128,7 @@ export default function VoteConnected() {
             <p className="text-muted-foreground">
               {hasVoted 
                 ? "Vote submitted! Waiting for other players..."
-                : "Select exactly 2 players you think are AI. Earn 1 point for each correct vote!"}
+                : "Select up to 2 players you think are AI. Earn 1 point for each correct vote!"}
             </p>
           </div>
         </Card>
@@ -156,7 +156,7 @@ export default function VoteConnected() {
             <div className="mb-6">
               <h3 className="text-lg font-display font-semibold mb-3">Who do you think is AI?</h3>
               <p className="text-sm text-muted-foreground mb-3">
-                Select exactly 2 players. {selectedPlayers.length}/2 selected
+                Select up to 2 players (optional). {selectedPlayers.length}/2 selected
               </p>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {votablePlayers.map((player) => (
@@ -241,28 +241,23 @@ export default function VoteConnected() {
             )}
 
             <div className="flex flex-col items-center gap-3">
-              {selectedPlayers.length !== 2 && (
-                <p className="text-sm text-muted-foreground">
-                  {selectedPlayers.length === 0 
-                    ? "Select 2 players to vote" 
-                    : selectedPlayers.length === 1 
-                      ? "Select 1 more player" 
+              <p className="text-sm text-muted-foreground">
+                {selectedPlayers.length === 0 
+                  ? "You can skip voting or select up to 2 players" 
+                  : selectedPlayers.length === 1 
+                    ? "You can submit now or select 1 more player" 
+                    : selectedPlayers.length === 2
+                      ? "Maximum selections reached - ready to submit!"
                       : `${selectedPlayers.length} selected (max 2)`}
-                </p>
-              )}
-              {selectedPlayers.length === 2 && (
-                <p className="text-sm text-chart-3">
-                  Ready to submit!
-                </p>
-              )}
+              </p>
               <Button
                 size="lg"
-                disabled={selectedPlayers.length !== 2 || timeLeft === 0}
+                disabled={timeLeft === 0}
                 onClick={handleVote}
                 className="px-8"
                 data-testid="button-submit-vote"
               >
-                {timeLeft === 0 ? "Time Expired" : "Submit Vote"}
+                {timeLeft === 0 ? "Time Expired" : selectedPlayers.length === 0 ? "Skip Voting" : "Submit Vote"}
               </Button>
             </div>
           </>
