@@ -7,7 +7,7 @@ import type { Game, Player, Message, PlayerAccount, ActivitySnapshot } from "@sh
 import { startGame, runAITurn, calculateResults, checkVotingCompletion } from "./game-flow";
 import { insertFeedbackSchema, insertBetaTesterSchema, insertWaitlistSchema } from "@shared/schema";
 import { sendBetaTesterWelcomeEmail, sendWaitlistNotification, sendFeedbackEmail } from "./email";
-import { createAIPlayers, generateSpecificTopics, PLAYER_COLORS, MALE_COLORS, FEMALE_COLORS } from "./ai-player";
+import { createAIPlayers, generateSpecificTopics, PLAYER_COLORS, getPlayerColor } from "./ai-player";
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
 import { BUILD_VERSION } from "./version";
@@ -16,17 +16,6 @@ interface WSClient extends WebSocket {
   playerId?: string;
   gameId?: string;
   playerName?: string;
-}
-
-function getPlayerColor(gameType: string, gender: string | undefined, playerIndex: number): string {
-  if (gameType === "singles" && gender) {
-    if (gender.toLowerCase() === "male") {
-      return MALE_COLORS[playerIndex % MALE_COLORS.length];
-    } else if (gender.toLowerCase() === "female") {
-      return FEMALE_COLORS[playerIndex % FEMALE_COLORS.length];
-    }
-  }
-  return PLAYER_COLORS[playerIndex % PLAYER_COLORS.length];
 }
 
 // Track games that are pending auto-start to prevent duplicate starts

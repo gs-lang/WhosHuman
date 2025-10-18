@@ -341,7 +341,20 @@ export const PLAYER_COLORS = [
 export const MALE_COLORS = ["#3b82f6", "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af"];
 export const FEMALE_COLORS = ["#ec4899", "#f472b6", "#d946ef", "#c026d3", "#a21caf"];
 
-function getPlayerColor(gameType: string, gender: string | undefined, genderIndex: number, generalIndex: number, colors: string[]): string {
+// Helper function for getting player color based on game type and gender
+export function getPlayerColor(gameType: string, gender: string | undefined, playerIndex: number): string {
+  if (gameType === "singles" && gender) {
+    if (gender.toLowerCase() === "male") {
+      return MALE_COLORS[playerIndex % MALE_COLORS.length];
+    } else if (gender.toLowerCase() === "female") {
+      return FEMALE_COLORS[playerIndex % FEMALE_COLORS.length];
+    }
+  }
+  return PLAYER_COLORS[playerIndex % PLAYER_COLORS.length];
+}
+
+// Internal helper for AI player creation with custom color arrays
+function getPlayerColorInternal(gameType: string, gender: string | undefined, genderIndex: number, generalIndex: number, colors: string[]): string {
   if (gameType === "singles" && gender) {
     if (gender.toLowerCase() === "male") {
       return MALE_COLORS[genderIndex % MALE_COLORS.length];
@@ -392,10 +405,10 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
     let color: string;
     if (gameType === "singles" && gender) {
       if (gender === "male") {
-        color = getPlayerColor(gameType, gender, currentMaleCount, 0, colors);
+        color = getPlayerColorInternal(gameType, gender, currentMaleCount, 0, colors);
         currentMaleCount++;
       } else {
-        color = getPlayerColor(gameType, gender, currentFemaleCount, 0, colors);
+        color = getPlayerColorInternal(gameType, gender, currentFemaleCount, 0, colors);
         currentFemaleCount++;
       }
     } else {
