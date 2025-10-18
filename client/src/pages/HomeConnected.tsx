@@ -206,10 +206,10 @@ export default function HomeConnected() {
     
     // Check balance for paid games
     if (gameMode === "paid" && trimmedEmail && playerBalance) {
-      if (playerBalance.balance < selectedBuyIn) {
+      if (playerBalance.totalPoints < selectedBuyIn) {
         toast({
           title: "Insufficient Balance",
-          description: `You need ${selectedBuyIn} points but only have ${playerBalance.balance} points.`,
+          description: `You need ${selectedBuyIn} points but only have ${playerBalance.totalPoints} points.`,
           variant: "destructive",
         });
         return;
@@ -497,83 +497,12 @@ export default function HomeConnected() {
 
         {playWindow && playWindow.isWithinWindow && (
           <div className="mb-8">
-          <h3 className="text-2xl font-display font-bold mb-4">Join a Game</h3>
-          <div className="grid md:grid-cols-2 gap-6">
-            <Card className="border-chart-5/50">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl">Cocktail Party for Singles</CardTitle>
-                <CardDescription>Meet real people while spotting AI</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Input
-                  type="number"
-                  placeholder="Your age (18+) *"
-                  min="18"
-                  max="99"
-                  value={playerAge}
-                  onChange={(e) => setPlayerAge(e.target.value)}
-                  data-testid="input-singles-age"
-                />
-                <select 
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" 
-                  value={playerGender}
-                  onChange={(e) => setPlayerGender(e.target.value)}
-                  data-testid="select-singles-gender"
-                >
-                  <option value="">Select gender *</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="non-binary">Non-binary</option>
-                  <option value="other">Other</option>
-                  <option value="prefer-not-to-say">Prefer not to say</option>
-                </select>
-                <Input
-                  placeholder="Your city *"
-                  value={playerCity}
-                  onChange={(e) => setPlayerCity(e.target.value)}
-                  data-testid="input-singles-city"
-                />
-                <Input
-                  type="email"
-                  placeholder="Your email *"
-                  value={playerEmail}
-                  onChange={(e) => setPlayerEmail(e.target.value)}
-                  data-testid="input-singles-email"
-                />
-                {playerBalance && (
-                  <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-player-balance">
-                    <span className="text-sm font-medium">Your Balance:</span>
-                    <div className="flex items-center gap-1">
-                      <DollarSign className="w-4 h-4 text-chart-3" />
-                      <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
-                    </div>
-                  </div>
-                )}
-                <Button 
-                  size="lg"
-                  onClick={() => handleJoinParty("singles")}
-                  disabled={!playerAge.trim() || !playerGender || !playerCity.trim() || !playerEmail.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
-                  className="w-full"
-                  data-testid="button-join-singles"
-                >
-                  {matchmakingStatus === "finding" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-                  {matchmakingStatus === "joining" && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-                  {matchmakingStatus === "idle" && <Sparkles className="w-5 h-5 mr-2" />}
-                  {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
-                  {matchmakingStatus === "finding" && "Finding game..."}
-                  {matchmakingStatus === "joining" && "Joining game..."}
-                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "games open 7pm PT" : "Join Party")}
-                </Button>
-                <p className="text-xs text-muted-foreground text-center -mt-1">
-                  * All fields required
-                </p>
-              </CardContent>
-            </Card>
-
+          <h3 className="text-2xl font-display font-bold mb-4 text-center">Join a Game</h3>
+          <div className="max-w-md mx-auto">
             <Card className="border-primary/50">
               <CardHeader className="pb-4">
-                <CardTitle className="text-xl">Regular Game</CardTitle>
-                <CardDescription>Quick anonymous play</CardDescription>
+                <CardTitle className="text-xl">COCKTAIL PARTY</CardTitle>
+                <CardDescription>Spot the AI among real players</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Input
@@ -585,10 +514,10 @@ export default function HomeConnected() {
                 />
                 {playerBalance && (
                   <div className="flex items-center justify-between p-3 bg-chart-3/10 border border-chart-3/30 rounded-lg" data-testid="display-regular-balance">
-                    <span className="text-sm font-medium">Your Balance:</span>
+                    <span className="text-sm font-medium">Your Points:</span>
                     <div className="flex items-center gap-1">
                       <DollarSign className="w-4 h-4 text-chart-3" />
-                      <span className="text-lg font-bold text-foreground">{playerBalance.balance} pts</span>
+                      <span className="text-lg font-bold text-foreground">{playerBalance.totalPoints} pts</span>
                     </div>
                   </div>
                 )}
