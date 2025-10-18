@@ -11,6 +11,7 @@ import { createAIPlayers, generateSpecificTopics, PLAYER_COLORS, getPlayerColor 
 import { handleConsentResponse as processConsent } from "./match-orchestrator";
 import { checkPlayWindow, formatPlayWindowMessage } from "@shared/timeUtils";
 import { BUILD_VERSION } from "./version";
+import { triggerBroadcastNow, getSchedulerStatus } from "./scheduler";
 
 interface WSClient extends WebSocket {
   playerId?: string;
@@ -153,6 +154,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/waitlist", async (req, res) => {
     const waitlist = await storage.getUnnotifiedWaitlist();
     res.json(waitlist);
+  });
+
+  // Email broadcast endpoints
+  app.post("/api/broadcast/trigger", async (req, res) => {
+    try {
+      console.log("🎯 Manual broadcast triggered via API");
+      const result = await triggerBroadcastNow();
+      res.json({
+        success: result.success,
+        message: result.success 
+          ? `Successfully sent ${result.successfulSends} emails` 
+          : `Broadcast failed: ${result.errors.join(", ")}`,
+        details: result,
+      });
+    } catch (error: any) {
+      console.error("Error triggering broadcast:", error);
+      res.status(500).json({ 
+        success: false,
+        error: error.message || "Failed to trigger broadcast" 
+      });
+    }
+  });
+
+  app.get("/api/broadcast/status", async (req, res) => {
+    try {
+      const schedulerStatus = getSchedulerStatus();
+      const campaignState = await storage.getCampaignState();
+      const allEmails = await storage.getAllEmails();
+      
+      res.json({
+        scheduler: schedulerStatus,
+        campaign: campaignState || { enabled: false, message: "No campaign state found" },
+        emailCount: allEmails.length,
+        sampleEmails: allEmails.slice(0, 5), // Show first 5 for verification
+      });
+    } catch (error: any) {
+      console.error("Error getting broadcast status:", error);
+      res.status(500).json({ 
+        error: error.message || "Failed to get broadcast status" 
+      });
+    }
   });
 
   app.get("/api/player-balance/:identifier", async (req, res) => {
