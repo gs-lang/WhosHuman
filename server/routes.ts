@@ -499,7 +499,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const windowMessage = formatPlayWindowMessage();
       ws.send(JSON.stringify({ 
         type: 'error', 
-        message: `Games are only available 7pm-8pm PST daily. ${windowMessage}` 
+        message: `Games are only available 7pm-8pm PT daily. ${windowMessage}` 
       }));
       return;
     }
@@ -653,7 +653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const windowMessage = formatPlayWindowMessage();
       ws.send(JSON.stringify({ 
         type: 'error', 
-        message: `Games are only available 7pm-8pm PST daily. ${windowMessage}` 
+        message: `Games are only available 7pm-8pm PT daily. ${windowMessage}` 
       }));
       return false;
     }

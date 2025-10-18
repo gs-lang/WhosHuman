@@ -30,7 +30,7 @@ export const emailTemplates: EmailTemplate[] = [
         </div>
         <div class="content">
           <p><strong>COCKTAIL PARTY is LIVE right now!</strong></p>
-          <p>For the next hour (7pm-8pm PST), you can:</p>
+          <p>For the next hour (7pm-8pm PT), you can:</p>
           <ul>
             <li>Chat with real people and AI in real-time</li>
             <li>Test your social deduction skills</li>
@@ -46,7 +46,7 @@ export const emailTemplates: EmailTemplate[] = [
           </p>
         </div>
         <div class="footer">
-          <p>COCKTAIL PARTY runs daily from 7pm-8pm PST</p>
+          <p>COCKTAIL PARTY runs daily from 7pm-8pm PT</p>
         </div>
       </body>
       </html>
@@ -54,7 +54,7 @@ export const emailTemplates: EmailTemplate[] = [
     getText: (joinUrl: string) => `
 🍸 COCKTAIL PARTY is LIVE right now!
 
-The games are happening for the next hour (7pm-8pm PST).
+The games are happening for the next hour (7pm-8pm PT).
 
 Join now to:
 - Chat with real people and AI in real-time
@@ -67,7 +67,7 @@ JOIN A GAME: ${joinUrl}
 Pro tip: Share this with friends! The more players, the more fun.
 Forward this email or send them the link: ${joinUrl}
 
-COCKTAIL PARTY runs daily from 7pm-8pm PST
+COCKTAIL PARTY runs daily from 7pm-8pm PT
     `,
   },
   {
@@ -100,7 +100,7 @@ COCKTAIL PARTY runs daily from 7pm-8pm PST
             <strong>🎯 Tonight's Challenge:</strong> Some players have a 70%+ detection rate. Can you beat them?
           </div>
           <p style="text-align: center;">
-            <a href="${joinUrl}" class="cta-button">PLAY NOW (7pm-8pm PST)</a>
+            <a href="${joinUrl}" class="cta-button">PLAY NOW (7pm-8pm PT)</a>
           </p>
           <p><strong>Bring your crew:</strong> Games are better with friends. Send them this link and jump into a game together:</p>
           <p style="background: white; padding: 15px; border-radius: 5px; word-break: break-all;">
@@ -109,7 +109,7 @@ COCKTAIL PARTY runs daily from 7pm-8pm PST
           <p style="font-size: 14px; color: #666;">Don't forget: Singles mode is available if you're looking to meet someone special while playing!</p>
         </div>
         <div class="footer">
-          <p>Daily games: 7pm-8pm PST</p>
+          <p>Daily games: 7pm-8pm PT</p>
         </div>
       </body>
       </html>
@@ -123,13 +123,13 @@ Right now, players are chatting, laughing, and trying to figure out who's real a
 
 🎯 Tonight's Challenge: Some players have a 70%+ detection rate. Can you beat them?
 
-PLAY NOW (7pm-8pm PST): ${joinUrl}
+PLAY NOW (7pm-8pm PT): ${joinUrl}
 
 Bring your crew: Games are better with friends. Send them this link: ${joinUrl}
 
 P.S. Singles mode is available if you're looking to meet someone special while playing!
 
-Daily games: 7pm-8pm PST
+Daily games: 7pm-8pm PT
     `,
   },
   {
@@ -171,7 +171,7 @@ Daily games: 7pm-8pm PST
           </p>
         </div>
         <div class="footer">
-          <p>Open for play: 7pm-8pm PST every day</p>
+          <p>Open for play: 7pm-8pm PT every day</p>
         </div>
       </body>
       </html>
@@ -191,7 +191,7 @@ JOIN THE CONVERSATION: ${joinUrl}
 Better together: Invite friends and see who's better at spotting AI.
 Share this link: ${joinUrl}
 
-Open for play: 7pm-8pm PST every day
+Open for play: 7pm-8pm PT every day
     `,
   },
   {
@@ -241,7 +241,7 @@ Open for play: 7pm-8pm PST every day
           <p style="font-size: 14px; color: #666; font-style: italic;">Quick tip: The AI have gotten smarter. Some players swear they're getting harder to spot each day...</p>
         </div>
         <div class="footer">
-          <p>Game window: 7pm-8pm PST daily</p>
+          <p>Game window: 7pm-8pm PT daily</p>
         </div>
       </body>
       </html>
@@ -262,7 +262,7 @@ Copy and share this link: ${joinUrl}
 
 Quick tip: The AI have gotten smarter. Some players swear they're getting harder to spot each day...
 
-Game window: 7pm-8pm PST daily
+Game window: 7pm-8pm PT daily
     `,
   },
 ];

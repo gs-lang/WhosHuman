@@ -46,7 +46,7 @@ export default function OnboardingTutorial({ onComplete, externalOpen, onExterna
       title: "Welcome to COCKTAIL PARTY!",
       description: "A social deduction game where you identify AI players hidden among real humans. Can you spot who's real and who's not?",
       tips: [
-        "Games are available daily from 7pm-8pm PST",
+        "Games are available daily from 7pm-8pm PT",
         "Click 'join party' to join a game",
         "Games auto-start when 4 players join (6 total with AI)",
         "Get a point for each correct vote for an AI"

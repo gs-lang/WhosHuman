@@ -2,7 +2,7 @@ import cron, { type ScheduledTask } from "node-cron";
 import { broadcastDailyEmail } from "./email-broadcast";
 
 // Configuration
-const CRON_EXPRESSION = process.env.BROADCAST_CRON || "57 18 * * *"; // Default: 6:57pm PST (using server time, adjust as needed)
+const CRON_EXPRESSION = process.env.BROADCAST_CRON || "57 18 * * *"; // Default: 6:57pm PT (using server time, adjust as needed)
 const BASE_URL = process.env.BROADCAST_JOIN_URL || "https://cocktailparty.replit.app";
 const APP_VERSION = "2.0.0"; // Update this when deploying new versions
 const JOIN_URL = `${BASE_URL}?v=${APP_VERSION}`; // Cache-busting parameter
@@ -55,7 +55,7 @@ export function startScheduler() {
       }
     },
     {
-      timezone: "America/Los_Angeles", // PST/PDT timezone
+      timezone: "America/Los_Angeles", // Pacific Time (PT) timezone
     }
   );
 

@@ -2,7 +2,7 @@ export interface PlayWindowInfo {
   isWithinWindow: boolean;
   nextWindowStart: Date;
   nextWindowEnd: Date;
-  currentPSTTime: Date;
+  currentPTTime: Date;
 }
 
 export function checkPlayWindow(): PlayWindowInfo {
@@ -39,7 +39,7 @@ export function checkPlayWindow(): PlayWindowInfo {
     const baseDate = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
     baseDate.setUTCDate(baseDate.getUTCDate() + daysFromNow);
     
-    // Try both PST (-08:00) and PDT (-07:00) offsets
+    // Try both PT standard (-08:00) and daylight (-07:00) offsets
     const pstDate = new Date(`${baseDate.getUTCFullYear()}-${String(baseDate.getUTCMonth() + 1).padStart(2, '0')}-${String(baseDate.getUTCDate()).padStart(2, '0')}T${String(targetHourPacific).padStart(2, '0')}:00:00-08:00`);
     const pdtDate = new Date(`${baseDate.getUTCFullYear()}-${String(baseDate.getUTCMonth() + 1).padStart(2, '0')}-${String(baseDate.getUTCDate()).padStart(2, '0')}T${String(targetHourPacific).padStart(2, '0')}:00:00-07:00`);
     
@@ -76,7 +76,7 @@ export function checkPlayWindow(): PlayWindowInfo {
     isWithinWindow,
     nextWindowStart,
     nextWindowEnd,
-    currentPSTTime: now,
+    currentPTTime: now,
   };
 }
 
@@ -84,7 +84,7 @@ export function formatPlayWindowMessage(): string {
   const { isWithinWindow, nextWindowStart } = checkPlayWindow();
   
   if (isWithinWindow) {
-    return "Games are open! Play until 8pm PST";
+    return "Games are open! Play until 8pm PT";
   }
   
   const now = new Date();
