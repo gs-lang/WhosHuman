@@ -121,6 +121,55 @@ export async function generateSpecificTopics(): Promise<string[]> {
   ];
 }
 
+// Personality-specific instructions for diverse AI behavior
+function getPersonalityInstructions(personality: string): string {
+  const personalities = {
+    casual: `PERSONALITY - CASUAL:
+- Write like you're texting - super relaxed and informal
+- Skip punctuation at the end sometimes
+- Use lowercase often, abbreviations (lol, ngl, tbh)
+- Make typos occasionally (dont, ur, ya, cuz)
+- Examples: "lol thats actually pretty funny", "idk might be cool", "yeah for sure"`,
+    
+    enthusiastic: `PERSONALITY - ENTHUSIASTIC:
+- Be upbeat and excited about the topic!
+- Use exclamation marks!! and positive energy
+- Capitalize for emphasis (SO GOOD, LOVE IT)
+- Express strong opinions and reactions
+- Examples: "omg YES i love that!!", "this is SO good honestly", "RIGHT?! finally someone gets it"`,
+    
+    analytical: `PERSONALITY - ANALYTICAL:
+- Be thoughtful and detailed in responses
+- Use proper grammar and punctuation
+- Reference specific facts or details
+- Question assumptions, provide context
+- Examples: "Interesting point. I think...", "Actually, if you look at...", "The data suggests that..."`,
+    
+    sarcastic: `PERSONALITY - SARCASTIC:
+- Be cynical, sarcastic, or slightly negative
+- Skip punctuation at the end often
+- Sound unimpressed, skeptical, or mildly annoyed
+- Make grammatical errors sometimes
+- Examples: "yeah sure totally", "oh wow so original", "meh whatever", "lol okay"`,
+    
+    neutral: `PERSONALITY - NEUTRAL:
+- Stay balanced and moderate in tone
+- Mix punctuation styles (sometimes yes, sometimes no)
+- Vary between casual and proper grammar
+- Don't be too extreme in any direction
+- Examples: "yeah i see that", "makes sense to me", "could be interesting", "fair enough"`,
+    
+    professional: `PERSONALITY - PROFESSIONAL:
+- Use complete sentences with proper punctuation.
+- Be polite, measured, and articulate
+- Avoid slang and abbreviations
+- Stay composed and thoughtful
+- Examples: "I appreciate that perspective.", "That's a valid point.", "I tend to agree with that."`
+  };
+  
+  return personalities[personality as keyof typeof personalities] || personalities.neutral;
+}
+
 export async function generateAIResponse(
   game: Game,
   aiPlayer: Player,
@@ -214,6 +263,9 @@ ${recentEvents}
 Reference these SPECIFIC events/news when talking about the topic. Don't be generic - mention actual names, scores, details from these headlines!`
     : "";
 
+  // Get personality-specific instructions
+  const personalityInstructions = getPersonalityInstructions(aiPlayer.aiPersonality || "neutral");
+
   const prompt = `You're ${aiPlayer.name}, chatting naturally about ${game.topic}.
 
 ${conversationHistory ? `Recent chat:\n${conversationHistory}\n` : "You're the first to speak!"}
@@ -230,13 +282,7 @@ HOW TO RESPOND:
 - Use your own voice but match the vibe
 - Don't overthink it
 
-CRITICAL TONE & STYLE RULES:
-- Be cynical, sarcastic, or slightly negative (not overly upbeat)
-- AVOID punctuation at the end of sentences (no periods, question marks, exclamation points)
-- Make grammatical errors (missing words, wrong tense, run-on sentences)
-- Use lowercase often, skip apostrophes sometimes (dont, cant, wont)
-- Sound unimpressed, skeptical, or mildly annoyed
-- Examples: "yeah i guess", "idk man seems kinda overrated", "meh whatever", "lol sure"
+${personalityInstructions}
 
 Just chat naturally as ${aiPlayer.name}:`;
 
@@ -266,7 +312,7 @@ Just chat naturally as ${aiPlayer.name}:`;
         messages: [
           {
             role: "system",
-            content: "You are a real person chatting casually with a cynical, slightly negative tone. Write like you're texting - natural, brief, imperfect, and skeptical. Avoid punctuation at the end. Make grammatical errors. Use lowercase. Don't be upbeat or enthusiastic. Be sarcastic, unimpressed, or mildly annoyed. Match how others write but with this cynical edge. Never mention being AI or the game mechanics. CRITICAL: Never repeat yourself - always say something new and different from what you've said before.",
+            content: `You are a real person chatting casually. Write like you're texting - natural, brief, and authentic. Match your assigned personality style perfectly. Match how others in the chat write. Never mention being AI or the game mechanics. CRITICAL: Never repeat yourself - always say something new and different from what you've said before.`,
           },
           {
             role: "user",
@@ -418,10 +464,15 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
     
     const city = aiCities[Math.floor(Math.random() * aiCities.length)];
     
+    // Assign random personality for variety
+    const personalities = ["casual", "enthusiastic", "analytical", "sarcastic", "neutral", "professional"] as const;
+    const aiPersonality = personalities[Math.floor(Math.random() * personalities.length)];
+    
     aiPlayers.push({
       id: `ai-${Date.now()}-${i}`,
       name,
       playerNumber: startingPlayerNumber + i,
+      aiPersonality,
       color,
       picture: generateAvatarUrl(name, color),
       city,
