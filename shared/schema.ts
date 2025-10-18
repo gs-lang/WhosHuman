@@ -18,6 +18,7 @@ export const playerSchema = z.object({
   messageCount: z.number().default(0),
   lastActivityTime: z.string().optional(),
   inactivityWarningGiven: z.boolean().default(false),
+  aiPersonality: z.enum(["casual", "enthusiastic", "analytical", "sarcastic", "neutral", "professional"]).optional(),
 });
 
 export const messageSchema = z.object({
