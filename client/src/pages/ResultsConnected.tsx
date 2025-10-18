@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer, Loader2 } from "lucide-react";
+import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer, Loader2, Vote, CheckCircle2, XCircle, Home } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import PotDisplay from "@/components/PotDisplay";
@@ -217,6 +217,71 @@ export default function ResultsConnected() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Vote className="w-5 h-5" />
+              Vote Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {Object.entries(game.votes).map(([voterId, votes]) => {
+                const voter = game.players.find(p => p.id === voterId);
+                if (!voter) return null;
+                
+                const displayName = getPlayerDisplayName(voter, new Set(), game);
+                const votedForAI = votes.filter(voteId => game.aiPlayerIds.includes(voteId)).length;
+                const correctVotes = votedForAI > 0;
+                const isAI = game.aiPlayerIds.includes(voterId);
+                
+                return (
+                  <div
+                    key={voterId}
+                    className="p-3 rounded-lg border"
+                    data-testid={`vote-breakdown-${displayName.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <PlayerAvatar name={voter.name} color={voter.color} size="sm" />
+                        <span className="font-semibold text-sm">{displayName}</span>
+                        {voter.id === playerId && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                        {isAI && (
+                          <Badge variant="destructive" className="text-xs">AI</Badge>
+                        )}
+                      </div>
+                      {!isAI && correctVotes ? (
+                        <CheckCircle2 className="w-5 h-5 text-chart-3" />
+                      ) : !isAI ? (
+                        <XCircle className="w-5 h-5 text-muted-foreground" />
+                      ) : null}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      Voted for: {votes.map((voteId, idx) => {
+                        const votedPlayer = game.players.find(p => p.id === voteId);
+                        if (!votedPlayer) return null;
+                        const votedName = getPlayerDisplayName(votedPlayer, new Set(), game);
+                        const votedIsAI = game.aiPlayerIds.includes(voteId);
+                        return (
+                          <span key={voteId}>
+                            {idx > 0 && ", "}
+                            <span className={votedIsAI ? "font-semibold text-chart-3" : ""}>
+                              {votedName}
+                            </span>
+                            {votedIsAI && " ✓"}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
         {winners.length > 0 && (
           <Card className="border-chart-3/50">
             <CardHeader>
@@ -316,6 +381,17 @@ export default function ResultsConnected() {
             disabled={!autoQueueCancelled && autoQueueCountdown <= 3}
           >
             Play Again
+          </Button>
+
+          <Button 
+            size="lg" 
+            variant="outline"
+            onClick={handleLeave} 
+            className="w-full" 
+            data-testid="button-return-lobby"
+          >
+            <Home className="w-4 h-4 mr-2" />
+            Return to Lobby
           </Button>
           
           <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>

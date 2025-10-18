@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import VotingCard from "@/components/VotingCard";
 import PotDisplay from "@/components/PotDisplay";
 import ThemeToggle from "@/components/ThemeToggle";
-import { LogOut, Heart } from "lucide-react";
+import { LogOut, Heart, Clock } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import { getPlayerDisplayName } from "@/lib/playerUtils";
 
@@ -15,6 +15,7 @@ export default function VoteConnected() {
   const [, setLocation] = useLocation();
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [meetIRLSelections, setMeetIRLSelections] = useState<string[]>([]);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const { game, playerId, vote, leaveGame } = useWebSocketContext();
 
   useEffect(() => {
@@ -26,6 +27,23 @@ export default function VoteConnected() {
       setLocation(`/game/${game.id}`);
     }
   }, [game, setLocation]);
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (!game?.votingDeadline) return;
+    
+    const updateCountdown = () => {
+      const now = new Date().getTime();
+      const deadline = new Date(game.votingDeadline!).getTime();
+      const secondsLeft = Math.max(0, Math.floor((deadline - now) / 1000));
+      setTimeLeft(secondsLeft);
+    };
+    
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    
+    return () => clearInterval(interval);
+  }, [game?.votingDeadline]);
 
   if (!game) return null;
 
@@ -42,7 +60,7 @@ export default function VoteConnected() {
     : null;
 
   const handleVote = () => {
-    if (selectedPlayers.length === 2) {
+    if (selectedPlayers.length === 2 && (timeLeft === null || timeLeft > 0)) {
       vote(selectedPlayers, meetIRLSelections);
     }
   };
@@ -94,6 +112,18 @@ export default function VoteConnected() {
       <main className="flex-1 container mx-auto px-4 py-8 max-w-4xl">
         <Card className="p-6 mb-6 bg-gradient-to-r from-chart-2/20 to-chart-5/20 border-chart-2">
           <div className="text-center">
+            {timeLeft !== null && (
+              <div className="flex items-center justify-center gap-2 mb-3">
+                <Clock className="w-5 h-5 text-chart-2" />
+                <Badge 
+                  variant="outline" 
+                  className={`text-lg px-4 py-1 ${timeLeft < 30 ? 'border-destructive text-destructive' : ''}`}
+                  data-testid="voting-countdown"
+                >
+                  {timeLeft}s
+                </Badge>
+              </div>
+            )}
             <h2 className="text-2xl md:text-3xl font-display font-bold mb-2">Time to Vote!</h2>
             <p className="text-muted-foreground">
               {hasVoted 
@@ -110,6 +140,15 @@ export default function VoteConnected() {
             </Badge>
             <p className="text-sm text-muted-foreground mt-4">
               {Object.keys(game.votes).length} / {game.players.filter(p => p.status === "active").length} votes cast
+            </p>
+          </div>
+        ) : timeLeft === 0 ? (
+          <div className="text-center py-12">
+            <Badge variant="outline" className="text-lg px-6 py-3 bg-destructive/20 text-destructive border-destructive">
+              Voting time expired
+            </Badge>
+            <p className="text-sm text-muted-foreground mt-4">
+              Waiting for results...
             </p>
           </div>
         ) : (
@@ -218,12 +257,12 @@ export default function VoteConnected() {
               )}
               <Button
                 size="lg"
-                disabled={selectedPlayers.length !== 2}
+                disabled={selectedPlayers.length !== 2 || timeLeft === 0}
                 onClick={handleVote}
                 className="px-8"
                 data-testid="button-submit-vote"
               >
-                Submit Vote
+                {timeLeft === 0 ? "Time Expired" : "Submit Vote"}
               </Button>
             </div>
           </>
