@@ -5,25 +5,39 @@ import { randomUUID } from "crypto";
 import { generateAIResponse, createAIPlayers, PLAYER_COLORS } from "./ai-player";
 import { handleFirstRoundMatches, handleSecondRoundResults } from "./match-orchestrator";
 import { analyzeAndLearnFromGame } from "./ai-learning";
+import { createReplayBots, runReplayBotTurn } from "./replay-bot";
 
 export async function startGame(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);
   if (!game) return;
 
   const humanPlayerCount = game.players.length;
-  // Target 6 total players with 1-2 AI players
-  // If 4 humans: add 2 AI (4+2=6), if 5 humans: add 1 AI (5+1=6)
-  const aiCount = 6 - humanPlayerCount;
+  let aiPlayers: Player[] = [];
+  let replayBots: Player[] = [];
   
-  const aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS, game.gameType);
+  // Handle different player count scenarios
+  if (humanPlayerCount <= 2) {
+    // 1-2 human players: add 2 regular AI + 2 replay bots (total 5-6 players)
+    aiPlayers = createAIPlayers(2, game.players, PLAYER_COLORS, game.gameType);
+    replayBots = createReplayBots(2, [...game.players, ...aiPlayers], PLAYER_COLORS);
+    console.log(`Game ${gameId}: ${humanPlayerCount} human(s), adding 2 AI + 2 replay bots`);
+  } else {
+    // 4+ human players: original behavior - target 6 total with 1-2 AI
+    const aiCount = 6 - humanPlayerCount;
+    aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS, game.gameType);
+    console.log(`Game ${gameId}: ${humanPlayerCount} humans, adding ${aiCount} AI`);
+  }
   
+  // Add all bots to the game
   let updatedGame = game;
-  for (const aiPlayer of aiPlayers) {
-    const result = await storage.addPlayerToGame(gameId, aiPlayer);
+  const allBots = [...aiPlayers, ...replayBots];
+  for (const bot of allBots) {
+    const result = await storage.addPlayerToGame(gameId, bot);
     if (result) updatedGame = result;
   }
 
-  const aiPlayerIds = aiPlayers.map(p => p.id);
+  // Track all AI/bot IDs (both regular AI and replay bots are marked as AI)
+  const aiPlayerIds = allBots.map(p => p.id);
   
   // Reset activity tracking for all players when chat starts
   const chatStartTime = new Date().toISOString();
@@ -139,6 +153,7 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
   if (aiPlayers.length === 0) return;
 
   const randomAI = aiPlayers[Math.floor(Math.random() * aiPlayers.length)];
+  const isReplayBot = randomAI.id.startsWith('replay-');
 
   const avgResponseTime = game.behaviorAnalytics.humanResponseTimes.length > 0
     ? game.behaviorAnalytics.humanResponseTimes.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanResponseTimes.length
@@ -148,7 +163,9 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
     ? Math.round(game.behaviorAnalytics.humanMessageLengths.reduce((a, b) => a + b, 0) / game.behaviorAnalytics.humanMessageLengths.length)
     : 8;
 
-  const responseDelay = Math.max(6000, avgResponseTime * 1.5 + Math.random() * avgResponseTime * 0.8);
+  // Replay bots respond a bit faster since they're using pre-written messages
+  const baseDelay = isReplayBot ? avgResponseTime * 1.0 : avgResponseTime * 1.5;
+  const responseDelay = Math.max(6000, baseDelay + Math.random() * avgResponseTime * 0.8);
 
   // Broadcast AI typing indicator
   broadcastToGame(gameId, {
@@ -159,34 +176,43 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
 
   setTimeout(async () => {
     try {
-      const content = await generateAIResponse(game, randomAI, avgMessageLength);
-      
-      const message: Message = {
-        id: randomUUID(),
-        playerId: randomAI.id,
-        playerName: randomAI.name,
-        playerColor: randomAI.color,
-        content,
-        timestamp: new Date().toISOString(),
-        isHost: false
-      };
+      // Use different logic for replay bots vs regular AI
+      if (isReplayBot) {
+        await runReplayBotTurn(gameId, randomAI, wss);
+      } else {
+        const content = await generateAIResponse(game, randomAI, avgMessageLength);
+        
+        const message: Message = {
+          id: randomUUID(),
+          playerId: randomAI.id,
+          playerName: randomAI.name,
+          playerColor: randomAI.color,
+          content,
+          timestamp: new Date().toISOString(),
+          isHost: false
+        };
 
-      const updatedGame = await storage.addMessageToGame(gameId, message);
-      if (updatedGame) {
-        await storage.updateGame(gameId, {
-          behaviorAnalytics: {
-            ...updatedGame.behaviorAnalytics,
-            lastMessageTime: new Date().toISOString()
-          }
-        });
+        const updatedGame = await storage.addMessageToGame(gameId, message);
+        if (updatedGame) {
+          await storage.updateGame(gameId, {
+            behaviorAnalytics: {
+              ...updatedGame.behaviorAnalytics,
+              lastMessageTime: new Date().toISOString()
+            }
+          });
 
-        broadcastToGame(gameId, {
-          type: 'new_message',
-          message,
-          game: updatedGame
-        }, wss);
+          broadcastToGame(gameId, {
+            type: 'new_message',
+            message,
+            game: updatedGame
+          }, wss);
+        }
+      }
 
-        if (updatedGame.messages.length < 20) {
+      // Continue the conversation flow
+      const currentGame = await storage.getGame(gameId);
+      if (currentGame && currentGame.phase === "chat") {
+        if (currentGame.messages.length < 20) {
           setTimeout(() => runAITurn(gameId, wss), 500);
         } else {
           setTimeout(() => startVotingPhase(gameId, wss), 5000);
@@ -194,6 +220,11 @@ export async function runAITurn(gameId: string, wss: WebSocketServer) {
       }
     } catch (error) {
       console.error("Error in AI turn:", error);
+      // Still try to continue the game even if one turn fails
+      const currentGame = await storage.getGame(gameId);
+      if (currentGame && currentGame.phase === "chat" && currentGame.messages.length < 20) {
+        setTimeout(() => runAITurn(gameId, wss), 2000);
+      }
     }
   }, responseDelay);
 }
@@ -341,7 +372,7 @@ async function distributeWinnings(game: Game) {
   console.log(`Points distribution complete for game ${game.id}`);
 }
 
-function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
+export function broadcastToGame(gameId: string, message: any, wss: WebSocketServer) {
   wss.clients.forEach((client: any) => {
     if (client.gameId === gameId && client.readyState === 1) {
       client.send(JSON.stringify(message));

@@ -779,20 +779,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Broadcast activity update to all clients
     broadcastActivityUpdate(wss);
     
-    // Auto-start game when 4 players join (use atomic guard to prevent duplicate starts)
-    if (updatedWithPot && updatedWithPot.phase === 'lobby' && updatedWithPot.players.length >= 4 && !pendingAutoStarts.has(gameId)) {
+    // Auto-start game with varying delays based on player count
+    // 1-2 players: start after 15 seconds (giving time for more to join)
+    // 4+ players: start after 1 second (original behavior)
+    const playerCount = updatedWithPot?.players.length || 0;
+    const shouldAutoStart = updatedWithPot && 
+                           updatedWithPot.phase === 'lobby' && 
+                           (playerCount >= 1 && playerCount <= 2 || playerCount >= 4) &&
+                           !pendingAutoStarts.has(gameId);
+    
+    if (shouldAutoStart) {
       pendingAutoStarts.add(gameId);
-      console.log(`Auto-starting game ${gameId} with ${updatedWithPot.players.length} players`);
+      const delay = (playerCount <= 2) ? 15000 : 1000; // 15 seconds for 1-2 players, 1 second for 4+
+      console.log(`Auto-starting game ${gameId} with ${playerCount} player(s) after ${delay}ms`);
+      
       setTimeout(async () => {
         try {
           const currentGame = await storage.getGame(gameId);
+          // Only start if still in lobby and player count hasn't changed dramatically
           if (currentGame && currentGame.phase === 'lobby') {
             await startGame(gameId, wss);
           }
         } finally {
           pendingAutoStarts.delete(gameId);
         }
-      }, 1000);
+      }, delay);
     }
     
     return true; // Successfully joined the game

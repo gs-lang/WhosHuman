@@ -352,7 +352,7 @@ function generateAvatarUrl(name: string, color: string): string {
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${colorHex}&color=fff&size=128`;
 }
 
-function generateRandomName(): string {
+export function generateRandomName(): string {
   const firstNames = [
     "Alex", "Jordan", "Sam", "Morgan", "Casey", "Riley", "Avery", "Quinn",
     "Taylor", "Jamie", "Blake", "Dakota", "Skylar", "Reese", "Parker", "Rowan",
