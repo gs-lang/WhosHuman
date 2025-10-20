@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import PlayerAvatar from "@/components/PlayerAvatar";
-import { Trophy, Bot, DollarSign, LogOut, MessageSquare, Star, Timer, Loader2, Vote, CheckCircle2, XCircle, Home } from "lucide-react";
+import { Trophy, Bot, DollarSign, MessageSquare, Star, Loader2, Vote, CheckCircle2, XCircle, Home } from "lucide-react";
 import { useWebSocketContext } from "@/contexts/WebSocketContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import PotDisplay from "@/components/PotDisplay";
@@ -29,8 +29,6 @@ export default function ResultsConnected() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [rating, setRating] = useState<number | null>(null);
-  const [autoQueueCountdown, setAutoQueueCountdown] = useState(15);
-  const [autoQueueCancelled, setAutoQueueCancelled] = useState(false);
   const { toast} = useToast();
   const isCreatingGameRef = useRef(false);
 
@@ -85,24 +83,6 @@ export default function ResultsConnected() {
 
   const aiPlayers = game.players.filter(p => game.aiPlayerIds.includes(p.id));
   const currentPlayer = game.players.find(p => p.id === playerId);
-
-  // Auto-queue countdown timer
-  useEffect(() => {
-    if (autoQueueCancelled || !currentPlayer || !game) return;
-
-    if (autoQueueCountdown > 0) {
-      const timer = setTimeout(() => {
-        setAutoQueueCountdown(prev => prev - 1);
-      }, 1000);
-      return () => clearTimeout(timer);
-    } else {
-      // Countdown reached 0, create a new game
-      isCreatingGameRef.current = true;
-      leaveGame();
-      // Use current player's details to create a new game
-      createGame(currentPlayer.name, game.buyIn, game.gameMode, currentPlayer.city || "", currentPlayer.email || "", game.gameType);
-    }
-  }, [autoQueueCountdown, autoQueueCancelled, currentPlayer, game, leaveGame, createGame]);
   const myVotes = playerId ? game.votes[playerId] : null;
   const votedCorrectly = myVotes && myVotes.some(votedId => game.aiPlayerIds.includes(votedId));
 
@@ -129,9 +109,6 @@ export default function ResultsConnected() {
 
   const handlePlayAgain = () => {
     if (!currentPlayer) return;
-    
-    // Cancel auto-queue if it's running
-    setAutoQueueCancelled(true);
     
     // Set flag to prevent redirect during game creation
     isCreatingGameRef.current = true;
@@ -167,12 +144,7 @@ export default function ResultsConnected() {
             <h1 className="text-xl font-display font-bold">COCKTAIL PARTY</h1>
             <PotDisplay amount={game.pot} playerCount={game.players.length} gameMode={game.gameMode} />
           </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Button variant="ghost" size="icon" onClick={handleLeave} data-testid="button-leave-game">
-              <LogOut className="h-5 w-5" />
-            </Button>
-          </div>
+          <ThemeToggle />
         </div>
       </header>
 
@@ -352,36 +324,12 @@ export default function ResultsConnected() {
           </Card>
         )}
 
-        {!autoQueueCancelled && (
-          <Card className="bg-primary/10 border-primary/30">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <Timer className="h-6 w-6 text-primary" />
-                  <div>
-                    <p className="font-semibold text-foreground">Joining new game in {autoQueueCountdown} seconds...</p>
-                    <p className="text-sm text-muted-foreground mt-1">You'll automatically be placed in a new game</p>
-                  </div>
-                </div>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setAutoQueueCancelled(true)}
-                  data-testid="button-cancel-autoqueue"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         <div className="flex flex-col gap-3">
           <Button 
             size="lg" 
             onClick={handlePlayAgain} 
             className="w-full" 
             data-testid="button-play-again"
-            disabled={!autoQueueCancelled && autoQueueCountdown <= 3}
           >
             Play Again
           </Button>
