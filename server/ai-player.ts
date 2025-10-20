@@ -203,8 +203,9 @@ export async function generateAIResponse(
   }
   
   const recentMessages = game.messages.slice(-10);
+  // Format history without name prefixes to prevent AI from mimicking that pattern
   const conversationHistory = recentMessages
-    .map((m) => `${m.playerName}: ${m.content}`)
+    .map((m) => `- ${m.content}`)
     .join("\n");
 
   const humanMessages = recentMessages
@@ -220,7 +221,11 @@ export async function generateAIResponse(
     .map((m) => m.content)
     .slice(-5); // Only keep last 5 messages
 
-  const minWords = Math.max(3, targetWordCount - 3);
+  // Allow ultra-short responses for casual/sarcastic personalities (1-2 words)
+  // Other personalities can be slightly longer
+  const personality = aiPlayer.aiPersonality || "neutral";
+  const allowsUltraShort = personality === "casual" || personality === "sarcastic";
+  const minWords = allowsUltraShort ? 1 : Math.max(2, targetWordCount - 3);
   const maxWords = targetWordCount + 4;
 
   // Build learned insights with safe array handling
@@ -348,6 +353,21 @@ Send ONE short message:`;
       });
 
       response = completion.choices[0]?.message?.content?.trim() || "yeah whatever";
+      
+      // Clean up response: remove name prefixes, enforce single line, collapse punctuation
+      response = response
+        .replace(/^[A-Za-z\s]+:\s*/, '') // Remove "Name: " prefix if present
+        .split('\n')[0] // Take only first line
+        .replace(/[!]{2,}/g, '!') // Collapse multiple ! to single !
+        .replace(/[?]{2,}/g, '?') // Collapse multiple ? to single ?
+        .replace(/\.{4,}/g, '...') // Collapse excessive ... to max 3
+        .trim();
+      
+      // Enforce word limit (hard cap)
+      const words = response.split(/\s+/);
+      if (words.length > maxWords + 3) {
+        response = words.slice(0, maxWords + 3).join(' ');
+      }
       
       // Check if response is too similar to recent messages
       const isTooSimilar = aiPreviousMessages.length > 0 && checkSimilarity(response, aiPreviousMessages);
