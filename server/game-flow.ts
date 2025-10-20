@@ -297,7 +297,7 @@ export async function checkVotingCompletion(gameId: string, wss: WebSocketServer
   });
   
   if (humanVotes.length === activePlayers.length) {
-    setTimeout(() => calculateResults(gameId, wss), 2000);
+    setTimeout(() => calculateResults(gameId, wss), 500);
   }
 }
 
