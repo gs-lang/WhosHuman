@@ -493,17 +493,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleCreateGame(ws: WSClient, message: any, wss: WebSocketServer) {
-    // Check if we're within the play window
-    const { isWithinWindow } = checkPlayWindow();
-    if (!isWithinWindow) {
-      const windowMessage = formatPlayWindowMessage();
-      ws.send(JSON.stringify({ 
-        type: 'error', 
-        message: `Games are only available 7pm-8pm PT daily. ${windowMessage}` 
-      }));
-      return;
-    }
-
     const { buyIn, playerName, gameMode, city, email: rawEmail, gameType, age, gender } = message;
     
     // Normalize and validate email
@@ -647,17 +636,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer): Promise<boolean> {
-    // Check if we're within the play window
-    const { isWithinWindow } = checkPlayWindow();
-    if (!isWithinWindow) {
-      const windowMessage = formatPlayWindowMessage();
-      ws.send(JSON.stringify({ 
-        type: 'error', 
-        message: `Games are only available 7pm-8pm PT daily. ${windowMessage}` 
-      }));
-      return false;
-    }
-
     const { gameId, playerName, city, email: rawEmail, originalPlayerId, age, gender } = message;
     
     // Normalize and validate email

@@ -1,5 +1,6 @@
 export interface PlayWindowInfo {
   isWithinWindow: boolean;
+  isHappyHour: boolean;
   nextWindowStart: Date;
   nextWindowEnd: Date;
   currentPTTime: Date;
@@ -25,8 +26,9 @@ export function checkPlayWindow(): PlayWindowInfo {
   
   const hour = parseInt(getPart('hour'));
   
-  // Play window is 7pm-8pm (19:00-20:00)
-  const isWithinWindow = hour === 19;
+  // Games are always open! Happy hour is 7pm-8pm PT (19:00-20:00)
+  const isWithinWindow = true; // Always open
+  const isHappyHour = hour === 19; // Happy hour: most players online
   
   // Helper to create a Date for a specific hour in Pacific time
   const getPacificTimeAsUTC = (targetHourPacific: number, daysFromNow: number = 0): Date => {
@@ -74,6 +76,7 @@ export function checkPlayWindow(): PlayWindowInfo {
   
   return {
     isWithinWindow,
+    isHappyHour,
     nextWindowStart,
     nextWindowEnd,
     currentPTTime: now,
@@ -81,10 +84,10 @@ export function checkPlayWindow(): PlayWindowInfo {
 }
 
 export function formatPlayWindowMessage(): string {
-  const { isWithinWindow, nextWindowStart } = checkPlayWindow();
+  const { isHappyHour, nextWindowStart } = checkPlayWindow();
   
-  if (isWithinWindow) {
-    return "Games are open! Play until 8pm PT";
+  if (isHappyHour) {
+    return "Happy Hour! Most players online now (7-8pm PT)";
   }
   
   const now = new Date();
@@ -92,12 +95,12 @@ export function formatPlayWindowMessage(): string {
   const minutesUntil = Math.floor(((nextWindowStart.getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
   
   if (hoursUntil < 1) {
-    return `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
+    return `Happy Hour starts in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''} (7-8pm PT - most players online)`;
   } else if (hoursUntil < 24) {
-    return `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
+    return `Happy Hour in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min (7-8pm PT - most players online)`;
   } else {
     const days = Math.floor(hoursUntil / 24);
     const remainingHours = hoursUntil % 24;
-    return `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
+    return `Happy Hour in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h (7-8pm PT - most players online)`;
   }
 }

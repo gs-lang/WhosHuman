@@ -137,31 +137,6 @@ export default function HomeConnected() {
   };
 
   const handleJoinParty = (gameType: "singles" | "regular") => {
-    // Check play window first
-    if (playWindow && !playWindow.isWithinWindow) {
-      const now = new Date();
-      const hoursUntil = Math.floor((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) / (1000 * 60 * 60));
-      const minutesUntil = Math.floor(((new Date(playWindow.nextWindowStart).getTime() - now.getTime()) % (1000 * 60 * 60)) / (1000 * 60));
-      
-      let timeMessage = "";
-      if (hoursUntil < 1) {
-        timeMessage = `Games open in ${minutesUntil} minute${minutesUntil !== 1 ? 's' : ''}`;
-      } else if (hoursUntil < 24) {
-        timeMessage = `Games open in ${hoursUntil} hour${hoursUntil !== 1 ? 's' : ''} ${minutesUntil} min`;
-      } else {
-        const days = Math.floor(hoursUntil / 24);
-        const remainingHours = hoursUntil % 24;
-        timeMessage = `Games open in ${days} day${days !== 1 ? 's' : ''} ${remainingHours}h`;
-      }
-      
-      toast({
-        title: "Games Are Closed",
-        description: `Games are only available 7pm-8pm PT daily. ${timeMessage}`,
-        variant: "destructive",
-      });
-      return;
-    }
-
     const trimmedEmail = playerEmail.trim();
     
     // Validate email - required for both game types
@@ -485,17 +460,27 @@ export default function HomeConnected() {
           </Card>
         )}
 
-        {playWindow && playWindow.isWithinWindow && (
-          <Alert className="mb-8 border-chart-3 bg-chart-3/10" data-testid="alert-games-open">
+        {playWindow && playWindow.isHappyHour && (
+          <Alert className="mb-8 border-chart-3 bg-chart-3/10" data-testid="alert-happy-hour">
             <Clock className="h-4 w-4" />
-            <AlertTitle className="font-bold text-chart-3">Games Are Open Now!</AlertTitle>
+            <AlertTitle className="font-bold text-chart-3">Happy Hour! Most Players Online Now</AlertTitle>
             <AlertDescription className="text-foreground">
-              Play until 8pm PT. Join a game below!
+              7-8pm PT is when the most players are online. Join now for faster matches!
             </AlertDescription>
           </Alert>
         )}
 
-        {playWindow && playWindow.isWithinWindow && (
+        {playWindow && !playWindow.isHappyHour && (
+          <Alert className="mb-8 border-primary/50 bg-primary/5" data-testid="alert-games-open">
+            <Clock className="h-4 w-4" />
+            <AlertTitle className="font-bold">Games Open 24/7</AlertTitle>
+            <AlertDescription className="text-foreground">
+              Play anytime! For the most players, join during Happy Hour (7-8pm PT daily)
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {playWindow && (
           <div className="mb-8">
           <h3 className="text-2xl font-display font-bold mb-4 text-center">Join a Game</h3>
           <div className="max-w-md mx-auto">
@@ -524,7 +509,7 @@ export default function HomeConnected() {
                 <Button 
                   size="lg"
                   onClick={() => handleJoinParty("regular")}
-                  disabled={!playerEmail.trim() || !isConnected || matchmakingStatus !== "idle" || (playWindow && !playWindow.isWithinWindow)}
+                  disabled={!playerEmail.trim() || !isConnected || matchmakingStatus !== "idle"}
                   className="w-full"
                   data-testid="button-join-regular"
                 >
@@ -534,7 +519,7 @@ export default function HomeConnected() {
                   {matchmakingStatus === "joined" && <Sparkles className="w-5 h-5 mr-2" />}
                   {matchmakingStatus === "finding" && "Finding game..."}
                   {matchmakingStatus === "joining" && "Joining game..."}
-                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && (playWindow && !playWindow.isWithinWindow ? "games open 7pm PT" : "Join Party")}
+                  {(matchmakingStatus === "idle" || matchmakingStatus === "joined") && "Join Party"}
                 </Button>
                 <p className="text-xs text-muted-foreground text-center -mt-1">
                   Instantly matched - starts when 4 players join
