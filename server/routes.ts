@@ -894,9 +894,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       broadcastToGame(gameId, { type: 'game_updated', game: updatedGame }, wss);
       
       const humanPlayers = updatedGame.players.filter(p => p.status === "active" && !p.isAI);
-      const humanVotes = Object.keys(updatedGame.votes).filter(voterId => 
-        !updatedGame.aiPlayerIds.includes(voterId)
-      );
+      const humanVotes = Object.keys(updatedGame.votes).filter(voterId => {
+        const voter = updatedGame.players.find(p => p.id === voterId);
+        return voter && !voter.isAI; // Check if voter is a real human, not a bot
+      });
       
       console.log(`Human votes: ${humanVotes.length} / ${humanPlayers.length}`);
       

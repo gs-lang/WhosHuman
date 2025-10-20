@@ -36,8 +36,9 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
     if (result) updatedGame = result;
   }
 
-  // Track all AI/bot IDs (both regular AI and replay bots are marked as AI)
-  const aiPlayerIds = allBots.map(p => p.id);
+  // Track only regular AI player IDs for voting (replay bots don't count as AI for voting)
+  // Replay bots post authentic human messages, so they shouldn't be votable as AI
+  const aiPlayerIds = aiPlayers.map(p => p.id);
   
   // Reset activity tracking for all players when chat starts
   const chatStartTime = new Date().toISOString();
@@ -290,9 +291,10 @@ export async function checkVotingCompletion(gameId: string, wss: WebSocketServer
   if (!game || game.phase !== "voting") return;
   
   const activePlayers = game.players.filter(p => p.status === "active" && !p.isAI);
-  const humanVotes = Object.keys(game.votes).filter(voterId => 
-    !game.aiPlayerIds.includes(voterId)
-  );
+  const humanVotes = Object.keys(game.votes).filter(voterId => {
+    const voter = game.players.find(p => p.id === voterId);
+    return voter && !voter.isAI; // Check if voter is a real human, not a bot
+  });
   
   if (humanVotes.length === activePlayers.length) {
     setTimeout(() => calculateResults(gameId, wss), 2000);

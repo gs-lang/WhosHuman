@@ -107,15 +107,18 @@ export default function ResultsConnected() {
   const votedCorrectly = myVotes && myVotes.some(votedId => game.aiPlayerIds.includes(votedId));
 
   const correctVoters = Object.entries(game.votes)
-    .filter(([voterId, votedForIds]) => 
-      votedForIds.some(votedId => game.aiPlayerIds.includes(votedId)) && !game.aiPlayerIds.includes(voterId)
-    )
+    .filter(([voterId, votedForIds]) => {
+      const voter = game.players.find(p => p.id === voterId);
+      // Only count as correct voter if: voted for AI AND is a real human (not a bot)
+      return votedForIds.some(votedId => game.aiPlayerIds.includes(votedId)) && voter && !voter.isAI;
+    })
     .map(([voterId]) => voterId);
 
   const winners = game.players.filter(p => correctVoters.includes(p.id));
-  const losers = game.players.filter(p => 
-    !correctVoters.includes(p.id) && !game.aiPlayerIds.includes(p.id)
-  );
+  const losers = game.players.filter(p => {
+    // Losers are human players who didn't vote correctly
+    return !correctVoters.includes(p.id) && !p.isAI;
+  });
 
   const winningsPerPerson = winners.length > 0 ? game.pot / winners.length : 0;
 
@@ -233,7 +236,7 @@ export default function ResultsConnected() {
                 const displayName = getPlayerDisplayName(voter, new Set(), game);
                 const votedForAI = votes.filter(voteId => game.aiPlayerIds.includes(voteId)).length;
                 const correctVotes = votedForAI > 0;
-                const isAI = game.aiPlayerIds.includes(voterId);
+                const isAI = voter.isAI; // Show all bots (AI + replay bots) with AI badge
                 
                 return (
                   <div
