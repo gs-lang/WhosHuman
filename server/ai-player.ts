@@ -18,6 +18,7 @@ const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
 async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
   try {
+    console.log(`[Web Search] Searching Tavily for: "${query}"`);
     const response = await fetch('https://api.tavily.com/search', {
       method: 'POST',
       headers: {
@@ -33,13 +34,16 @@ async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
     });
 
     if (!response.ok) {
-      console.error(`[Web Search] Failed to search for "${query}": ${response.statusText}`);
+      const errorText = await response.text();
+      console.error(`[Web Search] ❌ Failed to search for "${query}": ${response.status} ${response.statusText}`, errorText);
       return null;
     }
 
-    return await response.json();
+    const data = await response.json();
+    console.log(`[Web Search] ✅ Got ${data.results?.length || 0} results for "${query}"`);
+    return data;
   } catch (error) {
-    console.error(`[Web Search] Error searching for "${query}":`, error);
+    console.error(`[Web Search] ❌ Error searching for "${query}":`, error);
     return null;
   }
 }
@@ -79,6 +83,12 @@ async function getRecentEvents(topic: string): Promise<string> {
 export async function generateSpecificTopics(): Promise<string[]> {
   const topics: string[] = [];
   
+  // Check if TAVILY_API_KEY is available
+  if (!process.env.TAVILY_API_KEY) {
+    console.warn("[Topics] TAVILY_API_KEY not found, using fallback topics");
+    return getFallbackTopics();
+  }
+  
   // Search categories for diverse topics
   const searchQueries = [
     "trending sports news today",
@@ -89,6 +99,7 @@ export async function generateSpecificTopics(): Promise<string[]> {
   ];
 
   try {
+    console.log("[Topics] Fetching topics from Tavily API...");
     for (const query of searchQueries) {
       const data = await searchWeb(query, 2);
       
@@ -104,14 +115,21 @@ export async function generateSpecificTopics(): Promise<string[]> {
 
     // If we got topics from web, return them
     if (topics.length > 0) {
-      console.log(`[Topics] Generated ${topics.length} web-sourced topics`);
+      console.log(`[Topics] ✅ Generated ${topics.length} web-sourced topics`);
       return topics;
+    } else {
+      console.warn("[Topics] ⚠️  No results from Tavily API, using fallback topics");
     }
   } catch (error) {
-    console.error("[Topics] Error generating web-sourced topics:", error);
+    console.error("[Topics] ❌ Error generating web-sourced topics:", error);
   }
 
   // Fallback to generic topics if web search fails
+  return getFallbackTopics();
+}
+
+function getFallbackTopics(): string[] {
+  console.log("[Topics] Using fallback topics");
   return [
     "Last night's championship game",
     "The outfit at the awards show last night",

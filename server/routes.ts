@@ -30,6 +30,7 @@ const TOPICS_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
 async function getTopics(): Promise<string[]> {
   // Check if cache is still valid
   if (cachedTopics.length > 0 && Date.now() - topicsCacheTimestamp < TOPICS_CACHE_DURATION) {
+    console.log("[Topics] Using cached topics");
     return cachedTopics;
   }
 
@@ -54,6 +55,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/play-window", async (req, res) => {
     const windowInfo = checkPlayWindow();
     res.json(windowInfo);
+  });
+
+  // Debug endpoint to test Tavily integration
+  app.get("/api/debug/topics", async (req, res) => {
+    const hasKey = !!process.env.TAVILY_API_KEY;
+    const topics = await getTopics();
+    res.json({ 
+      hasTavilyKey: hasKey,
+      topicsCount: topics.length,
+      sampleTopics: topics.slice(0, 3),
+      cacheAge: Date.now() - topicsCacheTimestamp
+    });
   });
 
   app.get("/api/games", async (req, res) => {
