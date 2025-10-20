@@ -60,11 +60,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Debug endpoint to test Tavily integration
   app.get("/api/debug/topics", async (req, res) => {
     const hasKey = !!process.env.TAVILY_API_KEY;
+    const forceRefresh = req.query.refresh === 'true';
+    
+    // Allow forcing a cache refresh
+    if (forceRefresh) {
+      cachedTopics = [];
+      topicsCacheTimestamp = 0;
+    }
+    
     const topics = await getTopics();
     res.json({ 
       hasTavilyKey: hasKey,
       topicsCount: topics.length,
-      sampleTopics: topics.slice(0, 3),
+      sampleTopics: topics.slice(0, 5),
+      allTopics: topics,
       cacheAge: Date.now() - topicsCacheTimestamp
     });
   });

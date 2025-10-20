@@ -89,26 +89,54 @@ export async function generateSpecificTopics(): Promise<string[]> {
     return getFallbackTopics();
   }
   
-  // Search categories for diverse topics
+  // More specific search queries that will return actual topics, not generic list titles
   const searchQueries = [
-    "trending sports news today",
-    "latest celebrity news gossip today",
-    "viral social media trending today",
-    "breaking entertainment news today",
-    "trending pop culture today"
+    "championship game winner yesterday",
+    "celebrity breakup dating scandal",
+    "viral tiktok video meme",
+    "tv show finale episode",
+    "sports player trade news",
+    "movie release everyone watching",
+    "athlete controversy incident",
+    "reality tv drama episode",
+    "awards show moment viral"
   ];
 
   try {
     console.log("[Topics] Fetching topics from Tavily API...");
     for (const query of searchQueries) {
-      const data = await searchWeb(query, 2);
+      const data = await searchWeb(query, 3);
       
       if (data && data.results && data.results.length > 0) {
-        // Extract specific topics from headlines
+        // Extract specific, conversational topics from headlines
         data.results.forEach((result: any) => {
           const title = result.title;
-          // Create a conversational topic from the headline
-          topics.push(title);
+          
+          // Skip generic aggregator/scoreboard/list titles
+          const isGeneric = /scoreboard|all sports|breaking|latest|news|schedules|scores|results|highlights|fox sports|espn|nfl\.com|mlb\.com|celebrity life|celeb gossip|entertainment news|trending (topics|hashtags|now)|top \d+|— [A-Z]|\|.*\.com|\.\.\.$/i.test(title);
+          
+          // Skip hashtags, listicles, collections, and very generic phrases
+          const isHashtagOrListicle = /^#|^(The\s+)?\d+\s+(biggest|best|worst|TV Shows?|Movies?|Celeb|Ways|Things|Reasons)|^All\s+(Reality|TV|Sports|Celebrity)|List of|Collection|^NFL (Trade )?Rumors|Transactions/i.test(title);
+          
+          if (!isGeneric && !isHashtagOrListicle && title.length > 20 && title.length < 80) {
+            // Clean up the title to make it more conversational
+            let topic = title
+              .replace(/\s*[-–—]\s*[A-Z][a-z]+.*$/, '') // Remove " - Source Name" suffix
+              .replace(/\s*\|.*$/, '') // Remove " | Website" suffix
+              .replace(/^\d+[\.\)]\s*/, '') // Remove "1. " or "1) " prefix
+              .replace(/^(Watch|Read|See|Check out|Breaking):\s*/i, '') // Remove action prefixes
+              .replace(/\s+\([^)]+\)$/, '') // Remove trailing (Source)
+              .replace(/^All the\s+/i, '') // Remove "All the" prefix
+              .replace(/\s+\.\.\..*$/, '') // Remove trailing "..."
+              .trim();
+            
+            // Final check: must be conversational, not a site name or generic phrase
+            const isStillGeneric = /^(news|sports|celebrity|trending|latest|breaking|transactions)/i.test(topic);
+            
+            if (!isStillGeneric && topic.length > 15 && topic.length < 80) {
+              topics.push(topic);
+            }
+          }
         });
       }
     }
