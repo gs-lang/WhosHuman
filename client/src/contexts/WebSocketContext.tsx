@@ -18,6 +18,7 @@ interface WebSocketContextType {
   playerId: string | null;
   consentRequest: ConsentRequest | null;
   aiTyping: { playerName: string; playerId: string } | null;
+  inactivityCountdown: number | null;
   createGame: (playerName: string, buyIn: number, gameMode: "free" | "paid", city: string, email: string, gameType?: "full" | "anonymous" | "singles", age?: number, gender?: string) => void;
   joinGame: (gameId: string, playerName: string, city: string, email: string, age?: number, gender?: string) => void;
   sendMessage: (content: string) => void;
@@ -36,6 +37,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const [aiTyping, setAiTyping] = useState<{ playerName: string; playerId: string } | null>(null);
+  const [inactivityCountdown, setInactivityCountdown] = useState<number | null>(null);
   const [originalPlayerIdForSecondRound, setOriginalPlayerIdForSecondRound] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
@@ -120,18 +122,24 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
             break;
           case "inactivity_warning":
             console.log("[TOAST] Rendering inactivity warning toast:", message.message);
+            setInactivityCountdown(message.secondsRemaining);
             toast({
-              title: "Activity Warning",
+              title: "⚠️ Activity Warning",
               description: message.message,
               variant: "destructive",
-              duration: 8000,
+              duration: 30000,
             });
             console.log("[TOAST] Toast function called for warning");
             break;
+          case "inactivity_countdown":
+            // Update countdown state (this will trigger UI updates in the game page)
+            setInactivityCountdown(message.secondsRemaining);
+            break;
           case "inactivity_penalty":
             console.log("[TOAST] Rendering inactivity penalty toast:", message.message);
+            setInactivityCountdown(null);
             toast({
-              title: "Points Deducted",
+              title: "❌ Points Deducted",
               description: message.message,
               variant: "destructive",
               duration: 10000,
@@ -221,6 +229,8 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
         gameId: game.id,
         content
       }));
+      // Clear inactivity countdown when player sends a message
+      setInactivityCountdown(null);
     }
   };
 
@@ -273,6 +283,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     playerId,
     consentRequest,
     aiTyping,
+    inactivityCountdown,
     createGame,
     joinGame,
     sendMessage,

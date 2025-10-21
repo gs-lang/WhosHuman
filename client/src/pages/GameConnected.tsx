@@ -28,7 +28,7 @@ export default function GameConnected() {
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistName, setWaitlistName] = useState("");
   const [showWaitlistForm, setShowWaitlistForm] = useState(false);
-  const { game, playerId, aiTyping, sendMessage, leaveGame, startGame } = useWebSocketContext();
+  const { game, playerId, aiTyping, inactivityCountdown, sendMessage, leaveGame, startGame } = useWebSocketContext();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevPlayerCountRef = useRef<number>(0);
@@ -543,6 +543,20 @@ export default function GameConnected() {
                     </p>
                     <div className="flex items-center justify-center w-16 h-16 rounded-full bg-primary text-primary-foreground font-bold text-3xl animate-pulse">
                       {chatStartCountdown}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {inactivityCountdown !== null && inactivityCountdown > 0 && (
+                <div className="mb-3 p-4 bg-destructive/10 border border-destructive/30 rounded-lg animate-pulse" data-testid="inactivity-countdown-banner">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-destructive">
+                        ⚠️ Send a message or lose 1 point!
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-destructive text-destructive-foreground font-bold text-xl">
+                      {inactivityCountdown}
                     </div>
                   </div>
                 </div>
