@@ -16,7 +16,16 @@ interface EventCache {
 const eventCache = new Map<string, EventCache>();
 const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
-async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
+// Cache for generated topics to reduce API usage
+interface TopicsCache {
+  topics: string[];
+  timestamp: number;
+}
+
+const topicsCache = new Map<string, TopicsCache>();
+const TOPICS_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+
+async function searchWeb(query: string, maxResults: number = 3, includeAnswer: boolean = false): Promise<any> {
   try {
     console.log(`[Web Search] Searching Tavily for: "${query}"`);
     const response = await fetch('https://api.tavily.com/search', {
@@ -29,7 +38,7 @@ async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
         query,
         search_depth: 'basic',
         max_results: maxResults,
-        include_answer: false,
+        include_answer: includeAnswer,
       }),
     });
 
@@ -41,6 +50,9 @@ async function searchWeb(query: string, maxResults: number = 3): Promise<any> {
 
     const data = await response.json();
     console.log(`[Web Search] ✅ Got ${data.results?.length || 0} results for "${query}"`);
+    if (includeAnswer && data.answer) {
+      console.log(`[Web Search] 📝 Answer: ${data.answer.substring(0, 200)}...`);
+    }
     return data;
   } catch (error) {
     console.error(`[Web Search] ❌ Error searching for "${query}":`, error);
@@ -80,7 +92,18 @@ async function getRecentEvents(topic: string): Promise<string> {
 }
 
 // Generate specific topics from trending news
-export async function generateSpecificTopics(): Promise<string[]> {
+export async function generateSpecificTopics(forceRefresh: boolean = false): Promise<string[]> {
+  // Check cache first (unless forced refresh)
+  if (!forceRefresh) {
+    const cached = topicsCache.get('global_topics');
+    if (cached && Date.now() - cached.timestamp < TOPICS_CACHE_DURATION) {
+      console.log(`[Topics] Using cached topics (${cached.topics.length} items, age: ${Math.round((Date.now() - cached.timestamp) / 60000)} min)`);
+      return cached.topics;
+    }
+  } else {
+    console.log(`[Topics] Force refresh requested, bypassing cache`);
+  }
+  
   const topics: string[] = [];
   
   // Check if TAVILY_API_KEY is available
@@ -88,63 +111,135 @@ export async function generateSpecificTopics(): Promise<string[]> {
     console.warn("[Topics] TAVILY_API_KEY not found, using fallback topics");
     return getFallbackTopics();
   }
-  
-  // More specific search queries that will return actual topics, not generic list titles
-  const searchQueries = [
-    "championship game winner yesterday",
-    "celebrity breakup dating scandal",
-    "viral tiktok video meme",
-    "tv show finale episode",
-    "sports player trade news",
-    "movie release everyone watching",
-    "athlete controversy incident",
-    "reality tv drama episode",
-    "awards show moment viral"
-  ];
 
   try {
     console.log("[Topics] Fetching topics from Tavily API...");
-    for (const query of searchQueries) {
-      const data = await searchWeb(query, 3);
+    
+    // Use Tavily's answer feature to get a direct list of current topics
+    const data = await searchWeb(
+      "List only the names of the top 5 biggest news stories, viral trends, or major events that happened in the last 24 hours. Format as a simple bulleted list with just the event name, no descriptions.",
+      5,
+      true // include_answer
+    );
+    
+    if (data && data.answer) {
+      console.log(`[Topics] Raw answer: ${data.answer}`);
       
-      if (data && data.results && data.results.length > 0) {
-        // Extract specific, conversational topics from headlines
-        data.results.forEach((result: any) => {
-          const title = result.title;
+      // Parse the answer - try multiple delimiters (semicolons, newlines, bullet points)
+      let parts: string[] = [];
+      
+      // First try semicolon-separated (common in paragraph answers)
+      if (data.answer.includes(';')) {
+        parts = data.answer.split(';');
+      } else if (data.answer.includes('\n')) {
+        parts = data.answer.split('\n');
+      } else {
+        // Single topic
+        parts = [data.answer];
+      }
+      
+      for (const part of parts) {
+        // Extract topic from bullet points, numbered lists, or plain text
+        let topic = part
+          .replace(/^[\s\-\*\d\.\)]+/, '') // Remove bullets, numbers, dashes
+          .replace(/^\**/, '') // Remove leading asterisks
+          .replace(/^(Here are|The top|Following are).*?:/i, '') // Remove intro phrases
+          .trim();
+        
+        // Remove trailing ellipsis or incomplete sentences
+        topic = topic.replace(/\.\.\..*$/, '').trim();
+        
+        if (topic && topic.length >= 15 && topic.length < 150) {
+          // Skip if it's a generic phrase or website name
+          const isInvalid = /^(news|here are|the top|following|today|breaking|and |or |but )/i.test(topic) ||
+                          /\.(com|org|net)$/i.test(topic);
           
-          // Skip generic aggregator/scoreboard/list titles
-          const isGeneric = /scoreboard|all sports|breaking|latest|news|schedules|scores|results|highlights|fox sports|espn|nfl\.com|mlb\.com|celebrity life|celeb gossip|entertainment news|trending (topics|hashtags|now)|top \d+|— [A-Z]|\|.*\.com|\.\.\.$/i.test(title);
-          
-          // Skip hashtags, listicles, collections, and very generic phrases
-          const isHashtagOrListicle = /^#|^(The\s+)?\d+\s+(biggest|best|worst|TV Shows?|Movies?|Celeb|Ways|Things|Reasons)|^All\s+(Reality|TV|Sports|Celebrity)|List of|Collection|^NFL (Trade )?Rumors|Transactions/i.test(title);
-          
-          if (!isGeneric && !isHashtagOrListicle && title.length > 20 && title.length < 80) {
-            // Clean up the title to make it more conversational
-            let topic = title
-              .replace(/\s*[-–—]\s*[A-Z][a-z]+.*$/, '') // Remove " - Source Name" suffix
-              .replace(/\s*\|.*$/, '') // Remove " | Website" suffix
-              .replace(/^\d+[\.\)]\s*/, '') // Remove "1. " or "1) " prefix
-              .replace(/^(Watch|Read|See|Check out|Breaking):\s*/i, '') // Remove action prefixes
-              .replace(/\s+\([^)]+\)$/, '') // Remove trailing (Source)
-              .replace(/^All the\s+/i, '') // Remove "All the" prefix
-              .replace(/\s+\.\.\..*$/, '') // Remove trailing "..."
-              .trim();
+          if (!isInvalid) {
+            topics.push(topic);
+          }
+        }
+      }
+      
+      console.log(`[Topics] ✅ Extracted ${topics.length} topics from Tavily answer`);
+    }
+    
+    // Also try extracting from result content as backup (only if we have <5 topics)
+    if (data && data.results && topics.length < 5) {
+      console.log(`[Topics] Only ${topics.length} topics from answer, trying content extraction...`);
+      data.results.forEach((result: any) => {
+        const content = result.content || "";
+        const title = result.title || "";
+        
+        // Skip generic site names, listicles, and markdown/HTML content
+        const isGeneric = /breaking news|latest news|top stories|trending now|^CNN|^NPR|^BBC|^Fox News|^#|^###|Top News|To start a/i.test(title);
+        const isListicle = /^\d+\s+(ways|things|reasons|best|worst)|list of/i.test(title);
+        const hasMarkdown = /^#|^###|^\*\*|<\w+>|```/i.test(content);
+        
+        if (!isGeneric && !isListicle && !hasMarkdown && content) {
+          // Try to extract the actual event/topic from the first sentence of content
+          const firstSentence = content.split(/[.!?;]/)[0].trim();
+          if (firstSentence && firstSentence.length > 20 && firstSentence.length < 120) {
+            // Additional validation: must not be instructional/meta content or start with generic words
+            const isInstructionalOrGeneric = /^(to |the |in |on |at |for |with |from |by |create |start |type |click |how to |you can )/i.test(firstSentence) ||
+                                            /(list|bullet|number|format|style|guide|tutorial|instruction|step)/i.test(firstSentence);
             
-            // Final check: must be conversational, not a site name or generic phrase
-            const isStillGeneric = /^(news|sports|celebrity|trending|latest|breaking|transactions)/i.test(topic);
-            
-            if (!isStillGeneric && topic.length > 15 && topic.length < 80) {
-              topics.push(topic);
+            if (!isInstructionalOrGeneric) {
+              topics.push(firstSentence);
             }
           }
-        });
-      }
+        }
+      });
     }
 
-    // If we got topics from web, return them
-    if (topics.length > 0) {
-      console.log(`[Topics] ✅ Generated ${topics.length} web-sourced topics`);
-      return topics;
+    // Deduplicate topics
+    let uniqueTopics = Array.from(new Set(topics));
+    
+    // If we have < 5 topics, try to supplement from result titles
+    if (uniqueTopics.length < 5 && data && data.results) {
+      console.log(`[Topics] Only ${uniqueTopics.length} topics, supplementing from result titles...`);
+      data.results.forEach((result: any) => {
+        if (uniqueTopics.length >= 5) return; // Stop if we have enough
+        
+        const title = result.title || "";
+        // Clean up the title
+        let cleanTitle = title
+          .replace(/\s*[-–—]\s+[A-Z][a-z]+.*$/, '') // Remove " - Source" suffix
+          .replace(/\s*\|.*$/, '') // Remove " | Website" suffix
+          .trim();
+        
+        // Validate it's a good topic - reject generic list/collection/instructional titles
+        const isValid = cleanTitle.length >= 15 && 
+                       cleanTitle.length < 120 &&
+                       !/^(news|breaking|latest|top stories|^CNN|^NPR|the biggest|top news|^top \d+|stories of|stories to|news of|events of|create|start|how to|guide to)/i.test(cleanTitle) &&
+                       !/(bullet|number|list|format|tutorial|instruction)/i.test(cleanTitle) &&
+                       !/\d{4}$/.test(cleanTitle) && // Reject if ends with year like "2025"
+                       !uniqueTopics.includes(cleanTitle);
+        
+        if (isValid) {
+          uniqueTopics.push(cleanTitle);
+        }
+      });
+    }
+    
+    // If still < 5, supplement with fallback topics
+    if (uniqueTopics.length < 5) {
+      const fallback = getFallbackTopics();
+      fallback.forEach(topic => {
+        if (uniqueTopics.length >= 5) return;
+        if (!uniqueTopics.includes(topic)) {
+          uniqueTopics.push(topic);
+        }
+      });
+    }
+    
+    // Cache the results
+    if (uniqueTopics.length > 0) {
+      topicsCache.set('global_topics', {
+        topics: uniqueTopics,
+        timestamp: Date.now(),
+      });
+      console.log(`[Topics] ✅ Generated ${uniqueTopics.length} unique topics (cached for 1 hour)`);
+      return uniqueTopics.slice(0, 10);
     } else {
       console.warn("[Topics] ⚠️  No results from Tavily API, using fallback topics");
     }

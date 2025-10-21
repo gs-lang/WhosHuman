@@ -66,6 +66,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (forceRefresh) {
       cachedTopics = [];
       topicsCacheTimestamp = 0;
+      // Also generate fresh topics with force refresh flag
+      cachedTopics = await generateSpecificTopics(true);
+      topicsCacheTimestamp = Date.now();
     }
     
     const topics = await getTopics();
