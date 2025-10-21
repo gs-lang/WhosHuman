@@ -599,6 +599,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const player: Player = {
       id: playerId,
       name: playerName,
+      playerNumber: 1, // First player creating the game
       color,
       picture: generateAvatarUrl(playerName, color),
       city: city || "",
@@ -631,6 +632,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       votes: {},
       meetIRLSelections: {},
       aiPlayerIds: [],
+      regularAICount: 0,
+      playerStats: {},
       currentTurnIndex: 0,
       behaviorAnalytics: {
         humanResponseTimes: [],

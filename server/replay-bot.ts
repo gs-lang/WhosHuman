@@ -96,6 +96,7 @@ export function createReplayBots(
       status: "active",
       messageCount: 0,
       inactivityWarningGiven: false,
+      inactivityPenaltyApplied: false,
       // Use a specific personality marker to identify replay bots
       aiPersonality: "neutral" as const
     });
