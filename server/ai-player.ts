@@ -91,7 +91,85 @@ async function getRecentEvents(topic: string): Promise<string> {
   return eventsText;
 }
 
-// Generate specific topics from trending news
+// Curated list of classic cocktail party conversation topics
+const COCKTAIL_PARTY_TOPICS = [
+  // Presidents & Politics
+  "Who was our best president?",
+  "Who was our worst president?",
+  "Which president had the most impact on America?",
+  
+  // Food & Drink
+  "What's the best ice cream brand and flavor?",
+  "What's the most overrated food?",
+  "What's the best pizza topping?",
+  "Coffee or tea?",
+  "What's the best fast food chain?",
+  "What's the perfect breakfast?",
+  "What's the best candy bar?",
+  
+  // Sports & Athletes
+  "Who was the best athlete of all time?",
+  "Who's the GOAT in basketball?",
+  "Best football player ever?",
+  "Who's the greatest Olympic athlete?",
+  "What's the most exciting sport to watch?",
+  "Which sport requires the most skill?",
+  
+  // Entertainment & Culture
+  "Who was or is the most stylish woman?",
+  "Who's the most stylish man?",
+  "What's the best movie ever made?",
+  "Who's the greatest actor of all time?",
+  "What's the most overrated TV show?",
+  "Best band or musical artist ever?",
+  "What's the greatest book ever written?",
+  "Who's the funniest comedian?",
+  
+  // Cities & Travel
+  "What's the best city in America?",
+  "What's the most overrated vacation destination?",
+  "Which city has the best food scene?",
+  "Beach vacation or mountain getaway?",
+  "What's the best country to visit?",
+  
+  // Technology & Modern Life
+  "iPhone or Android?",
+  "What's the most important invention ever?",
+  "Is social media good or bad for society?",
+  "What technology do we rely on too much?",
+  
+  // Cars & Transportation
+  "What's the coolest car ever made?",
+  "What's the best car brand?",
+  "Electric cars or gas cars?",
+  
+  // Fashion & Style
+  "What's the most iconic fashion trend?",
+  "Jeans or sweatpants?",
+  "What fashion trend needs to die?",
+  
+  // Education & Career
+  "What's the most useful college major?",
+  "Is college worth it?",
+  "What's the most important subject in school?",
+  
+  // Lifestyle & Preferences
+  "What's the best season of the year?",
+  "Morning person or night owl?",
+  "Cats or dogs?",
+  "What's the perfect age?",
+  "City life or country life?",
+  "What's the best decade for music?",
+  
+  // Random Fun Topics
+  "What superpower would you want?",
+  "What's the most useless talent?",
+  "What would you do with a million dollars?",
+  "If you could have dinner with anyone, who?",
+  "What's your biggest unpopular opinion?",
+];
+
+// Generate topics by randomly selecting from the curated list
 export async function generateSpecificTopics(forceRefresh: boolean = false): Promise<string[]> {
   // Check cache first (unless forced refresh)
   if (!forceRefresh) {
@@ -104,139 +182,20 @@ export async function generateSpecificTopics(forceRefresh: boolean = false): Pro
     console.log(`[Topics] Force refresh requested, bypassing cache`);
   }
   
-  const topics: string[] = [];
+  console.log("[Topics] Generating topics from curated cocktail party questions...");
   
-  // Check if TAVILY_API_KEY is available
-  if (!process.env.TAVILY_API_KEY) {
-    console.error("[Topics] TAVILY_API_KEY not found - cannot generate topics");
-    throw new Error("TAVILY_API_KEY is required for topic generation");
-  }
-
-  try {
-    console.log("[Topics] Fetching topics from Tavily API...");
-    
-    // Use Tavily's answer feature to get a direct list of current topics
-    const data = await searchWeb(
-      "List only the names of the top 5 biggest news stories, viral trends, or major events that happened in the last 24 hours. Format as a simple bulleted list with just the event name, no descriptions.",
-      5,
-      true // include_answer
-    );
-    
-    if (data && data.answer) {
-      console.log(`[Topics] Raw answer: ${data.answer}`);
-      
-      // Parse the answer - try multiple delimiters (semicolons, newlines, bullet points)
-      let parts: string[] = [];
-      
-      // First try semicolon-separated (common in paragraph answers)
-      if (data.answer.includes(';')) {
-        parts = data.answer.split(';');
-      } else if (data.answer.includes('\n')) {
-        parts = data.answer.split('\n');
-      } else {
-        // Single topic
-        parts = [data.answer];
-      }
-      
-      for (const part of parts) {
-        // Extract topic from bullet points, numbered lists, or plain text
-        let topic = part
-          .replace(/^[\s\-\*\d\.\)]+/, '') // Remove bullets, numbers, dashes
-          .replace(/^\**/, '') // Remove leading asterisks
-          .replace(/^(Here are|The top|Following are).*?:/i, '') // Remove intro phrases
-          .trim();
-        
-        // Remove trailing ellipsis or incomplete sentences
-        topic = topic.replace(/\.\.\..*$/, '').trim();
-        
-        if (topic && topic.length >= 15 && topic.length < 150) {
-          // Skip if it's a generic phrase or website name
-          const isInvalid = /^(news|here are|the top|following|today|breaking|and |or |but )/i.test(topic) ||
-                          /\.(com|org|net)$/i.test(topic);
-          
-          if (!isInvalid) {
-            topics.push(topic);
-          }
-        }
-      }
-      
-      console.log(`[Topics] ✅ Extracted ${topics.length} topics from Tavily answer`);
-    }
-    
-    // Also try extracting from result content as backup (only if we have <5 topics)
-    if (data && data.results && topics.length < 5) {
-      console.log(`[Topics] Only ${topics.length} topics from answer, trying content extraction...`);
-      data.results.forEach((result: any) => {
-        const content = result.content || "";
-        const title = result.title || "";
-        
-        // Skip generic site names, listicles, and markdown/HTML content
-        const isGeneric = /breaking news|latest news|top stories|trending now|^CNN|^NPR|^BBC|^Fox News|^#|^###|Top News|To start a/i.test(title);
-        const isListicle = /^\d+\s+(ways|things|reasons|best|worst)|list of/i.test(title);
-        const hasMarkdown = /^#|^###|^\*\*|<\w+>|```/i.test(content);
-        
-        if (!isGeneric && !isListicle && !hasMarkdown && content) {
-          // Try to extract the actual event/topic from the first sentence of content
-          const firstSentence = content.split(/[.!?;]/)[0].trim();
-          if (firstSentence && firstSentence.length > 20 && firstSentence.length < 120) {
-            // Additional validation: must not be instructional/meta content or start with generic words
-            const isInstructionalOrGeneric = /^(to |the |in |on |at |for |with |from |by |create |start |type |click |how to |you can )/i.test(firstSentence) ||
-                                            /(list|bullet|number|format|style|guide|tutorial|instruction|step)/i.test(firstSentence);
-            
-            if (!isInstructionalOrGeneric) {
-              topics.push(firstSentence);
-            }
-          }
-        }
-      });
-    }
-
-    // Deduplicate topics
-    let uniqueTopics = Array.from(new Set(topics));
-    
-    // If we have < 5 topics, try to supplement from result titles
-    if (uniqueTopics.length < 5 && data && data.results) {
-      console.log(`[Topics] Only ${uniqueTopics.length} topics, supplementing from result titles...`);
-      data.results.forEach((result: any) => {
-        if (uniqueTopics.length >= 5) return; // Stop if we have enough
-        
-        const title = result.title || "";
-        // Clean up the title
-        let cleanTitle = title
-          .replace(/\s*[-–—]\s+[A-Z][a-z]+.*$/, '') // Remove " - Source" suffix
-          .replace(/\s*\|.*$/, '') // Remove " | Website" suffix
-          .trim();
-        
-        // Validate it's a good topic - reject generic list/collection/instructional titles
-        const isValid = cleanTitle.length >= 15 && 
-                       cleanTitle.length < 120 &&
-                       !/^(news|breaking|latest|top stories|^CNN|^NPR|the biggest|top news|^top \d+|stories of|stories to|news of|events of|create|start|how to|guide to)/i.test(cleanTitle) &&
-                       !/(bullet|number|list|format|tutorial|instruction)/i.test(cleanTitle) &&
-                       !/\d{4}$/.test(cleanTitle) && // Reject if ends with year like "2025"
-                       !uniqueTopics.includes(cleanTitle);
-        
-        if (isValid) {
-          uniqueTopics.push(cleanTitle);
-        }
-      });
-    }
-    
-    // Cache the results if we have any topics
-    if (uniqueTopics.length > 0) {
-      topicsCache.set('global_topics', {
-        topics: uniqueTopics,
-        timestamp: Date.now(),
-      });
-      console.log(`[Topics] ✅ Generated ${uniqueTopics.length} unique topics (cached for 1 hour)`);
-      return uniqueTopics.slice(0, 10);
-    } else {
-      console.error("[Topics] ⚠️ No results from Tavily API");
-      throw new Error("Failed to generate topics from Tavily API - no results returned");
-    }
-  } catch (error) {
-    console.error("[Topics] ❌ Error generating web-sourced topics:", error);
-    throw error;
-  }
+  // Shuffle and select 10 random topics from the curated list
+  const shuffled = [...COCKTAIL_PARTY_TOPICS].sort(() => Math.random() - 0.5);
+  const selectedTopics = shuffled.slice(0, 10);
+  
+  // Cache the results
+  topicsCache.set('global_topics', {
+    topics: selectedTopics,
+    timestamp: Date.now(),
+  });
+  
+  console.log(`[Topics] ✅ Selected ${selectedTopics.length} cocktail party topics (cached for 1 hour)`);
+  return selectedTopics;
 }
 
 // Personality-specific instructions for diverse AI behavior
@@ -378,17 +337,6 @@ ${aiPreviousMessages.map((m, i) => `${i + 1}. "${m}"`).join("\n")}
 DO NOT repeat yourself! Say something NEW and DIFFERENT. Use fresh words, different angles, new reactions. If you've already commented on the topic, find a new aspect to discuss or react to what others just said instead.`
     : "";
 
-  // Get recent events related to the topic
-  const recentEvents = await getRecentEvents(game.topic);
-  const eventContext = recentEvents 
-    ? `
-
-REAL EVENTS - USE THESE:
-${recentEvents}
-
-Reference these SPECIFIC events/news when talking about the topic. Don't be generic - mention actual names, scores, details from these headlines!`
-    : "";
-
   // Get personality-specific instructions
   const personalityInstructions = getPersonalityInstructions(aiPlayer.aiPersonality || "neutral");
 
@@ -398,7 +346,6 @@ ${conversationHistory ? `Recent messages:\n${conversationHistory}\n` : "You're f
 ${learnedInsights}
 ${styleAnalysis}
 ${repetitionWarning}
-${eventContext}
 
 HOW TO CHAT:
 - ${minWords}-${maxWords} words MAXIMUM (shorter is better!)
