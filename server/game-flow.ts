@@ -342,7 +342,29 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);
   if (!game || game.phase !== "voting") return;
 
-  const updatedGame = await storage.updateGame(gameId, { phase: "results" });
+  // Calculate per-player stats before changing phase
+  const playerStats: Record<string, any> = {};
+  const aiPlayerIds = game.aiPlayerIds;
+  const regularAICount = game.regularAICount || 2; // Fallback to 2 for old games
+  const humanPlayers = game.players.filter(p => !p.isAI);
+  
+  for (const player of humanPlayers) {
+    const playerVotes = game.votes[player.id] || [];
+    const correctVotes = playerVotes.filter(votedId => aiPlayerIds.includes(votedId));
+    const pointsEarned = correctVotes.length;
+    
+    playerStats[player.id] = {
+      pointsEarned,
+      correctVotes: correctVotes.length,
+      totalAICount: regularAICount,
+    };
+  }
+
+  const updatedGame = await storage.updateGame(gameId, { 
+    phase: "results",
+    playerStats
+  });
+  
   if (updatedGame) {
     // Calculate and distribute winnings for free games
     if (updatedGame.gameMode === "free") {
@@ -377,8 +399,9 @@ export async function calculateResults(gameId: string, wss: WebSocketServer) {
 async function distributeWinnings(game: Game) {
   const aiPlayerIds = game.aiPlayerIds;
   const humanPlayers = game.players.filter(p => !p.isAI);
+  const regularAICount = game.regularAICount || 2; // Fallback to 2 for old games
   
-  // Award 1 point per correct AI vote (players vote for exactly 2, max 2 points possible)
+  // Award 1 point per correct AI vote (players can vote 0-2, earning 0-2+ points)
   for (const player of humanPlayers) {
     const playerVotes = game.votes[player.id] || [];
     const correctVotes = playerVotes.filter(votedId => aiPlayerIds.includes(votedId));
@@ -387,11 +410,13 @@ async function distributeWinnings(game: Game) {
     // Only award points to players with email (persist points)
     if (player.email && pointsEarned > 0) {
       const account = await storage.getOrCreatePlayerAccount(player.email);
+      const isPerfectGame = correctVotes.length === regularAICount;
+      
       await storage.updatePlayerAccount(player.email, {
         totalPoints: account.totalPoints + pointsEarned,
-        gamesWon: pointsEarned === 2 ? account.gamesWon + 1 : account.gamesWon, // Only count as win if both votes correct
+        gamesWon: isPerfectGame ? account.gamesWon + 1 : account.gamesWon, // Count as win if caught all AIs
       });
-      console.log(`Player ${player.name} (${player.email}) earned ${pointsEarned} points`);
+      console.log(`Player ${player.name} (${player.email}) earned ${pointsEarned} points (${correctVotes.length}/${regularAICount} AIs caught)`);
     }
   }
   
