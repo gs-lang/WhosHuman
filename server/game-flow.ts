@@ -14,18 +14,20 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   const humanPlayerCount = game.players.length;
   let aiPlayers: Player[] = [];
   let replayBots: Player[] = [];
+  let regularAICount: number;
   
   // Handle different player count scenarios
   if (humanPlayerCount <= 2) {
-    // 1-2 human players: add 2 regular AI + 2 replay bots (total 5-6 players)
-    aiPlayers = createAIPlayers(2, game.players, PLAYER_COLORS, game.gameType);
+    // 1-2 human players: randomly add 1-3 regular AI + 2 replay bots (total 4-6 players)
+    regularAICount = Math.floor(Math.random() * 3) + 1; // Random 1-3
+    aiPlayers = createAIPlayers(regularAICount, game.players, PLAYER_COLORS, game.gameType);
     replayBots = createReplayBots(2, [...game.players, ...aiPlayers], PLAYER_COLORS);
-    console.log(`Game ${gameId}: ${humanPlayerCount} human(s), adding 2 AI + 2 replay bots`);
+    console.log(`Game ${gameId}: ${humanPlayerCount} human(s), adding ${regularAICount} AI + 2 replay bots`);
   } else {
-    // 4+ human players: original behavior - target 6 total with 1-2 AI
-    const aiCount = 6 - humanPlayerCount;
-    aiPlayers = createAIPlayers(aiCount, game.players, PLAYER_COLORS, game.gameType);
-    console.log(`Game ${gameId}: ${humanPlayerCount} humans, adding ${aiCount} AI`);
+    // 4+ human players: randomly add 1-3 AI (variable difficulty)
+    regularAICount = Math.floor(Math.random() * 3) + 1; // Random 1-3
+    aiPlayers = createAIPlayers(regularAICount, game.players, PLAYER_COLORS, game.gameType);
+    console.log(`Game ${gameId}: ${humanPlayerCount} humans, adding ${regularAICount} AI`);
   }
   
   // Add all bots to the game
@@ -53,6 +55,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   const gameWithPhase = await storage.updateGame(gameId, {
     phase: "chat",
     aiPlayerIds,
+    regularAICount,
     startTime: chatStartTime,
     players: resetPlayers,
   });
