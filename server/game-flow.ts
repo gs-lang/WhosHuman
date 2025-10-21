@@ -47,6 +47,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
     lastActivityTime: chatStartTime,
     messageCount: 0,
     inactivityWarningGiven: false,
+    inactivityPenaltyApplied: false,
   }));
   
   const gameWithPhase = await storage.updateGame(gameId, {
@@ -79,9 +80,10 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
   monitorPlayerActivity(gameId, wss);
 }
 
-const INACTIVITY_WARNING_THRESHOLD = 45000; // 45 seconds
-const INACTIVITY_PENALTY_THRESHOLD = 75000; // 75 seconds
-const INACTIVITY_PENALTY_AMOUNT = 2; // points (aligned with new scoring: max 2 points per game)
+const INACTIVITY_WARNING_THRESHOLD = 60000; // 60 seconds
+const INACTIVITY_PENALTY_THRESHOLD = 90000; // 90 seconds (60s + 30s countdown)
+const INACTIVITY_PENALTY_AMOUNT = 1; // 1 point, limited to once per game
+const INACTIVITY_COUNTDOWN_DURATION = 30000; // 30 seconds countdown warning
 
 export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer) {
   let game = await storage.getGame(gameId);
@@ -96,11 +98,14 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
     const lastActivity = new Date(player.lastActivityTime).getTime();
     const inactiveTime = now - lastActivity;
 
-    // Send warning if inactive for 45+ seconds and no warning sent yet
+    // Send initial warning if inactive for 60+ seconds and no warning sent yet
     if (inactiveTime >= INACTIVITY_WARNING_THRESHOLD && !player.inactivityWarningGiven) {
+      const secondsRemaining = Math.ceil((INACTIVITY_PENALTY_THRESHOLD - inactiveTime) / 1000);
+      
       broadcastToPlayer(player.id, {
         type: 'inactivity_warning',
-        message: `You haven't chatted in a while! Send a message or you'll lose ${INACTIVITY_PENALTY_AMOUNT} points.`,
+        message: `You haven't chatted in a while! Send a message in the next ${secondsRemaining} seconds or you'll lose ${INACTIVITY_PENALTY_AMOUNT} point.`,
+        secondsRemaining,
       }, wss);
 
       // Mark warning as given - refetch to avoid race condition
@@ -113,8 +118,24 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
       }
     }
 
-    // Deduct points if inactive for 75+ seconds
-    if (inactiveTime >= INACTIVITY_PENALTY_THRESHOLD && player.email) {
+    // Send countdown updates if in warning period (between 60s and 90s)
+    if (inactiveTime >= INACTIVITY_WARNING_THRESHOLD && 
+        inactiveTime < INACTIVITY_PENALTY_THRESHOLD && 
+        player.inactivityWarningGiven &&
+        !player.inactivityPenaltyApplied) {
+      const secondsRemaining = Math.ceil((INACTIVITY_PENALTY_THRESHOLD - inactiveTime) / 1000);
+      
+      // Send countdown update
+      broadcastToPlayer(player.id, {
+        type: 'inactivity_countdown',
+        secondsRemaining,
+      }, wss);
+    }
+
+    // Deduct points if inactive for 90+ seconds and penalty not yet applied
+    if (inactiveTime >= INACTIVITY_PENALTY_THRESHOLD && 
+        player.email && 
+        !player.inactivityPenaltyApplied) {
       const playerAccount = await storage.getOrCreatePlayerAccount(player.email);
       const newTotalPoints = Math.max(0, playerAccount.totalPoints - INACTIVITY_PENALTY_AMOUNT);
       
@@ -124,15 +145,15 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
 
       broadcastToPlayer(player.id, {
         type: 'inactivity_penalty',
-        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} points for inactivity! (Total points: ${newTotalPoints})`,
+        message: `You lost ${INACTIVITY_PENALTY_AMOUNT} point for inactivity! (Total points: ${newTotalPoints})`,
         newBalance: newTotalPoints,
       }, wss);
 
-      // Reset warning flag after penalty - refetch to avoid race condition
+      // Mark penalty as applied (only once per game) - refetch to avoid race condition
       game = await storage.getGame(gameId);
       if (game) {
         const updatedPlayers = game.players.map(p => 
-          p.id === player.id ? { ...p, inactivityWarningGiven: false, lastActivityTime: new Date().toISOString() } : p
+          p.id === player.id ? { ...p, inactivityPenaltyApplied: true } : p
         );
         await storage.updateGame(gameId, { players: updatedPlayers });
       }
@@ -142,7 +163,7 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
   // Continue monitoring during chat phase - refetch to check current phase
   const currentGame = await storage.getGame(gameId);
   if (currentGame && currentGame.phase === "chat") {
-    setTimeout(() => monitorPlayerActivity(gameId, wss), 10000); // Check every 10 seconds
+    setTimeout(() => monitorPlayerActivity(gameId, wss), 3000); // Check every 3 seconds for better countdown accuracy
   }
 }
 
