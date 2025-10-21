@@ -170,9 +170,68 @@ export async function monitorPlayerActivity(gameId: string, wss: WebSocketServer
   }
 }
 
+// Detect if the conversation is stagnating
+function isChatStagnating(game: Game): boolean {
+  // Need at least 5 messages before we can detect stagnation
+  if (game.messages.length < 5) return false;
+  
+  // Get non-host messages (exclude welcome and moderator messages)
+  const playerMessages = game.messages.filter(m => !m.isHost);
+  if (playerMessages.length === 0) return false;
+  
+  // Check if last message was more than 20 seconds ago
+  const lastMessage = playerMessages[playerMessages.length - 1];
+  const timeSinceLastMessage = Date.now() - new Date(lastMessage.timestamp).getTime();
+  const STAGNATION_THRESHOLD = 20000; // 20 seconds
+  
+  return timeSinceLastMessage > STAGNATION_THRESHOLD;
+}
+
+// Generate a follow-up question based on the topic
+function generateModeratorQuestion(topic: string): string {
+  const followUpTemplates = [
+    `What makes you say that?`,
+    `Interesting! Why do you think so?`,
+    `Anyone disagree?`,
+    `What's your reasoning?`,
+    `Can you elaborate?`,
+    `Hot take: what's the opposite view?`,
+    `What would change your mind?`,
+    `Anyone have a different take?`,
+    `What's the most controversial opinion on this?`,
+    `Play devil's advocate - what's the counter-argument?`,
+  ];
+  
+  return followUpTemplates[Math.floor(Math.random() * followUpTemplates.length)];
+}
+
 export async function runAITurn(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);
   if (!game || game.phase !== "chat") return;
+
+  // Check if chat is stagnating and inject moderator question
+  if (isChatStagnating(game)) {
+    console.log(`[Moderator] Chat stagnating in game ${gameId}, sending follow-up question`);
+    const moderatorMessage: Message = {
+      id: randomUUID(),
+      playerName: "Host",
+      playerColor: "#8b5cf6",
+      content: generateModeratorQuestion(game.topic),
+      timestamp: new Date().toISOString(),
+      isHost: true
+    };
+
+    await storage.addMessageToGame(gameId, moderatorMessage);
+    broadcastToGame(gameId, {
+      type: 'new_message',
+      message: moderatorMessage,
+      game: await storage.getGame(gameId)
+    }, wss);
+
+    // Continue with normal AI turn after moderator message
+    setTimeout(() => runAITurn(gameId, wss), 3000);
+    return;
+  }
 
   const aiPlayers = game.players.filter(p => p.isAI && p.status === "active");
   if (aiPlayers.length === 0) return;
