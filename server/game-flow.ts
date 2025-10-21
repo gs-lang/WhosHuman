@@ -266,8 +266,8 @@ export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
 
   await storage.addMessageToGame(gameId, voteMessage);
   
-  // Set voting deadline to 90 seconds from now
-  const votingDeadline = new Date(Date.now() + 90000).toISOString();
+  // Set voting deadline to 60 seconds from now
+  const votingDeadline = new Date(Date.now() + 60000).toISOString();
   const updatedGame = await storage.updateGame(gameId, { 
     phase: "voting",
     votingDeadline 
@@ -281,7 +281,7 @@ export async function startVotingPhase(gameId: string, wss: WebSocketServer) {
     setTimeout(() => generateAIVotes(gameId, wss), 3000);
     
     // Start timeout checker
-    setTimeout(() => checkVotingTimeout(gameId, wss), 92000);
+    setTimeout(() => checkVotingTimeout(gameId, wss), 62000);
   }
 }
 
@@ -318,7 +318,7 @@ export async function checkVotingCompletion(gameId: string, wss: WebSocketServer
   });
   
   if (humanVotes.length === activePlayers.length) {
-    setTimeout(() => calculateResults(gameId, wss), 500);
+    setTimeout(() => calculateResults(gameId, wss), 100);
   }
 }
 
@@ -331,13 +331,13 @@ async function checkVotingTimeout(gameId: string, wss: WebSocketServer) {
   
   if (deadline && now >= deadline) {
     console.log(`Voting timeout reached for game ${gameId}, proceeding to results`);
-    setTimeout(() => calculateResults(gameId, wss), 1000);
+    setTimeout(() => calculateResults(gameId, wss), 100);
   }
 }
 
 export async function calculateResults(gameId: string, wss: WebSocketServer) {
   const game = await storage.getGame(gameId);
-  if (!game) return;
+  if (!game || game.phase !== "voting") return;
 
   const updatedGame = await storage.updateGame(gameId, { phase: "results" });
   if (updatedGame) {
