@@ -108,8 +108,8 @@ export async function generateSpecificTopics(forceRefresh: boolean = false): Pro
   
   // Check if TAVILY_API_KEY is available
   if (!process.env.TAVILY_API_KEY) {
-    console.warn("[Topics] TAVILY_API_KEY not found, using fallback topics");
-    return getFallbackTopics();
+    console.error("[Topics] TAVILY_API_KEY not found - cannot generate topics");
+    throw new Error("TAVILY_API_KEY is required for topic generation");
   }
 
   try {
@@ -221,18 +221,7 @@ export async function generateSpecificTopics(forceRefresh: boolean = false): Pro
       });
     }
     
-    // If still < 5, supplement with fallback topics
-    if (uniqueTopics.length < 5) {
-      const fallback = getFallbackTopics();
-      fallback.forEach(topic => {
-        if (uniqueTopics.length >= 5) return;
-        if (!uniqueTopics.includes(topic)) {
-          uniqueTopics.push(topic);
-        }
-      });
-    }
-    
-    // Cache the results
+    // Cache the results if we have any topics
     if (uniqueTopics.length > 0) {
       topicsCache.set('global_topics', {
         topics: uniqueTopics,
@@ -241,25 +230,13 @@ export async function generateSpecificTopics(forceRefresh: boolean = false): Pro
       console.log(`[Topics] ✅ Generated ${uniqueTopics.length} unique topics (cached for 1 hour)`);
       return uniqueTopics.slice(0, 10);
     } else {
-      console.warn("[Topics] ⚠️  No results from Tavily API, using fallback topics");
+      console.error("[Topics] ⚠️ No results from Tavily API");
+      throw new Error("Failed to generate topics from Tavily API - no results returned");
     }
   } catch (error) {
     console.error("[Topics] ❌ Error generating web-sourced topics:", error);
+    throw error;
   }
-
-  // Fallback to generic topics if web search fails
-  return getFallbackTopics();
-}
-
-function getFallbackTopics(): string[] {
-  console.log("[Topics] Using fallback topics");
-  return [
-    "Last night's championship game",
-    "The outfit at the awards show last night",
-    "That viral TikTok everyone's talking about",
-    "The latest celebrity breakup",
-    "Reality TV drama from last night",
-  ];
 }
 
 // Personality-specific instructions for diverse AI behavior
@@ -647,6 +624,7 @@ export function createAIPlayers(count: number, existingPlayers: Player[], colors
       status: "active",
       messageCount: 0,
       inactivityWarningGiven: false,
+      inactivityPenaltyApplied: false,
     });
   }
 

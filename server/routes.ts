@@ -36,10 +36,20 @@ async function getTopics(): Promise<string[]> {
 
   // Generate fresh topics from web
   console.log("[Topics] Cache expired or empty, fetching fresh topics from web...");
-  cachedTopics = await generateSpecificTopics();
-  topicsCacheTimestamp = Date.now();
-  
-  return cachedTopics;
+  try {
+    cachedTopics = await generateSpecificTopics();
+    topicsCacheTimestamp = Date.now();
+    return cachedTopics;
+  } catch (error) {
+    console.error("[Topics] Failed to generate topics:", error);
+    // If we have any cached topics (even expired), use them rather than failing
+    if (cachedTopics.length > 0) {
+      console.log("[Topics] Using expired cache as fallback due to generation failure");
+      return cachedTopics;
+    }
+    // No cache available, propagate error
+    throw new Error("Topic generation failed and no cached topics available");
+  }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -59,26 +69,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Debug endpoint to test Tavily integration
   app.get("/api/debug/topics", async (req, res) => {
-    const hasKey = !!process.env.TAVILY_API_KEY;
-    const forceRefresh = req.query.refresh === 'true';
-    
-    // Allow forcing a cache refresh
-    if (forceRefresh) {
-      cachedTopics = [];
-      topicsCacheTimestamp = 0;
-      // Also generate fresh topics with force refresh flag
-      cachedTopics = await generateSpecificTopics(true);
-      topicsCacheTimestamp = Date.now();
+    try {
+      const hasKey = !!process.env.TAVILY_API_KEY;
+      const forceRefresh = req.query.refresh === 'true';
+      
+      // Allow forcing a cache refresh
+      if (forceRefresh) {
+        cachedTopics = [];
+        topicsCacheTimestamp = 0;
+        // Also generate fresh topics with force refresh flag
+        cachedTopics = await generateSpecificTopics(true);
+        topicsCacheTimestamp = Date.now();
+      }
+      
+      const topics = await getTopics();
+      res.json({ 
+        hasTavilyKey: hasKey,
+        topicsCount: topics.length,
+        sampleTopics: topics.slice(0, 5),
+        allTopics: topics,
+        cacheAge: Date.now() - topicsCacheTimestamp
+      });
+    } catch (error) {
+      console.error("[Debug Topics] Error:", error);
+      res.status(503).json({ 
+        error: "Topic generation failed",
+        message: error instanceof Error ? error.message : "Unknown error",
+        hasTavilyKey: !!process.env.TAVILY_API_KEY
+      });
     }
-    
-    const topics = await getTopics();
-    res.json({ 
-      hasTavilyKey: hasKey,
-      topicsCount: topics.length,
-      sampleTopics: topics.slice(0, 5),
-      allTopics: topics,
-      cacheAge: Date.now() - topicsCacheTimestamp
-    });
   });
 
   app.get("/api/games", async (req, res) => {
@@ -592,6 +611,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       messageCount: 0,
       lastActivityTime: new Date().toISOString(),
       inactivityWarningGiven: false,
+      inactivityPenaltyApplied: false,
     };
 
     // Pot logic: paid games always add buyIn, free games only add if player has email
@@ -713,6 +733,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       messageCount: 0,
       lastActivityTime: new Date().toISOString(),
       inactivityWarningGiven: false,
+      inactivityPenaltyApplied: false,
     };
 
     const updatedGame = await storage.addPlayerToGame(gameId, player);
