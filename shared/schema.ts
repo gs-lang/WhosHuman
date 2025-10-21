@@ -38,6 +38,12 @@ export const behaviorAnalyticsSchema = z.object({
   lastMessageTime: z.string().optional(),
 });
 
+export const playerGameStatsSchema = z.object({
+  pointsEarned: z.number().default(0),
+  correctVotes: z.number().default(0),
+  totalAICount: z.number().default(0),
+});
+
 export const matchContextSchema = z.object({
   matchId: z.string(),
   phase: z.enum(["second_round"]),
@@ -58,6 +64,8 @@ export const gameSchema = z.object({
   votes: z.record(z.string(), z.array(z.string())),
   meetIRLSelections: z.record(z.string(), z.array(z.string())).default({}),
   aiPlayerIds: z.array(z.string()),
+  regularAICount: z.number().default(2),
+  playerStats: z.record(z.string(), playerGameStatsSchema).default({}),
   currentTurnIndex: z.number(),
   startTime: z.string().optional(),
   votingDeadline: z.string().optional(),
@@ -195,6 +203,7 @@ export type Player = z.infer<typeof playerSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type Game = z.infer<typeof gameSchema>;
 export type BehaviorAnalytics = z.infer<typeof behaviorAnalyticsSchema>;
+export type PlayerGameStats = z.infer<typeof playerGameStatsSchema>;
 export type Feedback = z.infer<typeof feedbackSchema>;
 export type BetaTester = z.infer<typeof betaTesterSchema>;
 export type Match = z.infer<typeof matchSchema>;
@@ -229,6 +238,8 @@ export const games = pgTable("games", {
   votes: jsonb("votes").notNull().default(sql`'{}'::jsonb`),
   meetIRLSelections: jsonb("meet_irl_selections").notNull().default(sql`'{}'::jsonb`),
   aiPlayerIds: jsonb("ai_player_ids").notNull().default(sql`'[]'::jsonb`),
+  regularAICount: integer("regular_ai_count").notNull().default(2),
+  playerStats: jsonb("player_stats").notNull().default(sql`'{}'::jsonb`),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   startTime: timestamp("start_time"),
   behaviorAnalytics: jsonb("behavior_analytics").notNull().default(sql`'{"humanResponseTimes":[],"humanMessageLengths":[]}'::jsonb`),
