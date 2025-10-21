@@ -65,9 +65,13 @@ export class DbStorage implements IStorage {
         votes: updated.votes as any,
         meetIRLSelections: updated.meetIRLSelections as any,
         aiPlayerIds: updated.aiPlayerIds as any,
+        regularAICount: updated.regularAICount,
+        playerStats: updated.playerStats as any,
         currentTurnIndex: updated.currentTurnIndex,
         startTime: updated.startTime ? new Date(updated.startTime) : null,
+        votingDeadline: updated.votingDeadline ? new Date(updated.votingDeadline) : null,
         behaviorAnalytics: updated.behaviorAnalytics as any,
+        matchContext: updated.matchContext as any,
         updatedAt: new Date(),
       })
       .where(eq(games.id, id));
@@ -310,9 +314,13 @@ export class DbStorage implements IStorage {
       votes: dbGame.votes as Record<string, string[]>,
       meetIRLSelections: dbGame.meetIRLSelections as Record<string, string[]>,
       aiPlayerIds: dbGame.aiPlayerIds as string[],
+      regularAICount: dbGame.regularAICount || 2,
+      playerStats: dbGame.playerStats || {},
       currentTurnIndex: dbGame.currentTurnIndex,
       startTime: dbGame.startTime ? dbGame.startTime.toISOString() : undefined,
+      votingDeadline: dbGame.votingDeadline ? dbGame.votingDeadline.toISOString() : undefined,
       behaviorAnalytics: dbGame.behaviorAnalytics,
+      matchContext: dbGame.matchContext,
       createdAt: dbGame.createdAt ? dbGame.createdAt.toISOString() : undefined,
       updatedAt: dbGame.updatedAt ? dbGame.updatedAt.toISOString() : undefined,
     };

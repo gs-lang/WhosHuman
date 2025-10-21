@@ -242,6 +242,7 @@ export const games = pgTable("games", {
   playerStats: jsonb("player_stats").notNull().default(sql`'{}'::jsonb`),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   startTime: timestamp("start_time"),
+  votingDeadline: timestamp("voting_deadline"),
   behaviorAnalytics: jsonb("behavior_analytics").notNull().default(sql`'{"humanResponseTimes":[],"humanMessageLengths":[]}'::jsonb`),
   matchContext: jsonb("match_context"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
