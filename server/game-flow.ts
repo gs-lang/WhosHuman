@@ -66,7 +66,7 @@ export async function startGame(gameId: string, wss: WebSocketServer) {
     id: randomUUID(),
     playerName: "Host",
     playerColor: "#8b5cf6",
-    content: `Welcome to COCKTAIL PARTY — today's theme is ${updatedGame.topic}. Everyone get started, introduce yourself.`,
+    content: `Welcome to COCKTAIL PARTY — today's topic: ${updatedGame.topic}`,
     timestamp: new Date().toISOString(),
     isHost: true
   };
