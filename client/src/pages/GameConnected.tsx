@@ -401,7 +401,7 @@ export default function GameConnected() {
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {game.players.length === 1 
-                      ? "Game starting in ~15 seconds. AI players will join to fill the party!"
+                      ? "Game starting in ~15 seconds. More players will join to fill the party!"
                       : game.players.length === 2
                         ? "Game starting in ~15 seconds..."
                         : game.players.length === 3

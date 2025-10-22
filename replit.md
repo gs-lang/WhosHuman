@@ -8,7 +8,7 @@
 
 **October 22, 2025:**
 - **Single-Player Game Support**: Fixed player number assignment bug where first player (game creator) was displayed as "Player ?" instead of "Player 1"
-- **Single-Player UI Updates**: Updated lobby messaging to accurately reflect auto-start behavior for 1-2 player games. Messages now clearly communicate that games start automatically after 15 seconds with AI and replay bots joining to fill the party
+- **Single-Player UI Updates**: Updated lobby messaging to accurately reflect auto-start behavior for 1-2 player games. Messages now communicate that games start automatically after 15 seconds with more players joining (without revealing the presence of AI or replay bots to maintain game mystery)
 
 **October 21, 2025:**
 - **Cocktail Party Topics**: Replaced news-based topics with curated classic cocktail party conversation subjects (opinion-based questions like "Who was our best president?", "What's the best ice cream brand and flavor?", "Who was the best athlete of all time?"). Topics randomly selected from a list of 60+ timeless conversation starters
