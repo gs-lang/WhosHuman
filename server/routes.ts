@@ -681,6 +681,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error notifying waitlist users:', error);
       }
     })();
+
+    // Auto-start game for solo player (1 player) or 2 players
+    // 1-2 players: start after 15 seconds (giving time for more to join)
+    const gameId = game.id;
+    const playerCount = game.players.length; // Should be 1 for createGame
+    const shouldAutoStart = game.phase === 'lobby' && 
+                           (playerCount >= 1 && playerCount <= 2) &&
+                           !pendingAutoStarts.has(gameId);
+    
+    if (shouldAutoStart) {
+      pendingAutoStarts.add(gameId);
+      const delay = 15000; // 15 seconds for 1-2 players
+      console.log(`Auto-starting game ${gameId} with ${playerCount} player(s) after ${delay}ms`);
+      
+      setTimeout(async () => {
+        try {
+          const currentGame = await storage.getGame(gameId);
+          // Only start if still in lobby
+          if (currentGame && currentGame.phase === 'lobby') {
+            await startGame(gameId, wss);
+          }
+        } finally {
+          pendingAutoStarts.delete(gameId);
+        }
+      }, delay);
+    }
   }
 
   async function handleJoinGame(ws: WSClient, message: any, wss: WebSocketServer): Promise<boolean> {
