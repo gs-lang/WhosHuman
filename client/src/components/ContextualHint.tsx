@@ -32,7 +32,7 @@ export default function ContextualHint({ phase, messageCount = 0 }: ContextualHi
     } else if (phase === "voting") {
       setCurrentHint("Select all players you think are AI. You can choose multiple players to increase your chances!");
     } else if (phase === "lobby") {
-      setCurrentHint("Waiting for more players. The game starts with at least 4 human players.");
+      setCurrentHint("Game starting soon! AI players and replay bots will join to fill out the party.");
     }
   }, [phase, messageCount, lastPhase]);
 

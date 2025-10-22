@@ -400,9 +400,13 @@ export default function GameConnected() {
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {game.players.length < 4 
-                      ? `Waiting for ${4 - game.players.length} more player${4 - game.players.length !== 1 ? 's' : ''} to start...`
-                      : "Ready to start! Game will begin automatically..."}
+                    {game.players.length === 1 
+                      ? "Game starting in ~15 seconds. AI players will join to fill the party!"
+                      : game.players.length === 2
+                        ? "Game starting in ~15 seconds..."
+                        : game.players.length === 3
+                          ? "Waiting for 1 more player to start..."
+                          : "Ready to start! Game will begin automatically..."}
                   </p>
                 )}
                 {game.players.length >= 4 && !countdown && (
@@ -418,7 +422,9 @@ export default function GameConnected() {
                     <div className="flex items-center gap-2 flex-1">
                       <Share2 className="h-4 w-4 text-primary flex-shrink-0" />
                       <p className="text-sm font-medium" data-testid="text-invite-message">
-                        Need {4 - game.players.length} more {4 - game.players.length === 1 ? 'player' : 'players'}? Share this link with friends to start now!
+                        {game.players.length <= 2 
+                          ? "Want more human players? Invite friends to join before the game starts!"
+                          : `Need ${4 - game.players.length} more player${4 - game.players.length === 1 ? '' : 's'}? Share this link with friends to start now!`}
                       </p>
                     </div>
                     <Button 
