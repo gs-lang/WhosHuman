@@ -4,6 +4,11 @@ import { storage } from "./storage";
 import { randomUUID } from "crypto";
 import { generateRandomName, PLAYER_COLORS } from "./ai-player";
 import { broadcastToGame } from "./game-flow";
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 interface ReplayMessage {
   content: string;
@@ -126,9 +131,14 @@ const botMessagePools: Map<string, string[]> = new Map();
 const botUsedMessages: Map<string, Set<string>> = new Map();
 
 /**
- * Get the next message for a replay bot
+ * Use AI to select the most contextually relevant message from the pool,
+ * or generate a new one if none fit well
  */
-async function getNextReplayMessage(botId: string): Promise<string> {
+async function getContextualReplayMessage(
+  botId: string,
+  topic: string,
+  recentMessages: Message[]
+): Promise<string> {
   // Initialize bot's message pool if needed
   if (!botMessagePools.has(botId)) {
     const messages = await getMessagesForBot(botId);
@@ -141,28 +151,89 @@ async function getNextReplayMessage(botId: string): Promise<string> {
 
   // Find unused messages
   const unused = pool.filter(m => !used.has(m));
-  
-  if (unused.length === 0) {
-    // Reset if we've used all messages
-    used.clear();
-    botUsedMessages.set(botId, new Set());
-  }
-
-  // Pick a random unused message
   const availableMessages = unused.length > 0 ? unused : pool;
+  
   if (availableMessages.length === 0) {
     // Fallback if no messages available
     return "yeah that makes sense";
   }
 
-  const selectedMessage = availableMessages[Math.floor(Math.random() * availableMessages.length)];
-  used.add(selectedMessage);
-  
-  return selectedMessage;
+  // If not enough conversation yet, just use a random message
+  if (recentMessages.length < 3) {
+    const selectedMessage = availableMessages[Math.floor(Math.random() * availableMessages.length)];
+    used.add(selectedMessage);
+    return selectedMessage;
+  }
+
+  try {
+    // Build conversation context
+    const conversationContext = recentMessages
+      .slice(-5) // Last 5 messages
+      .map(m => `${m.playerName}: ${m.content}`)
+      .join('\n');
+
+    // Ask OpenAI to either select a relevant message or generate a new one
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `You're helping select or generate a natural chat message for a casual conversation game.
+
+Topic: ${topic}
+
+Recent conversation:
+${conversationContext}
+
+You have these pre-written messages to choose from:
+${availableMessages.slice(0, 10).map((msg, i) => `${i + 1}. ${msg}`).join('\n')}
+
+If one of these messages (1-${Math.min(10, availableMessages.length)}) fits the conversation naturally and stays on topic, respond with JUST the number.
+
+If none fit well, generate a SHORT (5-15 words), casual, human-like response that:
+- Relates to the topic or recent conversation
+- Sounds natural and authentic
+- Has minor imperfections (casual language, maybe a typo)
+- Doesn't repeat what was just said
+
+Respond with either a number (1-${Math.min(10, availableMessages.length)}) OR your generated message (nothing else).`
+        }
+      ],
+      temperature: 1.0,
+      max_tokens: 60,
+    });
+
+    const aiResponse = response.choices[0]?.message?.content?.trim() || "";
+    
+    // Check if AI selected a message by number
+    const selectedNumber = parseInt(aiResponse);
+    if (!isNaN(selectedNumber) && selectedNumber >= 1 && selectedNumber <= availableMessages.length) {
+      const selectedMessage = availableMessages[selectedNumber - 1];
+      used.add(selectedMessage);
+      return selectedMessage;
+    }
+    
+    // AI generated a new contextual message
+    if (aiResponse.length > 0 && aiResponse.length < 200) {
+      return aiResponse;
+    }
+
+    // Fallback to random selection
+    const fallbackMessage = availableMessages[Math.floor(Math.random() * availableMessages.length)];
+    used.add(fallbackMessage);
+    return fallbackMessage;
+
+  } catch (error) {
+    console.error("[Replay Bot] Error getting contextual message:", error);
+    // Fallback to random selection on error
+    const fallbackMessage = availableMessages[Math.floor(Math.random() * availableMessages.length)];
+    used.add(fallbackMessage);
+    return fallbackMessage;
+  }
 }
 
 /**
- * Run a replay bot's turn - post a real human message
+ * Run a replay bot's turn - post a contextually relevant message
  */
 export async function runReplayBotTurn(
   gameId: string,
@@ -173,8 +244,12 @@ export async function runReplayBotTurn(
     const game = await storage.getGame(gameId);
     if (!game || game.phase !== "chat") return;
 
-    // Get a message from the bot's pool
-    const content = await getNextReplayMessage(replayBot.id);
+    // Get a contextually relevant message from the bot's pool or generate a new one
+    const content = await getContextualReplayMessage(
+      replayBot.id,
+      game.topic,
+      game.messages
+    );
 
     const message: Message = {
       id: randomUUID(),
