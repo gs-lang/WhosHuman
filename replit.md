@@ -6,6 +6,9 @@
 
 ## Recent Changes
 
+**October 23, 2025:**
+- **Fixed Replay Bot Early-Game Context**: Removed early-game bypass that allowed random message selection when fewer than 3 messages existed. Replay bots now ALWAYS use AI contextual checking from the very first message, preventing off-topic responses like "ice cream sandwiches" appearing in car discussions
+
 **October 22, 2025:**
 - **Contextual Replay Bots**: Replay bots now use AI to select contextually relevant messages from their pool or generate new responses when needed. Each message is evaluated against the current topic and recent conversation to ensure it makes sense, preventing off-topic or nonsensical responses
 - **Single-Player Game Support**: Fixed player number assignment bug where first player (game creator) was displayed as "Player ?" instead of "Player 1". Fixed auto-start logic to trigger for solo players who create games (was only working for players who joined existing games)

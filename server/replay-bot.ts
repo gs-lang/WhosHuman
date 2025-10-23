@@ -158,19 +158,14 @@ async function getContextualReplayMessage(
     return "yeah that makes sense";
   }
 
-  // If not enough conversation yet, just use a random message
-  if (recentMessages.length < 3) {
-    const selectedMessage = availableMessages[Math.floor(Math.random() * availableMessages.length)];
-    used.add(selectedMessage);
-    return selectedMessage;
-  }
-
   try {
-    // Build conversation context
-    const conversationContext = recentMessages
-      .slice(-5) // Last 5 messages
-      .map(m => `${m.playerName}: ${m.content}`)
-      .join('\n');
+    // Build conversation context from recent messages (even if empty at start)
+    const conversationContext = recentMessages.length > 0
+      ? recentMessages
+          .slice(-5) // Last 5 messages
+          .map(m => `${m.playerName}: ${m.content}`)
+          .join('\n')
+      : "No messages yet - this is the start of the conversation.";
 
     // Ask OpenAI to either select a relevant message or generate a new one
     const response = await openai.chat.completions.create({
