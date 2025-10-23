@@ -87,12 +87,13 @@ app.use((req, res, next) => {
     }, () => {
       log(`serving on port ${port}`);
       
-      // Start the email broadcast scheduler
-      import("./scheduler").then(({ startScheduler }) => {
-        startScheduler();
-      }).catch((error) => {
-        log(`Failed to start email scheduler: ${error.message}`, 'error');
-      });
+      // Email broadcast scheduler disabled
+      // Uncomment to re-enable nightly emails at 6:57 PM PT:
+      // import("./scheduler").then(({ startScheduler }) => {
+      //   startScheduler();
+      // }).catch((error) => {
+      //   log(`Failed to start email scheduler: ${error.message}`, 'error');
+      // });
     });
 
     // Handle server errors
