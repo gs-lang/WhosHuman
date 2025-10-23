@@ -7,6 +7,7 @@
 ## Recent Changes
 
 **October 23, 2025:**
+- **Fixed Replay Bot Duplicate Messages**: Added duplicate detection system that checks all game messages before a replay bot posts. If a message is identical or >90% similar to existing messages, the bot retries up to 3 times to find a unique response, preventing multiple players from posting the same text
 - **Fixed Replay Bot Early-Game Context**: Removed early-game bypass that allowed random message selection when fewer than 3 messages existed. Replay bots now ALWAYS use AI contextual checking from the very first message, preventing off-topic responses like "ice cream sandwiches" appearing in car discussions
 
 **October 22, 2025:**

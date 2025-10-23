@@ -228,6 +228,34 @@ Respond with either a number (1-${Math.min(10, availableMessages.length)}) OR yo
 }
 
 /**
+ * Check if a message is too similar to existing messages in the game
+ */
+function isDuplicateMessage(content: string, existingMessages: Message[]): boolean {
+  const normalizedContent = content.toLowerCase().trim();
+  
+  for (const msg of existingMessages) {
+    const normalizedExisting = msg.content.toLowerCase().trim();
+    
+    // Exact match
+    if (normalizedContent === normalizedExisting) {
+      return true;
+    }
+    
+    // Very similar (>90% of words match)
+    const contentWords = new Set(normalizedContent.split(/\s+/));
+    const existingWords = new Set(normalizedExisting.split(/\s+/));
+    const intersection = new Set(Array.from(contentWords).filter(x => existingWords.has(x)));
+    const similarity = intersection.size / Math.max(contentWords.size, existingWords.size);
+    
+    if (similarity > 0.9) {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
+/**
  * Run a replay bot's turn - post a contextually relevant message
  */
 export async function runReplayBotTurn(
@@ -239,12 +267,39 @@ export async function runReplayBotTurn(
     const game = await storage.getGame(gameId);
     if (!game || game.phase !== "chat") return;
 
-    // Get a contextually relevant message from the bot's pool or generate a new one
-    const content = await getContextualReplayMessage(
-      replayBot.id,
-      game.topic,
-      game.messages
-    );
+    // Get a contextually relevant message, with retry if duplicate
+    let content: string;
+    let attempts = 0;
+    const maxAttempts = 3;
+    
+    do {
+      content = await getContextualReplayMessage(
+        replayBot.id,
+        game.topic,
+        game.messages
+      );
+      attempts++;
+      
+      // Check if this message is a duplicate
+      if (!isDuplicateMessage(content, game.messages)) {
+        break; // Unique message found
+      }
+      
+      console.log(`[Replay Bot] Duplicate detected (attempt ${attempts}), retrying...`);
+      
+      // If we've tried multiple times and still getting duplicates,
+      // generate a fresh response
+      if (attempts >= maxAttempts) {
+        console.log("[Replay Bot] Max attempts reached, forcing new generation");
+        // Generate a simple contextual response as fallback
+        const lastMsg = game.messages[game.messages.length - 1];
+        if (lastMsg && !lastMsg.isHost) {
+          content = "yeah I get that";
+        } else {
+          content = "interesting topic";
+        }
+      }
+    } while (attempts < maxAttempts);
 
     const message: Message = {
       id: randomUUID(),
