@@ -23,7 +23,7 @@ export default function ContextualHint({ phase, messageCount = 0 }: ContextualHi
     // Phase-specific hints
     if (phase === "chat") {
       if (messageCount < 5) {
-        setCurrentHint("Start by introducing yourself and sharing your initial thoughts on the topic.");
+        setCurrentHint("Jump into the conversation! Share your thoughts on today's topic.");
       } else if (messageCount >= 5 && messageCount < 15) {
         setCurrentHint("Pay attention to writing styles. AI players often use perfect grammar and formal language.");
       } else if (messageCount >= 15) {
